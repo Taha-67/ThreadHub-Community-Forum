@@ -1,0 +1,26 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+/config/local.php
+
+# Dependencies
+node_modules/
+vendor/
+
+# Runtime files
+*.log
+/storage/uploads/
+/storage/cache/
+/storage/sessions/
+
+# Testing artifacts
+test-results/
+playwright-report/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local editor settings
+.vscode/
