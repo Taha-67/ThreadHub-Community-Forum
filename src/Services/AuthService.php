@@ -8,38 +8,64 @@ use PDO;
 use PDOException;
 use ThreadHub\AuthenticationException;
 use ThreadHub\Config;
+use ThreadHub\Database;
 use ThreadHub\Security\LoginThrottle;
+use ThreadHub\Security\PasswordHasher;
+use ThreadHub\Security\RateLimiter;
 use ThreadHub\Security\Session;
 use ThreadHub\Security\Validator;
 use ThreadHub\ValidationException;
 
 final class AuthService
 {
-    // Precomputed dummy bcrypt hash to equalize timing when a login identifier does not exist.
-    private const DUMMY_HASH = '$2y$12$eImiTXuWVxfM37uY4JANjQ.W2C5m7xB0lS6j7hL4p1uM1eY4oW8Ke';
-
-    private LoginThrottle $throttle;
+    private RateLimiter|LoginThrottle $throttle;
 
     public function __construct(
         private readonly PDO $pdo,
         private readonly Config $config,
-        ?LoginThrottle $throttle = null
+        RateLimiter|LoginThrottle|null $throttle = null,
+        ?Database $database = null
     ) {
-        $this->throttle = $throttle ?? new LoginThrottle($config);
+        $this->throttle = $throttle ?? new RateLimiter($database ?? new Database($config), $config);
     }
 
     /**
      * Register a new member account (FR-01, NFR-02).
      *
-     * @return array{id: int, username: string, created_at: string}
+     * @return array{
+     *   id: int,
+     *   username: string,
+     *   display_name: string,
+     *   username_color: string,
+     *   reputation_xp: int,
+     *   session_version: int,
+     *   created_at: string
+     * }
      */
-    public function register(string $rawUsername, string $rawEmail, string $password, string $passwordConfirm): array
-    {
+    public function register(
+        string $rawUsername,
+        string $rawEmail,
+        string $password,
+        string $passwordConfirm,
+        ?string $rawDisplayName = null
+    ): array {
         $errors = [];
 
         [$username, $usernameErr] = Validator::validateUsername($rawUsername);
         if ($usernameErr !== null) {
             $errors['username'] = $usernameErr;
+        }
+
+        $displayName = $username;
+        if ($rawDisplayName !== null && trim($rawDisplayName) !== '') {
+            $minDisplay = (int) $this->config->get('forum.display_name_min_length', 2);
+            $maxDisplay = (int) $this->config->get('forum.display_name_max_length', 60);
+            [$validatedDisplay, $displayErr] = Validator::validateDisplayName($rawDisplayName, $minDisplay, $maxDisplay);
+            if ($displayErr !== null) {
+                $errors['display_name'] = $displayErr;
+            } else {
+                $displayName = $validatedDisplay;
+            }
         }
 
         [$email, $emailErr] = Validator::validateEmail($rawEmail);
@@ -82,16 +108,21 @@ final class AuthService
             throw new ValidationException($errors);
         }
 
-        $hash = $this->hashPassword($password);
+        $hash = PasswordHasher::hash($password);
+        $palette = Validator::palette();
+        $defaultColor = is_string($palette['default'] ?? null) ? $palette['default'] : '#F3ECEE';
 
         try {
             $insert = $this->pdo->prepare(
-                'INSERT INTO users (username, email, password_hash) VALUES (:username, :email, :password_hash)'
+                'INSERT INTO users (username, display_name, email, password_hash, username_color)
+                 VALUES (:username, :display_name, :email, :password_hash, :username_color)'
             );
             $insert->execute([
                 ':username' => $username,
+                ':display_name' => $displayName ?? $username,
                 ':email' => $email,
                 ':password_hash' => $hash,
+                ':username_color' => $defaultColor,
             ]);
         } catch (PDOException $e) {
             if ((string) $e->getCode() === '23000') {
@@ -103,21 +134,43 @@ final class AuthService
         }
 
         $userId = (int) $this->pdo->lastInsertId();
-        $created = $this->pdo->prepare('SELECT id, username, created_at FROM users WHERE id = :id LIMIT 1');
+        $created = $this->pdo->prepare(
+            'SELECT id, username, display_name, username_color, reputation_xp, session_version, created_at
+             FROM users
+             WHERE id = :id
+             LIMIT 1'
+        );
         $created->execute([':id' => $userId]);
         $row = $created->fetch();
 
         return [
             'id' => (int) ($row['id'] ?? $userId),
             'username' => (string) ($row['username'] ?? $username),
-            'created_at' => (string) ($row['created_at'] ?? date('Y-m-d H:i:s')),
+            'display_name' => (string) ($row['display_name'] ?? $displayName ?? $username),
+            'username_color' => (string) ($row['username_color'] ?? $defaultColor),
+            'reputation_xp' => (int) ($row['reputation_xp'] ?? 0),
+            'session_version' => (int) ($row['session_version'] ?? 1),
+            'created_at' => (string) ($row['created_at'] ?? gmdate('Y-m-d H:i:s')),
         ];
     }
 
     /**
-     * Authenticate with username or email, throttle repeated failures, and regenerate session ID (FR-02, NFR-02).
+     * Authenticate with username or email, throttle repeated failures, upgrade legacy hashes,
+     * and regenerate session ID (FR-02, NFR-02).
      *
-     * @return array{id: int, username: string, email: string, avatar_path: ?string, avatar_url: ?string, bio: ?string, created_at: string}
+     * @return array{
+     *   id: int,
+     *   username: string,
+     *   display_name: string,
+     *   email: string,
+     *   avatar_path: ?string,
+     *   avatar_url: ?string,
+     *   bio: ?string,
+     *   username_color: string,
+     *   reputation_xp: int,
+     *   session_version: int,
+     *   created_at: string
+     * }
      */
     public function login(string $rawIdentity, string $password, string $ip, bool $startWebSession = true): array
     {
@@ -134,12 +187,14 @@ final class AuthService
             throw new ValidationException($errors);
         }
 
-        $this->throttle->assertAllowed($identity, $ip);
+        $this->assertLoginAllowed($identity, $ip);
 
         $isEmail = str_contains($identity, '@');
         $sql = $isEmail
-            ? 'SELECT id, username, email, password_hash, avatar_path, bio, created_at FROM users WHERE email = :identity LIMIT 1'
-            : 'SELECT id, username, email, password_hash, avatar_path, bio, created_at FROM users WHERE username = :identity LIMIT 1';
+            ? 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+               FROM users WHERE email = :identity LIMIT 1'
+            : 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+               FROM users WHERE username = :identity LIMIT 1';
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
@@ -148,23 +203,34 @@ final class AuthService
         $user = $stmt->fetch();
 
         if (!is_array($user)) {
-            password_verify($password, self::DUMMY_HASH);
-            $this->throttle->recordFailure($identity, $ip);
+            PasswordHasher::dummyVerify($password);
+            $this->recordLoginFailure($identity, $ip);
             throw new AuthenticationException('Invalid username/email or password.');
         }
 
-        if (!password_verify($password, (string) $user['password_hash'])) {
-            $this->throttle->recordFailure($identity, $ip);
+        $storedHash = (string) $user['password_hash'];
+        if (!PasswordHasher::verify($password, $storedHash)) {
+            $this->recordLoginFailure($identity, $ip);
             throw new AuthenticationException('Invalid username/email or password.');
         }
 
-        $this->throttle->clearSuccess($identity, $ip);
-        $this->throttle->clearSuccess((string) $user['username'], $ip);
-        $this->throttle->clearSuccess((string) $user['email'], $ip);
+        if (PasswordHasher::needsRehash($storedHash)) {
+            $upgradedHash = PasswordHasher::hash($password);
+            $rehashStmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
+            $rehashStmt->execute([
+                ':hash' => $upgradedHash,
+                ':id' => (int) $user['id'],
+            ]);
+        }
+
+        $this->clearLoginFailures($identity, $ip);
+        $this->clearLoginFailures((string) $user['username'], $ip);
+        $this->clearLoginFailures((string) $user['email'], $ip);
 
         $userId = (int) $user['id'];
+        $sessionVersion = max(1, (int) ($user['session_version'] ?? 1));
         if ($startWebSession) {
-            Session::regenerateAfterAuth($userId);
+            Session::regenerateAfterAuth($userId, $sessionVersion, (string) $user['username']);
         }
 
         return $this->formatSelfUser($user);
@@ -176,9 +242,22 @@ final class AuthService
     }
 
     /**
-     * Load the authenticated user for the current session, or null when unauthenticated.
+     * Load the authenticated user for the current session, enforcing session_version,
+     * or null when unauthenticated or invalidated.
      *
-     * @return array{id: int, username: string, email: string, avatar_path: ?string, avatar_url: ?string, bio: ?string, created_at: string}|null
+     * @return array{
+     *   id: int,
+     *   username: string,
+     *   display_name: string,
+     *   email: string,
+     *   avatar_path: ?string,
+     *   avatar_url: ?string,
+     *   bio: ?string,
+     *   username_color: string,
+     *   reputation_xp: int,
+     *   session_version: int,
+     *   created_at: string
+     * }|null
      */
     public function currentUser(): ?array
     {
@@ -188,7 +267,10 @@ final class AuthService
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, username, email, avatar_path, bio, created_at FROM users WHERE id = :id LIMIT 1'
+            'SELECT id, username, display_name, email, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+             FROM users
+             WHERE id = :id
+             LIMIT 1'
         );
         $stmt->execute([':id' => $userId]);
         $user = $stmt->fetch();
@@ -198,11 +280,29 @@ final class AuthService
             return null;
         }
 
+        $dbSessionVersion = max(1, (int) ($user['session_version'] ?? 1));
+        if (!Session::verifySessionVersion($dbSessionVersion)) {
+            return null;
+        }
+
+        Session::setUsername((string) $user['username']);
         return $this->formatSelfUser($user);
     }
 
     /**
-     * @return array{id: int, username: string, email: string, avatar_path: ?string, avatar_url: ?string, bio: ?string, created_at: string}
+     * @return array{
+     *   id: int,
+     *   username: string,
+     *   display_name: string,
+     *   email: string,
+     *   avatar_path: ?string,
+     *   avatar_url: ?string,
+     *   bio: ?string,
+     *   username_color: string,
+     *   reputation_xp: int,
+     *   session_version: int,
+     *   created_at: string
+     * }
      */
     public function requireAuth(): array
     {
@@ -215,7 +315,19 @@ final class AuthService
 
     /**
      * @param array<string, mixed> $row
-     * @return array{id: int, username: string, email: string, avatar_path: ?string, avatar_url: ?string, bio: ?string, created_at: string}
+     * @return array{
+     *   id: int,
+     *   username: string,
+     *   display_name: string,
+     *   email: string,
+     *   avatar_path: ?string,
+     *   avatar_url: ?string,
+     *   bio: ?string,
+     *   username_color: string,
+     *   reputation_xp: int,
+     *   session_version: int,
+     *   created_at: string
+     * }
      */
     private function formatSelfUser(array $row): array
     {
@@ -223,19 +335,42 @@ final class AuthService
         return [
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
+            'display_name' => (string) ($row['display_name'] ?? $row['username']),
             'email' => (string) $row['email'],
             'avatar_path' => $avatarPath,
             'avatar_url' => MediaService::publicUrl($this->config, $avatarPath, 'image'),
             'bio' => $row['bio'] !== null ? (string) $row['bio'] : null,
+            'username_color' => (string) ($row['username_color'] ?? '#F3ECEE'),
+            'reputation_xp' => (int) ($row['reputation_xp'] ?? 0),
+            'session_version' => max(1, (int) ($row['session_version'] ?? 1)),
             'created_at' => (string) $row['created_at'],
         ];
     }
 
-    private function hashPassword(string $password): string
+    private function assertLoginAllowed(string $identity, string $ip): void
     {
-        if (defined('PASSWORD_ARGON2ID')) {
-            return password_hash($password, PASSWORD_ARGON2ID);
+        if ($this->throttle instanceof RateLimiter) {
+            $this->throttle->assertAllowed('login', $identity, $ip);
+            return;
         }
-        return password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+        $this->throttle->assertAllowed($identity, $ip);
+    }
+
+    private function recordLoginFailure(string $identity, string $ip): void
+    {
+        if ($this->throttle instanceof RateLimiter) {
+            $this->throttle->recordFailure('login', $identity, $ip);
+            return;
+        }
+        $this->throttle->recordFailure($identity, $ip);
+    }
+
+    private function clearLoginFailures(string $identity, string $ip): void
+    {
+        if ($this->throttle instanceof RateLimiter) {
+            $this->throttle->clearIdentifier('login', $identity, $ip);
+            return;
+        }
+        $this->throttle->clearSuccess($identity, $ip);
     }
 }

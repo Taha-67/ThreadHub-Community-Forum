@@ -24,7 +24,13 @@ $userId = (int) $currentUser['id'];
 if ($action === 'create') {
     $threadId = Validator::positiveInt($body['thread_id'] ?? null) ?? 0;
     try {
-        $reply = $app->replies()->createReply($threadId, $userId, $body, Request::file('media'));
+        $reply = $app->replies()->createReply(
+            $threadId,
+            $userId,
+            $body,
+            $app->uploadedMediaFile(),
+            Request::clientIp()
+        );
         if (Request::wantsJson()) {
             Response::json(['ok' => true, 'data' => $reply], 201);
         }
@@ -47,7 +53,7 @@ if ($action === 'edit') {
     $replyId = Validator::positiveInt($body['reply_id'] ?? null) ?? 0;
     $threadIdHint = Validator::positiveInt($body['thread_id'] ?? null) ?? 0;
     try {
-        $reply = $app->replies()->updateReply($replyId, $userId, $body, Request::file('media'));
+        $reply = $app->replies()->updateReply($replyId, $userId, $body, $app->uploadedMediaFile());
         if (Request::wantsJson()) {
             Response::json(['ok' => true, 'data' => $reply]);
         }

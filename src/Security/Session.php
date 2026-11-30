@@ -40,15 +40,19 @@ final class Session
 
         session_start();
 
-        $idleTimeout = (int) $config->get('session.idle_timeout_seconds', 7200);
-        if (isset($_SESSION['user_id']) && isset($_SESSION['last_activity'])) {
-            if ((time() - (int) $_SESSION['last_activity']) > $idleTimeout) {
-                self::clearAuth();
-            }
-        }
+        $now = time();
+        $idleTimeout = max(60, (int) $config->get('session.idle_timeout_seconds', 7200));
+        $absoluteTimeout = max($idleTimeout, (int) $config->get('session.absolute_timeout_seconds', 86400));
 
         if (isset($_SESSION['user_id'])) {
-            $_SESSION['last_activity'] = time();
+            $expiredIdle = isset($_SESSION['last_activity']) && ($now - (int) $_SESSION['last_activity']) > $idleTimeout;
+            $expiredAbsolute = !isset($_SESSION['auth_at']) || ($now - (int) $_SESSION['auth_at']) > $absoluteTimeout;
+
+            if ($expiredIdle || $expiredAbsolute) {
+                self::clearAuth();
+            } else {
+                $_SESSION['last_activity'] = $now;
+            }
         }
     }
 
@@ -74,20 +78,33 @@ final class Session
         ];
     }
 
-    public static function regenerateAfterAuth(int $userId): void
+    public static function regenerateAfterAuth(int $userId, int $sessionVersion = 1, ?string $username = null): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
         }
+        $now = time();
         $_SESSION['user_id'] = $userId;
-        $_SESSION['auth_at'] = time();
-        $_SESSION['last_activity'] = time();
+        $_SESSION['session_version'] = max(1, $sessionVersion);
+        if ($username !== null && $username !== '') {
+            $_SESSION['username'] = $username;
+        } else {
+            unset($_SESSION['username']);
+        }
+        $_SESSION['auth_at'] = $now;
+        $_SESSION['last_activity'] = $now;
         Csrf::rotate();
     }
 
     public static function clearAuth(): void
     {
-        unset($_SESSION['user_id'], $_SESSION['auth_at'], $_SESSION['last_activity']);
+        unset(
+            $_SESSION['user_id'],
+            $_SESSION['session_version'],
+            $_SESSION['username'],
+            $_SESSION['auth_at'],
+            $_SESSION['last_activity']
+        );
         Csrf::rotate();
     }
 
@@ -123,6 +140,70 @@ final class Session
         }
         $id = (int) $_SESSION['user_id'];
         return $id > 0 ? $id : null;
+    }
+
+    public static function sessionVersion(): ?int
+    {
+        if (!isset($_SESSION['user_id'], $_SESSION['session_version'])) {
+            return null;
+        }
+        $ver = (int) $_SESSION['session_version'];
+        return $ver > 0 ? $ver : null;
+    }
+
+    public static function verifySessionVersion(int $expectedVersion): bool
+    {
+        $current = self::sessionVersion();
+        if ($current === null || $current !== $expectedVersion) {
+            self::clearAuth();
+            return false;
+        }
+        return true;
+    }
+
+    public static function username(): ?string
+    {
+        if (!isset($_SESSION['username']) || !is_string($_SESSION['username'])) {
+            return null;
+        }
+        $trimmed = trim($_SESSION['username']);
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    public static function setUsername(string $username): void
+    {
+        if (isset($_SESSION['user_id'])) {
+            $_SESSION['username'] = $username;
+        }
+    }
+
+    public static function setPendingResetToken(string $token): void
+    {
+        $clean = trim($token);
+        if ($clean !== '') {
+            $_SESSION['pending_reset_token'] = $clean;
+        }
+    }
+
+    public static function getPendingResetToken(): ?string
+    {
+        if (!isset($_SESSION['pending_reset_token']) || !is_string($_SESSION['pending_reset_token'])) {
+            return null;
+        }
+        $token = trim($_SESSION['pending_reset_token']);
+        return $token !== '' ? $token : null;
+    }
+
+    public static function consumePendingResetToken(): ?string
+    {
+        $token = self::getPendingResetToken();
+        unset($_SESSION['pending_reset_token']);
+        return $token;
+    }
+
+    public static function clearPendingResetToken(): void
+    {
+        unset($_SESSION['pending_reset_token']);
     }
 
     public static function flash(string $type, string $message): void
@@ -217,7 +298,7 @@ final class Session
     }
 
     /**
-     * Never persist password inputs into session draft storage.
+     * Never persist password inputs or reset tokens into session draft storage.
      *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
@@ -229,6 +310,8 @@ final class Session
             $input['password_confirm'],
             $input['current_password'],
             $input['new_password'],
+            $input['new_password_confirm'],
+            $input['token'],
             $input['_csrf_token'],
             $input['csrf_token']
         );

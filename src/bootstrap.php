@@ -8,10 +8,16 @@ use ThreadHub\Database;
 use ThreadHub\Http\Request;
 use ThreadHub\Http\Response;
 use ThreadHub\Http\View;
+use ThreadHub\IncompatibleSchemaException;
 use ThreadHub\MethodNotAllowedException;
 use ThreadHub\RateLimitException;
 use ThreadHub\Security\Session;
 use ThreadHub\ValidationException;
+
+$composerAutoload = dirname(__DIR__) . '/vendor/autoload.php';
+if (is_file($composerAutoload)) {
+    require_once $composerAutoload;
+}
 
 spl_autoload_register(static function (string $class): void {
     $prefix = 'ThreadHub\\';
@@ -39,9 +45,9 @@ function threadhub_boot(array $configOverrides = [], bool $startSession = true):
     $config = new Config($configOverrides);
     $GLOBALS['threadhub_config'] = $config;
 
-    $timezone = (string) $config->get('app.timezone', 'Asia/Kolkata');
-    if ($timezone !== '') {
-        @date_default_timezone_set($timezone);
+    $timezone = trim((string) $config->get('app.timezone', 'UTC'));
+    if ($timezone === '' || !@date_default_timezone_set($timezone)) {
+        date_default_timezone_set('UTC');
     }
 
     if (PHP_SAPI !== 'cli') {
@@ -52,6 +58,16 @@ function threadhub_boot(array $configOverrides = [], bool $startSession = true):
 
         set_exception_handler(static function (Throwable $e): void {
             threadhub_log_error($e);
+
+            if ($e instanceof IncompatibleSchemaException) {
+                if (Request::wantsJson()) {
+                    Response::json([
+                        'ok' => false,
+                        'error' => $e->getMessage(),
+                    ], 503);
+                }
+                View::renderError(503, $e->getMessage());
+            }
 
             if ($e instanceof ValidationException) {
                 if (Request::wantsJson()) {
@@ -98,13 +114,19 @@ function threadhub_boot(array $configOverrides = [], bool $startSession = true):
         });
     }
 
+    $db = new Database($config);
+
     if ($startSession && PHP_SAPI !== 'cli') {
         Session::start($config);
+        $requiredSchema = trim((string) $config->get('db.require_schema_version', '2.0.0'));
+        if ($requiredSchema !== '' && !in_array(strtolower($requiredSchema), ['false', '0', 'off', 'none'], true)) {
+            $db->pdo();
+        }
     }
 
     return [
         'config' => $config,
-        'db' => new Database($config),
+        'db' => $db,
     ];
 }
 

@@ -10,6 +10,7 @@ use ThreadHub\Http\Request;
 use ThreadHub\Http\Response;
 use ThreadHub\NotFoundException;
 use ThreadHub\Security\Validator;
+use ThreadHub\ValidationException;
 
 $app = App::boot();
 Request::requireMethod(['GET', 'POST']);
@@ -20,13 +21,25 @@ if (Request::method() === 'POST') {
     $user = $app->auth()->requireAuth();
     $app->verifyPostCsrf();
     $body = Request::body();
+    $action = strtolower(trim((string) (Request::query('action') ?? $body['action'] ?? 'update_profile')));
 
-    if (isset($body['user_id']) && $body['user_id'] !== '' && (int) $body['user_id'] !== (int) $user['id']) {
-        throw new AuthorizationException('You can only edit your own profile.');
+    if ($action === 'update_profile') {
+        if (isset($body['user_id']) && $body['user_id'] !== '' && (int) $body['user_id'] !== (int) $user['id']) {
+            throw new AuthorizationException('You can only edit your own profile.');
+        }
+
+        $updated = $app->profiles()->updateOwnProfile((int) $user['id'], $body, Request::file('avatar'));
+        Response::json(['ok' => true, 'data' => $updated]);
     }
 
-    $updated = $app->profiles()->updateOwnProfile((int) $user['id'], $body, Request::file('avatar'));
-    Response::json(['ok' => true, 'data' => $updated]);
+    if ($action === 'change_username') {
+        $newUsername = (string) ($body['new_username'] ?? ($body['username'] ?? ''));
+        $currentPassword = (string) ($body['current_password'] ?? '');
+        $updated = $app->profiles()->changeUsername((int) $user['id'], $newUsername, $currentPassword);
+        Response::json(['ok' => true, 'data' => $updated]);
+    }
+
+    throw new ValidationException(['action' => 'Unsupported profile action. Use update_profile or change_username.']);
 }
 
 $viewerId = $currentUser['id'] ?? null;
@@ -47,12 +60,18 @@ $page = max(1, (int) Request::query('page', 1));
 $perPage = (int) $app->config()->get('forum.profile_items_per_page', 20);
 $tab = strtolower(trim((string) Request::query('tab', 'all')));
 
-$data = ['profile' => $profile];
-if ($tab === 'threads' || $tab === 'all') {
-    $data['threads'] = $app->profiles()->getUserThreads((int) $profile['id'], $viewerId, $page, $perPage);
+$data = [
+    'profile' => $profile,
+    'tab' => $tab,
+];
+if ($tab === 'threads' || $tab === 'all' || $tab === 'overview') {
+    $data['threads'] = $app->profiles()->getUserThreads((int) $profile['id'], $viewerId, $tab === 'threads' ? $page : 1, $perPage);
 }
-if ($tab === 'replies' || $tab === 'all') {
-    $data['replies'] = $app->profiles()->getUserReplies((int) $profile['id'], $viewerId, $page, $perPage);
+if ($tab === 'replies' || $tab === 'all' || $tab === 'overview') {
+    $data['replies'] = $app->profiles()->getUserReplies((int) $profile['id'], $viewerId, $tab === 'replies' ? $page : 1, $perPage);
+}
+if ($tab === 'overview') {
+    $data['reputation_events'] = $app->reputation()->getRecentEventsForUser((int) $profile['id'], 10);
 }
 
 Response::json(['ok' => true, 'data' => $data]);

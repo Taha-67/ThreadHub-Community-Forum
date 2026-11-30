@@ -8,6 +8,8 @@ use ThreadHub\Config;
 
 final class Response
 {
+    private static bool $noCacheNoReferrer = false;
+
     public static function sendSecurityHeaders(): void
     {
         if (PHP_SAPI === 'cli' || headers_sent()) {
@@ -16,8 +18,22 @@ final class Response
 
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
-        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Referrer-Policy: ' . (self::$noCacheNoReferrer ? 'no-referrer' : 'strict-origin-when-cross-origin'));
         header("Permissions-Policy: camera=(), microphone=(), geolocation=()");
+        if (self::$noCacheNoReferrer) {
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+        }
+    }
+
+    /**
+     * Enforce strict Referrer-Policy: no-referrer and non-cacheable headers
+     * for sensitive token flows such as forgot-password and reset-password.
+     */
+    public static function sendNoCacheNoReferrerHeaders(): void
+    {
+        self::$noCacheNoReferrer = true;
+        self::sendSecurityHeaders();
     }
 
     /**

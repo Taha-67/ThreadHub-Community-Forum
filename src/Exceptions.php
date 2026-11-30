@@ -24,6 +24,19 @@ class AppException extends RuntimeException
     }
 }
 
+class IncompatibleSchemaException extends AppException
+{
+    protected int $statusCode = 503;
+
+    public function __construct(
+        string $message = 'Database schema is incompatible or uninitialized. Please run database initialization.',
+        int $statusCode = 503,
+        ?\Throwable $previous = null
+    ) {
+        parent::__construct($message, $statusCode, $previous);
+    }
+}
+
 class ValidationException extends AppException
 {
     protected int $statusCode = 422;

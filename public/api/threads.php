@@ -25,7 +25,10 @@ if (Request::method() === 'GET') {
         $replySort = (string) Request::query('reply_sort', 'top');
 
         $thread = $app->threads()->getThread($threadId, $viewerId, $countView);
-        $payload = ['thread' => $thread];
+        $payload = [
+            'thread' => $thread,
+            'threadContext' => $app->stats()->getThreadContext($threadId),
+        ];
         if ($includeReplies) {
             $payload['replies'] = $app->replies()->getThreadReplies($threadId, $viewerId, $replySort);
         }
@@ -35,15 +38,24 @@ if (Request::method() === 'GET') {
     $feed = $app->threads()->getFeed([
         'q' => Request::query('q', ''),
         'category' => Request::query('category', ''),
-        'sort' => Request::query('sort', 'newest'),
+        'status' => Request::query('status', 'all'),
+        'featured' => Request::query('featured'),
+        'sort' => Request::query('sort', 'latest'),
         'page' => Request::query('page', 1),
     ], $viewerId);
+
+    $communityStats = $app->stats()->getCommunityStats();
+    $categoryContext = $app->resolveCategoryContext(
+        is_string($feed['filters']['category'] ?? null) ? $feed['filters']['category'] : null
+    );
 
     Response::json([
         'ok' => true,
         'data' => [
             'feed' => $feed,
-            'categories' => $app->categories()->getAll(),
+            'categories' => $communityStats['categories'],
+            'communityStats' => $communityStats,
+            'categoryContext' => $categoryContext,
         ],
     ]);
 }
@@ -55,13 +67,13 @@ $action = strtolower(trim((string) (Request::query('action') ?? $body['action'] 
 $userId = (int) $user['id'];
 
 if ($action === 'create') {
-    $created = $app->threads()->createThread($userId, $body, Request::file('media'));
+    $created = $app->createThreadWithMedia($userId, $body, $app->uploadedMediaFile(), Request::clientIp());
     Response::json(['ok' => true, 'data' => $created], 201);
 }
 
 if ($action === 'update') {
     $threadId = Validator::positiveInt($body['thread_id'] ?? $body['id'] ?? Request::query('id')) ?? 0;
-    $updated = $app->threads()->updateThread($threadId, $userId, $body, Request::file('media'));
+    $updated = $app->updateThreadWithMedia($threadId, $userId, $body, $app->uploadedMediaFile());
     Response::json(['ok' => true, 'data' => $updated]);
 }
 
