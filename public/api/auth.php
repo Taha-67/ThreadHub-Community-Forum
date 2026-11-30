@@ -30,11 +30,13 @@ $body = Request::body();
 $action = strtolower(trim((string) (Request::query('action') ?? $body['action'] ?? '')));
 
 if ($action === 'register') {
+    $displayName = isset($body['display_name']) ? (string) $body['display_name'] : null;
     $user = $app->auth()->register(
         (string) ($body['username'] ?? ''),
         (string) ($body['email'] ?? ''),
         (string) ($body['password'] ?? ''),
-        (string) ($body['password_confirm'] ?? '')
+        (string) ($body['password_confirm'] ?? ''),
+        $displayName
     );
     Response::json(['ok' => true, 'data' => $user], 201);
 }

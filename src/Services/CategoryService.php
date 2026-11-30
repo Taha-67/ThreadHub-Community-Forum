@@ -15,15 +15,28 @@ final class CategoryService
     }
 
     /**
-     * @return list<array{id: int, name: string, slug: string, thread_count: int}>
+     * Return all 7 categories ordered by sort_order ASC, id ASC with thread counts.
+     *
+     * @return list<array{
+     *   id: int,
+     *   name: string,
+     *   slug: string,
+     *   description: string,
+     *   icon_key: string,
+     *   accent_color: string,
+     *   sort_order: int,
+     *   thread_count: int
+     * }>
      */
     public function getAll(): array
     {
-        $sql = 'SELECT c.id, c.name, c.slug, COUNT(t.id) AS thread_count
+        $sql = 'SELECT
+                    c.id, c.name, c.slug, c.description, c.icon_key, c.accent_color, c.sort_order,
+                    COUNT(t.id) AS thread_count
                 FROM categories c
                 LEFT JOIN threads t ON t.category_id = c.id
-                GROUP BY c.id, c.name, c.slug
-                ORDER BY c.id ASC';
+                GROUP BY c.id, c.name, c.slug, c.description, c.icon_key, c.accent_color, c.sort_order
+                ORDER BY c.sort_order ASC, c.id ASC';
         $rows = $this->pdo->query($sql)->fetchAll();
 
         $categories = [];
@@ -32,14 +45,27 @@ final class CategoryService
                 'id' => (int) $row['id'],
                 'name' => (string) $row['name'],
                 'slug' => (string) $row['slug'],
+                'description' => (string) $row['description'],
+                'icon_key' => (string) $row['icon_key'],
+                'accent_color' => (string) $row['accent_color'],
+                'sort_order' => (int) $row['sort_order'],
                 'thread_count' => (int) $row['thread_count'],
             ];
         }
+
         return $categories;
     }
 
     /**
-     * @return array{id: int, name: string, slug: string}|null
+     * @return array{
+     *   id: int,
+     *   name: string,
+     *   slug: string,
+     *   description: string,
+     *   icon_key: string,
+     *   accent_color: string,
+     *   sort_order: int
+     * }|null
      */
     public function findByIdOrSlug(int|string|null $identifier): ?array
     {
@@ -49,11 +75,17 @@ final class CategoryService
 
         $id = Validator::positiveInt($identifier);
         if ($id !== null) {
-            $stmt = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE id = :id LIMIT 1');
+            $stmt = $this->pdo->prepare(
+                'SELECT id, name, slug, description, icon_key, accent_color, sort_order
+                 FROM categories WHERE id = :id LIMIT 1'
+            );
             $stmt->execute([':id' => $id]);
         } else {
             $slug = strtolower(trim((string) $identifier));
-            $stmt = $this->pdo->prepare('SELECT id, name, slug FROM categories WHERE slug = :slug LIMIT 1');
+            $stmt = $this->pdo->prepare(
+                'SELECT id, name, slug, description, icon_key, accent_color, sort_order
+                 FROM categories WHERE slug = :slug LIMIT 1'
+            );
             $stmt->execute([':slug' => $slug]);
         }
 
@@ -66,6 +98,10 @@ final class CategoryService
             'id' => (int) $row['id'],
             'name' => (string) $row['name'],
             'slug' => (string) $row['slug'],
+            'description' => (string) $row['description'],
+            'icon_key' => (string) $row['icon_key'],
+            'accent_color' => (string) $row['accent_color'],
+            'sort_order' => (int) $row['sort_order'],
         ];
     }
 

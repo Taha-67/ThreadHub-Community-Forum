@@ -39,6 +39,11 @@ final class MediaService
         $this->allowedGifHosts = array_map('strtolower', (array) $config->get('gif.allowed_hosts', []));
     }
 
+    public static function isGdAvailable(): bool
+    {
+        return extension_loaded('gd');
+    }
+
     /**
      * Resolve at most one media item (uploaded image/GIF OR approved remote GIF URL) for a thread/reply.
      *
@@ -74,6 +79,80 @@ final class MediaService
     }
 
     /**
+     * Accept either a standard multipart upload or a clipboard base64 data URI image.
+     *
+     * @param array<string, mixed>|null $uploadedFile
+     * @return array{path: string, kind: string, url: ?string}|null
+     */
+    public function storeClipboardOrUpload(
+        ?array $uploadedFile,
+        ?string $clipboardDataUri = null,
+        string $bucket = 'media',
+        string $field = 'media'
+    ): ?array {
+        $hasFile = $uploadedFile !== null && ((int) ($uploadedFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
+        $dataUri = is_string($clipboardDataUri) ? trim($clipboardDataUri) : '';
+        $hasClipboard = $dataUri !== '';
+
+        if ($hasFile && $hasClipboard) {
+            throw new ValidationException([
+                $field => 'Provide either an uploaded file or pasted image data, not both.',
+            ]);
+        }
+
+        if ($hasFile) {
+            return $this->storeUpload($uploadedFile, $bucket, $field);
+        }
+
+        if (!$hasClipboard) {
+            return null;
+        }
+
+        if (!in_array($bucket, ['media', 'avatars'], true)) {
+            throw new ValidationException([$field => 'Invalid upload target.']);
+        }
+
+        if (preg_match('#^data:image/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=\r\n]+)$#i', $dataUri, $matches) !== 1) {
+            throw new ValidationException([$field => 'Pasted image data must be a valid base64 PNG, JPEG, WebP, or GIF image.']);
+        }
+
+        $b64 = preg_replace('/\s+/', '', $matches[2]);
+        if (!is_string($b64) || $b64 === '') {
+            throw new ValidationException([$field => 'Pasted image data is empty.']);
+        }
+
+        // Quick pre-decode upper bound check (~4/3 expansion + padding).
+        if (strlen($b64) > (int) ceil(($this->maxBytes * 4) / 3) + 16) {
+            throw new ValidationException([$field => 'File exceeds the 5 MB maximum upload size.']);
+        }
+
+        $binary = base64_decode($b64, true);
+        if (!is_string($binary) || $binary === '') {
+            throw new ValidationException([$field => 'Pasted image data could not be decoded.']);
+        }
+
+        if (strlen($binary) > $this->maxBytes) {
+            throw new ValidationException([$field => 'File exceeds the 5 MB maximum upload size.']);
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'th_clip_');
+        if ($tmpPath === false) {
+            throw new \RuntimeException('Failed to allocate temporary file for clipboard image.');
+        }
+
+        try {
+            if (@file_put_contents($tmpPath, $binary) === false) {
+                throw new \RuntimeException('Failed to write clipboard image data.');
+            }
+            return $this->storeValidatedPath($tmpPath, $bucket, $field, false);
+        } finally {
+            if (is_file($tmpPath)) {
+                @unlink($tmpPath);
+            }
+        }
+    }
+
+    /**
      * Validate actual file size, MIME, image dimensions, and magic bytes, then save outside webroot.
      *
      * @param array<string, mixed> $file
@@ -99,65 +178,7 @@ final class MediaService
             throw new ValidationException([$field => 'Invalid file upload source.']);
         }
 
-        $size = filesize($tmpPath);
-        if ($size === false || $size <= 0) {
-            throw new ValidationException([$field => 'Uploaded file is empty.']);
-        }
-        if ($size > $this->maxBytes) {
-            throw new ValidationException([$field => 'File exceeds the 5 MB maximum upload size.']);
-        }
-
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $detectedMime = (string) $finfo->file($tmpPath);
-        if (!isset($this->allowedMimes[$detectedMime])) {
-            throw new ValidationException([$field => 'Only JPEG, PNG, WebP, and GIF images are allowed.']);
-        }
-
-        $meta = $this->allowedMimes[$detectedMime];
-        $imageInfo = @getimagesize($tmpPath);
-        if (!is_array($imageInfo) || !isset($imageInfo[0], $imageInfo[1], $imageInfo[2])) {
-            throw new ValidationException([$field => 'File is not a valid image.']);
-        }
-
-        $width = (int) $imageInfo[0];
-        $height = (int) $imageInfo[1];
-        $imageType = (int) $imageInfo[2];
-
-        if ($imageType !== (int) $meta['imagetype']) {
-            throw new ValidationException([$field => 'Image contents do not match the detected file format.']);
-        }
-        if ($width <= 0 || $height <= 0 || $width > $this->maxWidth || $height > $this->maxHeight || ($width * $height) > $this->maxPixels) {
-            throw new ValidationException([$field => 'Image dimensions exceed supported limits.']);
-        }
-
-        if (!$this->verifyMagicBytes($tmpPath, $detectedMime)) {
-            throw new ValidationException([$field => 'Image header verification failed.']);
-        }
-
-        $bucketDir = $this->storageDir . DIRECTORY_SEPARATOR . $bucket;
-        if (!is_dir($bucketDir) && !@mkdir($bucketDir, 0750, true) && !is_dir($bucketDir)) {
-            throw new \RuntimeException('Failed to initialize media storage directory.');
-        }
-
-        $filename = bin2hex(random_bytes(16)) . '.' . $meta['ext'];
-        $relativePath = $bucket . '/' . $filename;
-        $destPath = $bucketDir . DIRECTORY_SEPARATOR . $filename;
-
-        $moved = $this->requireHttpUpload
-            ? move_uploaded_file($tmpPath, $destPath)
-            : copy($tmpPath, $destPath);
-
-        if (!$moved) {
-            throw new \RuntimeException('Failed to persist uploaded media file.');
-        }
-
-        @chmod($destPath, 0640);
-
-        return [
-            'path' => $relativePath,
-            'kind' => (string) $meta['kind'],
-            'url' => self::publicUrl($this->config, $relativePath, (string) $meta['kind']),
-        ];
+        return $this->storeValidatedPath($tmpPath, $bucket, $field, $this->requireHttpUpload);
     }
 
     /**
@@ -257,6 +278,137 @@ final class MediaService
             return $path;
         }
         return Response::appUrl($config, 'media.php', ['file' => $path]);
+    }
+
+    /**
+     * @return array{path: string, kind: string, url: ?string}
+     */
+    private function storeValidatedPath(string $tmpPath, string $bucket, string $field, bool $moveUploaded): array
+    {
+        $size = filesize($tmpPath);
+        if ($size === false || $size <= 0) {
+            throw new ValidationException([$field => 'Uploaded file is empty.']);
+        }
+        if ($size > $this->maxBytes) {
+            throw new ValidationException([$field => 'File exceeds the 5 MB maximum upload size.']);
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $detectedMime = (string) $finfo->file($tmpPath);
+        if (!isset($this->allowedMimes[$detectedMime])) {
+            throw new ValidationException([$field => 'Only JPEG, PNG, WebP, and GIF images are allowed.']);
+        }
+
+        $meta = $this->allowedMimes[$detectedMime];
+        $imageInfo = @getimagesize($tmpPath);
+        if (!is_array($imageInfo) || !isset($imageInfo[0], $imageInfo[1], $imageInfo[2])) {
+            throw new ValidationException([$field => 'File is not a valid image.']);
+        }
+
+        $width = (int) $imageInfo[0];
+        $height = (int) $imageInfo[1];
+        $imageType = (int) $imageInfo[2];
+
+        if ($imageType !== (int) $meta['imagetype']) {
+            throw new ValidationException([$field => 'Image contents do not match the detected file format.']);
+        }
+        if ($width <= 0 || $height <= 0 || $width > $this->maxWidth || $height > $this->maxHeight || ($width * $height) > $this->maxPixels) {
+            throw new ValidationException([$field => 'Image dimensions exceed supported limits.']);
+        }
+
+        if (!$this->verifyMagicBytes($tmpPath, $detectedMime)) {
+            throw new ValidationException([$field => 'Image header verification failed.']);
+        }
+
+        $bucketDir = $this->storageDir . DIRECTORY_SEPARATOR . $bucket;
+        if (!is_dir($bucketDir) && !@mkdir($bucketDir, 0750, true) && !is_dir($bucketDir)) {
+            throw new \RuntimeException('Failed to initialize media storage directory.');
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $meta['ext'];
+        $relativePath = $bucket . '/' . $filename;
+        $destPath = $bucketDir . DIRECTORY_SEPARATOR . $filename;
+
+        $storedViaGd = false;
+        if ($detectedMime !== 'image/gif' && self::isGdAvailable()) {
+            $storedViaGd = $this->reencodeWithGd($tmpPath, $destPath, $detectedMime, $field);
+        }
+
+        if (!$storedViaGd) {
+            $moved = $moveUploaded
+                ? move_uploaded_file($tmpPath, $destPath)
+                : copy($tmpPath, $destPath);
+
+            if (!$moved) {
+                throw new \RuntimeException('Failed to persist uploaded media file.');
+            }
+        }
+
+        @chmod($destPath, 0640);
+
+        return [
+            'path' => $relativePath,
+            'kind' => (string) $meta['kind'],
+            'url' => self::publicUrl($this->config, $relativePath, (string) $meta['kind']),
+        ];
+    }
+
+    /**
+     * Strip EXIF/metadata and neutralize potential polyglot payloads via GD re-encoding when ext-gd is available.
+     * Returns false when the loaded GD build lacks support for the specific format (e.g. WebP) so the caller
+     * falls back cleanly to storing the already-validated image file.
+     */
+    private function reencodeWithGd(string $sourcePath, string $destPath, string $mime, string $field): bool
+    {
+        if ($mime === 'image/webp' && (!function_exists('imagecreatefromwebp') || !function_exists('imagewebp'))) {
+            return false;
+        }
+        if ($mime === 'image/jpeg' && (!function_exists('imagecreatefromjpeg') || !function_exists('imagejpeg'))) {
+            return false;
+        }
+        if ($mime === 'image/png' && (!function_exists('imagecreatefrompng') || !function_exists('imagepng'))) {
+            return false;
+        }
+
+        $image = match ($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
+            'image/png' => @imagecreatefrompng($sourcePath),
+            'image/webp' => @imagecreatefromwebp($sourcePath),
+            default => false,
+        };
+
+        if ($image === false) {
+            throw new ValidationException([$field => 'Image could not be decoded safely.']);
+        }
+
+        try {
+            if ($mime === 'image/png' || $mime === 'image/webp') {
+                imagealphablending($image, false);
+                imagesavealpha($image, true);
+            }
+
+            $ok = match ($mime) {
+                'image/jpeg' => @imagejpeg($image, $destPath, 90),
+                'image/png' => @imagepng($image, $destPath, 6),
+                'image/webp' => @imagewebp($image, $destPath, 88),
+                default => false,
+            };
+        } finally {
+            imagedestroy($image);
+        }
+
+        if (!$ok || !is_file($destPath)) {
+            @unlink($destPath);
+            throw new ValidationException([$field => 'Failed to sanitize and store uploaded image.']);
+        }
+
+        $reencodedSize = filesize($destPath);
+        if ($reencodedSize === false || $reencodedSize <= 0 || $reencodedSize > $this->maxBytes) {
+            @unlink($destPath);
+            throw new ValidationException([$field => 'Processed image exceeds allowed size limits.']);
+        }
+
+        return true;
     }
 
     private function resolveStoredFilePath(string $relativePath): ?string

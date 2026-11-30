@@ -10,15 +10,20 @@ final class Config
     private array $data;
 
     /**
+     * Load configuration in precedence order:
+     * config/app.php < optional .env < optional config/local.php < constructor $overrides.
+     *
      * @param array<string, mixed> $overrides
      */
     public function __construct(array $overrides = [], ?string $rootDir = null)
     {
         $root = $rootDir ?? dirname(__DIR__);
         $defaultsPath = $root . '/config/app.php';
+        $envPath = $root . '/.env';
         $localPath = $root . '/config/local.php';
 
         $base = is_file($defaultsPath) ? require $defaultsPath : [];
+        $env = self::loadDotEnvConfig($envPath);
         $local = is_file($localPath) ? require $localPath : [];
 
         if (!is_array($base)) {
@@ -28,7 +33,8 @@ final class Config
             $local = [];
         }
 
-        $merged = self::mergeRecursive($base, $local);
+        $merged = self::mergeRecursive($base, $env);
+        $merged = self::mergeRecursive($merged, $local);
         $this->data = self::mergeRecursive($merged, $overrides);
     }
 
@@ -53,6 +59,178 @@ final class Config
     public function all(): array
     {
         return $this->data;
+    }
+
+    /**
+     * Parse an optional .env file safely without shell execution or external dependencies,
+     * mapping recognized environment keys onto config paths.
+     *
+     * @return array<string, mixed>
+     */
+    private static function loadDotEnvConfig(string $envPath): array
+    {
+        if (!is_file($envPath) || !is_readable($envPath)) {
+            return [];
+        }
+
+        $lines = @file($envPath, FILE_IGNORE_NEW_LINES);
+        if (!is_array($lines)) {
+            return [];
+        }
+
+        $vars = [];
+        foreach ($lines as $rawLine) {
+            $line = trim((string) $rawLine);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            if (str_starts_with($line, 'export ')) {
+                $line = ltrim(substr($line, 7));
+            }
+            $eqPos = strpos($line, '=');
+            if ($eqPos === false || $eqPos === 0) {
+                continue;
+            }
+
+            $key = trim(substr($line, 0, $eqPos));
+            if (preg_match('/^[A-Z0-9_]+$/', $key) !== 1) {
+                continue;
+            }
+
+            $rawValue = ltrim(substr($line, $eqPos + 1));
+            $vars[$key] = self::parseEnvValue($rawValue);
+        }
+
+        return self::mapEnvVarsToConfig($vars);
+    }
+
+    private static function parseEnvValue(string $rawValue): string
+    {
+        if ($rawValue === '') {
+            return '';
+        }
+
+        $quote = $rawValue[0];
+        if ($quote === '"' || $quote === "'") {
+            $len = strlen($rawValue);
+            $buf = '';
+            $escaped = false;
+            for ($i = 1; $i < $len; $i++) {
+                $ch = $rawValue[$i];
+                if ($quote === '"' && !$escaped && $ch === '\\') {
+                    $escaped = true;
+                    continue;
+                }
+                if ($escaped) {
+                    $buf .= match ($ch) {
+                        'n' => "\n",
+                        'r' => "\r",
+                        't' => "\t",
+                        default => $ch,
+                    };
+                    $escaped = false;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    return $buf;
+                }
+                $buf .= $ch;
+            }
+            return $buf;
+        }
+
+        $hashPos = strpos($rawValue, ' #');
+        if ($hashPos !== false) {
+            $rawValue = substr($rawValue, 0, $hashPos);
+        }
+
+        return trim($rawValue);
+    }
+
+    /**
+     * @param array<string, string> $vars
+     * @return array<string, mixed>
+     */
+    private static function mapEnvVarsToConfig(array $vars): array
+    {
+        $mapped = [];
+
+        $assign = static function (array &$target, string $dotKey, mixed $value): void {
+            $segments = explode('.', $dotKey);
+            $cursor = &$target;
+            foreach ($segments as $i => $segment) {
+                if ($i === count($segments) - 1) {
+                    $cursor[$segment] = $value;
+                    return;
+                }
+                if (!isset($cursor[$segment]) || !is_array($cursor[$segment])) {
+                    $cursor[$segment] = [];
+                }
+                $cursor = &$cursor[$segment];
+            }
+        };
+
+        $stringMap = [
+            'APP_NAME' => 'app.name',
+            'APP_ENV' => 'app.env',
+            'APP_URL' => 'app.url',
+            'APP_BASE_PATH' => 'app.base_path',
+            'APP_TIMEZONE' => 'app.timezone',
+            'DB_HOST' => 'db.host',
+            'DB_NAME' => 'db.database',
+            'DB_DATABASE' => 'db.database',
+            'DB_USER' => 'db.username',
+            'DB_USERNAME' => 'db.username',
+            'DB_PASS' => 'db.password',
+            'DB_PASSWORD' => 'db.password',
+            'DB_CHARSET' => 'db.charset',
+            'DB_COLLATION' => 'db.collation',
+            'MAIL_DRIVER' => 'mail.driver',
+            'MAIL_HOST' => 'mail.host',
+            'MAIL_USERNAME' => 'mail.username',
+            'MAIL_PASSWORD' => 'mail.password',
+            'MAIL_ENCRYPTION' => 'mail.encryption',
+            'MAIL_FROM_ADDRESS' => 'mail.from_address',
+            'MAIL_FROM_NAME' => 'mail.from_name',
+            'GIF_API_KEY' => 'gif.api_key',
+            'GIF_CONTENT_FILTER' => 'gif.content_filter',
+        ];
+
+        foreach ($stringMap as $envKey => $configKey) {
+            if (array_key_exists($envKey, $vars) && $vars[$envKey] !== '') {
+                $assign($mapped, $configKey, $vars[$envKey]);
+            }
+        }
+
+        if (array_key_exists('APP_DEBUG', $vars)) {
+            $bool = filter_var($vars['APP_DEBUG'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($bool !== null) {
+                $assign($mapped, 'app.debug', $bool);
+            }
+        }
+
+        foreach (['DB_PORT' => 'db.port', 'MAIL_PORT' => 'mail.port'] as $envKey => $configKey) {
+            if (array_key_exists($envKey, $vars) && ctype_digit($vars[$envKey])) {
+                $assign($mapped, $configKey, (int) $vars[$envKey]);
+            }
+        }
+
+        if (array_key_exists('DB_REQUIRE_SCHEMA_VERSION', $vars)) {
+            $ver = trim($vars['DB_REQUIRE_SCHEMA_VERSION']);
+            $lower = strtolower($ver);
+            $assign(
+                $mapped,
+                'db.require_schema_version',
+                in_array($lower, ['', 'false', '0', 'off', 'none'], true) ? '' : $ver
+            );
+        }
+
+        if (array_key_exists('GIF_PROVIDER', $vars) && $vars['GIF_PROVIDER'] !== '') {
+            $provider = strtolower(trim($vars['GIF_PROVIDER']));
+            $assign($mapped, 'gif.provider', $provider === 'disabled' ? 'none' : $provider);
+        }
+
+        return $mapped;
     }
 
     /**

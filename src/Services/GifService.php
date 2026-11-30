@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ThreadHub\Services;
 
 use ThreadHub\Config;
+use ThreadHub\Security\Escape;
 use ThreadHub\Security\Validator;
 use ThreadHub\ValidationException;
 
@@ -93,7 +94,9 @@ final class GifService
                 'message' => null,
             ];
         } catch (\Throwable $e) {
-            $safeMsg = $apiKey !== '' ? str_replace($apiKey, '[REDACTED]', $e->getMessage()) : $e->getMessage();
+            $safeMsg = $apiKey !== ''
+                ? str_replace(array_values(array_unique([$apiKey, rawurlencode($apiKey)])), '[REDACTED]', $e->getMessage())
+                : $e->getMessage();
             @file_put_contents(
                 dirname(__DIR__, 2) . '/storage/logs/app.log',
                 sprintf("[%s] GifService (%s): %s\n", date('Y-m-d H:i:s'), $provider, $safeMsg),
@@ -167,8 +170,8 @@ final class GifService
             $meta = (array) ($info['extmetadata'] ?? []);
             $authorRaw = strip_tags((string) ($meta['Artist']['value'] ?? 'Unknown'));
             $licenseName = trim(strip_tags((string) ($meta['LicenseShortName']['value'] ?? 'See source')));
-            $licenseUrl = trim((string) ($meta['LicenseUrl']['value'] ?? ''));
-            $sourceUrl = trim((string) ($info['descriptionurl'] ?? ''));
+            $licenseUrl = Escape::safeUrl(trim((string) ($meta['LicenseUrl']['value'] ?? '')), '');
+            $sourceUrl = Escape::safeUrl(trim((string) ($info['descriptionurl'] ?? '')), '');
 
             $items[] = [
                 'id' => (string) ($page['pageid'] ?? ''),
@@ -180,8 +183,8 @@ final class GifService
                 'attribution' => [
                     'author' => trim(preg_replace('/\s+/', ' ', $authorRaw) ?? 'Unknown'),
                     'license' => $licenseName !== '' ? $licenseName : 'See source',
-                    'license_url' => $licenseUrl !== '' ? $licenseUrl : null,
-                    'source_url' => $sourceUrl !== '' ? $sourceUrl : null,
+                    'license_url' => ($licenseUrl !== '' && $licenseUrl !== '#') ? $licenseUrl : null,
+                    'source_url' => ($sourceUrl !== '' && $sourceUrl !== '#') ? $sourceUrl : null,
                 ],
             ];
         }

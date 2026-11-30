@@ -8,19 +8,27 @@ use PDO;
 use ThreadHub\AuthorizationException;
 use ThreadHub\Config;
 use ThreadHub\NotFoundException;
-use ThreadHub\Security\Escape;
+use ThreadHub\Security\RateLimiter;
 use ThreadHub\Security\Session;
 use ThreadHub\Security\Validator;
 use ThreadHub\ValidationException;
 
 final class ThreadService
 {
+    private ReputationService $reputation;
+    private BadgeService $badges;
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly Config $config,
         private readonly CategoryService $categories,
-        private readonly MediaService $media
+        private readonly MediaService $media,
+        ?ReputationService $reputation = null,
+        ?BadgeService $badges = null,
+        private readonly ?RateLimiter $rateLimiter = null
     ) {
+        $this->reputation = $reputation ?? new ReputationService($pdo);
+        $this->badges = $badges ?? new BadgeService($pdo);
     }
 
     /**
@@ -30,7 +38,7 @@ final class ThreadService
      * @return array{
      *   items: list<array<string, mixed>>,
      *   pagination: array<string, int|bool>,
-     *   filters: array{q: string, category: ?string, sort: string}
+     *   filters: array{q: string, category: ?string, status: string, featured: ?int, sort: string}
      * }
      */
     public function getFeed(array $filters, ?int $viewerUserId = null): array
@@ -39,7 +47,9 @@ final class ThreadService
         $rawCategory = is_string($filters['category'] ?? null) || is_int($filters['category'] ?? null)
             ? trim((string) $filters['category'])
             : '';
-        $sort = $this->normalizeSort($filters['sort'] ?? 'newest');
+        $status = $this->normalizeStatus($filters['status'] ?? 'all');
+        $featured = $this->normalizeFeatured($filters['featured'] ?? null);
+        $sort = $this->normalizeSort($filters['sort'] ?? 'latest');
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = max(1, min(20, (int) $this->config->get('forum.threads_per_page', 20)));
 
@@ -63,6 +73,8 @@ final class ThreadService
                     'filters' => [
                         'q' => $q,
                         'category' => $rawCategory,
+                        'status' => $status,
+                        'featured' => $featured,
                         'sort' => $sort,
                     ],
                 ];
@@ -72,60 +84,48 @@ final class ThreadService
             $resolvedCategorySlug = $category['slug'];
         }
 
-        if ($q !== '') {
-            $likePattern = '%' . Escape::escapeLike($q) . '%';
-            $whereParts[] = "(t.title LIKE ? ESCAPE '\\\\' OR t.content LIKE ? ESCAPE '\\\\')";
-            $params[] = $likePattern;
-            $params[] = $likePattern;
+        if ($status === 'solved') {
+            $whereParts[] = 't.is_solved = 1';
+        } elseif ($status === 'unsolved') {
+            $whereParts[] = 't.is_solved = 0';
         }
 
-        $whereSql = implode(' AND ', $whereParts);
+        if ($featured !== null) {
+            $whereParts[] = 't.is_featured = ?';
+            $params[] = $featured;
+        }
 
-        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM threads t WHERE {$whereSql}");
-        $countStmt->execute($params);
-        $totalItems = (int) $countStmt->fetchColumn();
+        $totalItems = $this->countFeedWithSearchFallback($whereParts, $params, $q);
         $totalPages = max(1, (int) ceil($totalItems / $perPage));
         if ($page > $totalPages) {
             $page = $totalPages;
         }
         $offset = ($page - 1) * $perPage;
 
-        if ($sort === 'top') {
-            $sql = "SELECT
-                        t.id, t.user_id, t.category_id, t.title, t.content,
-                        t.media_path, t.media_kind, t.views, t.is_solved, t.created_at, t.updated_at,
-                        u.username AS author_username, u.avatar_path AS author_avatar_path,
-                        c.name AS category_name, c.slug AS category_slug,
-                        COALESCE(tv.score, 0) AS sort_score
-                    FROM threads t
-                    INNER JOIN users u ON u.id = t.user_id
-                    INNER JOIN categories c ON c.id = t.category_id
-                    LEFT JOIN (
-                        SELECT thread_id, SUM(value) AS score
-                        FROM thread_votes
-                        GROUP BY thread_id
-                    ) tv ON tv.thread_id = t.id
-                    WHERE {$whereSql}
-                    ORDER BY sort_score DESC, t.created_at DESC, t.id DESC
-                    LIMIT ? OFFSET ?";
-        } else {
-            $orderSql = match ($sort) {
-                'oldest' => 't.created_at ASC, t.id ASC',
-                'most_viewed' => 't.views DESC, t.created_at DESC, t.id DESC',
-                default => 't.created_at DESC, t.id DESC',
-            };
-            $sql = "SELECT
-                        t.id, t.user_id, t.category_id, t.title, t.content,
-                        t.media_path, t.media_kind, t.views, t.is_solved, t.created_at, t.updated_at,
-                        u.username AS author_username, u.avatar_path AS author_avatar_path,
-                        c.name AS category_name, c.slug AS category_slug
-                    FROM threads t
-                    INNER JOIN users u ON u.id = t.user_id
-                    INNER JOIN categories c ON c.id = t.category_id
-                    WHERE {$whereSql}
-                    ORDER BY {$orderSql}
-                    LIMIT ? OFFSET ?";
-        }
+        $whereSql = implode(' AND ', $whereParts);
+        $orderSql = match ($sort) {
+            'top' => 't.vote_score DESC, t.created_at DESC, t.id DESC',
+            'most_replied' => 't.reply_count DESC, t.created_at DESC, t.id DESC',
+            'most_viewed' => 't.views DESC, t.created_at DESC, t.id DESC',
+            'oldest' => 't.created_at ASC, t.id ASC',
+            default => 't.created_at DESC, t.id DESC',
+        };
+
+        $sql = "SELECT
+                    t.id, t.user_id, t.category_id, t.title, t.content,
+                    t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
+                    t.vote_score, t.reply_count, t.created_at, t.updated_at,
+                    u.username AS author_username, u.display_name AS author_display_name,
+                    u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                    u.reputation_xp AS author_reputation_xp,
+                    c.name AS category_name, c.slug AS category_slug,
+                    c.icon_key AS category_icon_key, c.accent_color AS category_accent_color
+                FROM threads t
+                INNER JOIN users u ON u.id = t.user_id
+                INNER JOIN categories c ON c.id = t.category_id
+                WHERE {$whereSql}
+                ORDER BY {$orderSql}
+                LIMIT ? OFFSET ?";
 
         $stmt = $this->pdo->prepare($sql);
         $bindIndex = 1;
@@ -136,10 +136,8 @@ final class ThreadService
         $stmt->bindValue($bindIndex, $offset, PDO::PARAM_INT);
         $stmt->execute();
 
-        $rows = $stmt->fetchAll();
-
         return [
-            'items' => $this->hydrateThreadRows($rows, $viewerUserId),
+            'items' => $this->hydrateThreadRows($stmt->fetchAll(), $viewerUserId),
             'pagination' => [
                 'page' => $page,
                 'per_page' => $perPage,
@@ -151,6 +149,8 @@ final class ThreadService
             'filters' => [
                 'q' => $q,
                 'category' => $resolvedCategorySlug,
+                'status' => $status,
+                'featured' => $featured,
                 'sort' => $sort,
             ],
         ];
@@ -177,9 +177,13 @@ final class ThreadService
 
         $sql = 'SELECT
                     t.id, t.user_id, t.category_id, t.title, t.content,
-                    t.media_path, t.media_kind, t.views, t.is_solved, t.created_at, t.updated_at,
-                    u.username AS author_username, u.avatar_path AS author_avatar_path,
-                    c.name AS category_name, c.slug AS category_slug
+                    t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
+                    t.vote_score, t.reply_count, t.created_at, t.updated_at,
+                    u.username AS author_username, u.display_name AS author_display_name,
+                    u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                    u.reputation_xp AS author_reputation_xp,
+                    c.name AS category_name, c.slug AS category_slug,
+                    c.icon_key AS category_icon_key, c.accent_color AS category_accent_color
                 FROM threads t
                 INNER JOIN users u ON u.id = t.user_id
                 INNER JOIN categories c ON c.id = t.category_id
@@ -227,9 +231,13 @@ final class ThreadService
 
         $sql = 'SELECT
                     t.id, t.user_id, t.category_id, t.title, t.content,
-                    t.media_path, t.media_kind, t.views, t.is_solved, t.created_at, t.updated_at,
-                    u.username AS author_username, u.avatar_path AS author_avatar_path,
+                    t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
+                    t.vote_score, t.reply_count, t.created_at, t.updated_at,
+                    u.username AS author_username, u.display_name AS author_display_name,
+                    u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                    u.reputation_xp AS author_reputation_xp,
                     c.name AS category_name, c.slug AS category_slug,
+                    c.icon_key AS category_icon_key, c.accent_color AS category_accent_color,
                     sp.created_at AS saved_at
                 FROM saved_posts sp
                 INNER JOIN threads t ON t.id = sp.thread_id
@@ -277,9 +285,13 @@ final class ThreadService
 
         $sql = 'SELECT
                     t.id, t.user_id, t.category_id, t.title, t.content,
-                    t.media_path, t.media_kind, t.views, t.is_solved, t.created_at, t.updated_at,
-                    u.username AS author_username, u.avatar_path AS author_avatar_path,
-                    c.name AS category_name, c.slug AS category_slug
+                    t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
+                    t.vote_score, t.reply_count, t.created_at, t.updated_at,
+                    u.username AS author_username, u.display_name AS author_display_name,
+                    u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                    u.reputation_xp AS author_reputation_xp,
+                    c.name AS category_name, c.slug AS category_slug,
+                    c.icon_key AS category_icon_key, c.accent_color AS category_accent_color
                 FROM threads t
                 INNER JOIN users u ON u.id = t.user_id
                 INNER JOIN categories c ON c.id = t.category_id
@@ -304,24 +316,38 @@ final class ThreadService
     }
 
     /**
-     * Create a new thread (FR-06, FR-18).
+     * Create a new thread (FR-06, FR-18), awarding reputation XP and evaluating badges atomically.
      *
      * @param array<string, mixed> $input
      * @param array<string, mixed>|null $mediaFile
      * @return array<string, mixed>
      */
-    public function createThread(int $userId, array $input, ?array $mediaFile = null): array
+    public function createThread(int $userId, array $input, ?array $mediaFile = null, ?string $clientIp = null): array
     {
+        $this->rejectPrivilegedCreateFields($input);
         [$title, $categoryId, $content] = $this->validateThreadFields($input);
+
+        if ($this->rateLimiter !== null) {
+            $this->rateLimiter->consume('thread_create', (string) $userId, $clientIp ?? '');
+        }
 
         $gifUrl = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
         $media = $this->media->resolvePostMedia($mediaFile, $gifUrl, 'media');
         $localCleanupOnFail = ($media !== null && $media['kind'] !== 'gif_remote') ? $media['path'] : null;
 
+        $this->pdo->beginTransaction();
         try {
+            // Acquire X lock on user row before INSERT so fk_threads_user does not take an S lock
+            // that would later upgrade S->X inside ReputationService::awardForThread.
+            $lockUser = $this->pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
+            $lockUser->execute([$userId]);
+            if ($lockUser->fetch() === false) {
+                throw new NotFoundException('Account not found.');
+            }
+
             $stmt = $this->pdo->prepare(
-                'INSERT INTO threads (user_id, category_id, title, content, media_path, media_kind)
-                 VALUES (?, ?, ?, ?, ?, ?)'
+                'INSERT INTO threads (user_id, category_id, title, content, media_path, media_kind, is_featured)
+                 VALUES (?, ?, ?, ?, ?, ?, 0)'
             );
             $stmt->execute([
                 $userId,
@@ -332,7 +358,19 @@ final class ThreadService
                 $media['kind'] ?? null,
             ]);
             $newId = (int) $this->pdo->lastInsertId();
+
+            // Enforce lock order (threads -> users) before ReputationService locks users row.
+            $lockThread = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? FOR UPDATE');
+            $lockThread->execute([$newId]);
+
+            $this->reputation->awardForThread($newId, $userId, $title, $content);
+            $this->badges->evaluateForUser($userId, ['first-thread', 'rising-member', 'veteran-member']);
+
+            $this->pdo->commit();
         } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             if ($localCleanupOnFail !== null) {
                 $this->media->deleteLocalFile($localCleanupOnFail);
             }
@@ -343,7 +381,7 @@ final class ThreadService
     }
 
     /**
-     * Update an existing owned thread while preserving created_at (FR-08, NFR-06).
+     * Update an existing owned thread while preserving created_at and ignoring is_featured (FR-08, NFR-06).
      *
      * @param array<string, mixed> $input
      * @param array<string, mixed>|null $mediaFile
@@ -413,10 +451,16 @@ final class ThreadService
     }
 
     /**
-     * Delete an owned thread and clean up all local media on the thread and its replies (FR-08, NFR-06).
+     * Delete an owned thread in strict global lock order:
+     * threads FOR UPDATE -> replies FOR UPDATE -> ReputationService clawback (users ORDER BY id ASC) ->
+     * detach reply parents -> DELETE thread -> commit -> unlink local media.
      */
     public function deleteThread(int $threadId, int $userId): void
     {
+        if ($threadId <= 0) {
+            throw new NotFoundException('Discussion thread not found.');
+        }
+
         $localFilesToDelete = [];
 
         $this->pdo->beginTransaction();
@@ -439,13 +483,23 @@ final class ThreadService
             }
 
             $replyMediaStmt = $this->pdo->prepare(
-                "SELECT media_path FROM replies
-                 WHERE thread_id = ? AND media_path IS NOT NULL AND media_kind IN ('image', 'gif_upload')"
+                'SELECT id, media_path, media_kind FROM replies WHERE thread_id = ? ORDER BY id ASC FOR UPDATE'
             );
             $replyMediaStmt->execute([$threadId]);
             foreach ($replyMediaStmt->fetchAll() as $rm) {
-                $localFilesToDelete[] = (string) $rm['media_path'];
+                if ($rm['media_path'] !== null && in_array($rm['media_kind'], ['image', 'gif_upload'], true)) {
+                    $localFilesToDelete[] = (string) $rm['media_path'];
+                }
             }
+
+            // Claw back all un-clawed-back XP for thread + replies (locks users ORDER BY id ASC FOR UPDATE).
+            $this->reputation->clawbackForThreadDeletion($threadId);
+
+            // Detach parent self-references so fk_replies_parent ON DELETE RESTRICT does not block thread cascade.
+            $detach = $this->pdo->prepare(
+                'UPDATE replies SET parent_id = NULL WHERE thread_id = ? AND parent_id IS NOT NULL'
+            );
+            $detach->execute([$threadId]);
 
             $del = $this->pdo->prepare('DELETE FROM threads WHERE id = ? AND user_id = ?');
             $del->execute([$threadId, $userId]);
@@ -464,7 +518,7 @@ final class ThreadService
     }
 
     /**
-     * Toggle or explicitly set solved status for an owned thread (FR-09).
+     * Toggle or explicitly set solved status for an owned thread without altering updated_at (FR-09).
      *
      * @return array{thread_id: int, is_solved: bool}
      */
@@ -476,6 +530,10 @@ final class ThreadService
         $stmt = $this->pdo->prepare('UPDATE threads SET is_solved = ? WHERE id = ? AND user_id = ?');
         $stmt->execute([$next ? 1 : 0, $threadId, $userId]);
 
+        if ($next) {
+            $this->badges->evaluateForUser($userId, ['problem-solver']);
+        }
+
         return [
             'thread_id' => $threadId,
             'is_solved' => $next,
@@ -483,7 +541,7 @@ final class ThreadService
     }
 
     /**
-     * Hydrate raw thread SQL rows with score, active reply counts, viewer vote, and saved status.
+     * Hydrate raw thread SQL rows with score, active reply count, viewer vote, saved status, and rich author DTO.
      *
      * @param list<array<string, mixed>> $rows
      * @return list<array<string, mixed>>
@@ -497,31 +555,11 @@ final class ThreadService
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
 
-        $scores = [];
-        $scoreStmt = $this->pdo->prepare(
-            "SELECT thread_id, COALESCE(SUM(value), 0) AS score
-             FROM thread_votes WHERE thread_id IN ($placeholders) GROUP BY thread_id"
-        );
-        $scoreStmt->execute($ids);
-        foreach ($scoreStmt->fetchAll() as $s) {
-            $scores[(int) $s['thread_id']] = (int) $s['score'];
-        }
-
-        $replyCounts = [];
-        $replyStmt = $this->pdo->prepare(
-            "SELECT thread_id, COUNT(*) AS cnt
-             FROM replies WHERE thread_id IN ($placeholders) AND deleted_at IS NULL GROUP BY thread_id"
-        );
-        $replyStmt->execute($ids);
-        foreach ($replyStmt->fetchAll() as $rc) {
-            $replyCounts[(int) $rc['thread_id']] = (int) $rc['cnt'];
-        }
-
         $viewerVotes = [];
         $viewerSaved = [];
         if ($viewerUserId !== null) {
             $vStmt = $this->pdo->prepare(
-                "SELECT thread_id, value FROM thread_votes WHERE user_id = ? AND thread_id IN ($placeholders)"
+                "SELECT thread_id, value FROM thread_votes WHERE user_id = ? AND thread_id IN ({$placeholders})"
             );
             $vStmt->execute(array_merge([$viewerUserId], $ids));
             foreach ($vStmt->fetchAll() as $v) {
@@ -529,7 +567,7 @@ final class ThreadService
             }
 
             $sStmt = $this->pdo->prepare(
-                "SELECT thread_id FROM saved_posts WHERE user_id = ? AND thread_id IN ($placeholders)"
+                "SELECT thread_id FROM saved_posts WHERE user_id = ? AND thread_id IN ({$placeholders})"
             );
             $sStmt->execute(array_merge([$viewerUserId], $ids));
             foreach ($sStmt->fetchAll() as $sv) {
@@ -543,6 +581,8 @@ final class ThreadService
             $mediaPath = $row['media_path'] !== null ? (string) $row['media_path'] : null;
             $mediaKind = $row['media_kind'] !== null ? (string) $row['media_kind'] : null;
             $authorAvatar = $row['author_avatar_path'] !== null ? (string) $row['author_avatar_path'] : null;
+            $voteScore = (int) ($row['vote_score'] ?? 0);
+            $replyCount = (int) ($row['reply_count'] ?? 0);
 
             $items[] = [
                 'id' => $tid,
@@ -553,29 +593,114 @@ final class ThreadService
                 'media_url' => MediaService::publicUrl($this->config, $mediaPath, $mediaKind),
                 'views' => (int) $row['views'],
                 'is_solved' => (bool) $row['is_solved'],
+                'is_featured' => (bool) ($row['is_featured'] ?? false),
                 'created_at' => (string) $row['created_at'],
                 'updated_at' => $row['updated_at'] !== null ? (string) $row['updated_at'] : null,
                 'is_edited' => $row['updated_at'] !== null,
-                'score' => $scores[$tid] ?? 0,
-                'reply_count' => $replyCounts[$tid] ?? 0,
+                'score' => $voteScore,
+                'vote_score' => $voteScore,
+                'reply_count' => $replyCount,
                 'user_vote' => $viewerVotes[$tid] ?? 0,
                 'is_saved' => isset($viewerSaved[$tid]),
                 'is_owner' => $viewerUserId !== null && (int) $row['user_id'] === $viewerUserId,
                 'author' => [
                     'id' => (int) $row['user_id'],
                     'username' => (string) $row['author_username'],
+                    'display_name' => (string) ($row['author_display_name'] ?? $row['author_username']),
+                    'username_color' => (string) ($row['author_username_color'] ?? '#F3ECEE'),
                     'avatar_path' => $authorAvatar,
                     'avatar_url' => MediaService::publicUrl($this->config, $authorAvatar, 'image'),
+                    'reputation_xp' => (int) ($row['author_reputation_xp'] ?? 0),
                 ],
                 'category' => [
                     'id' => (int) $row['category_id'],
                     'name' => (string) $row['category_name'],
                     'slug' => (string) $row['category_slug'],
+                    'icon_key' => (string) ($row['category_icon_key'] ?? 'message-square'),
+                    'accent_color' => (string) ($row['category_accent_color'] ?? '#D88C9A'),
                 ],
             ];
         }
 
         return $items;
+    }
+
+    /**
+     * Apply FULLTEXT search when safe, falling back automatically to LIKE for <3 chars,
+     * punctuation, stopwords, or zero FULLTEXT hits. Mutates $whereParts and $params.
+     *
+     * @param list<string> $whereParts
+     * @param list<mixed> $params
+     */
+    private function countFeedWithSearchFallback(array &$whereParts, array &$params, string $q): int
+    {
+        if ($q === '') {
+            $countStmt = $this->pdo->prepare('SELECT COUNT(*) FROM threads t WHERE ' . implode(' AND ', $whereParts));
+            $countStmt->execute($params);
+            return (int) $countStmt->fetchColumn();
+        }
+
+        $ftBoolean = SearchService::buildFulltextBooleanQuery($q);
+        if ($ftBoolean !== null) {
+            $ftWhere = $whereParts;
+            $ftWhere[] = 'MATCH(t.title, t.content) AGAINST (? IN BOOLEAN MODE)';
+            $ftParams = array_merge($params, [$ftBoolean]);
+
+            $ftStmt = $this->pdo->prepare('SELECT COUNT(*) FROM threads t WHERE ' . implode(' AND ', $ftWhere));
+            $ftStmt->execute($ftParams);
+            $ftCount = (int) $ftStmt->fetchColumn();
+            if ($ftCount > 0) {
+                $whereParts = $ftWhere;
+                $params = $ftParams;
+                return $ftCount;
+            }
+        }
+
+        [$likeClause, $likeParams] = SearchService::buildThreadLikeClause($q, 't', false);
+        $likeWhere = $whereParts;
+        $likeWhere[] = $likeClause;
+        $mergedParams = array_merge($params, $likeParams);
+
+        $likeStmt = $this->pdo->prepare('SELECT COUNT(*) FROM threads t WHERE ' . implode(' AND ', $likeWhere));
+        $likeStmt->execute($mergedParams);
+        $likeCount = (int) $likeStmt->fetchColumn();
+
+        if ($likeCount === 0 && str_contains(trim($q), ' ')) {
+            [$tokenClause, $tokenParams] = SearchService::buildThreadLikeClause($q, 't', true);
+            $tokenWhere = $whereParts;
+            $tokenWhere[] = $tokenClause;
+            $mergedTokenParams = array_merge($params, $tokenParams);
+
+            $tokenStmt = $this->pdo->prepare('SELECT COUNT(*) FROM threads t WHERE ' . implode(' AND ', $tokenWhere));
+            $tokenStmt->execute($mergedTokenParams);
+            $tokenCount = (int) $tokenStmt->fetchColumn();
+            if ($tokenCount > 0) {
+                $whereParts = $tokenWhere;
+                $params = $mergedTokenParams;
+                return $tokenCount;
+            }
+        }
+
+        $whereParts = $likeWhere;
+        $params = $mergedParams;
+        return $likeCount;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     */
+    private function rejectPrivilegedCreateFields(array $input): void
+    {
+        $errors = [];
+        if (array_key_exists('is_featured', $input)) {
+            $errors['is_featured'] = 'Featured status cannot be set by clients.';
+        }
+        if (array_key_exists('reputation_xp', $input)) {
+            $errors['reputation_xp'] = 'Reputation XP cannot be modified by clients.';
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
     }
 
     /**
@@ -630,7 +755,7 @@ final class ThreadService
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, user_id, category_id, title, content, media_path, media_kind, is_solved
+            'SELECT id, user_id, category_id, title, content, media_path, media_kind, is_solved, is_featured
              FROM threads WHERE id = ? LIMIT 1'
         );
         $stmt->execute([$threadId]);
@@ -644,9 +769,29 @@ final class ThreadService
         return $row;
     }
 
+    private function normalizeStatus(mixed $raw): string
+    {
+        $status = is_string($raw) ? strtolower(trim($raw)) : 'all';
+        return in_array($status, ['all', 'solved', 'unsolved'], true) ? $status : 'all';
+    }
+
+    private function normalizeFeatured(mixed $raw): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $parsed = Validator::parseBool($raw, null);
+        if ($parsed === null) {
+            return null;
+        }
+        return $parsed ? 1 : 0;
+    }
+
     private function normalizeSort(mixed $raw): string
     {
-        $sort = is_string($raw) ? strtolower(trim($raw)) : 'newest';
-        return in_array($sort, ['newest', 'oldest', 'top', 'most_viewed'], true) ? $sort : 'newest';
+        $sort = is_string($raw) ? strtolower(trim($raw)) : 'latest';
+        return in_array($sort, ['latest', 'newest', 'top', 'most_replied', 'most_viewed', 'oldest'], true)
+            ? $sort
+            : 'latest';
     }
 }

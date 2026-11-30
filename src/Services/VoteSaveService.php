@@ -11,12 +11,17 @@ use ThreadHub\ValidationException;
 
 final class VoteSaveService
 {
-    public function __construct(private readonly PDO $pdo)
-    {
+    private BadgeService $badges;
+
+    public function __construct(
+        private readonly PDO $pdo,
+        ?BadgeService $badges = null
+    ) {
+        $this->badges = $badges ?? new BadgeService($pdo);
     }
 
     /**
-     * Cast, switch, or remove a thread vote atomically (FR-14, T-06).
+     * Cast, switch, or remove a thread vote atomically while updating threads.vote_score (FR-14, T-06).
      * Submitting the same value (+1 or -1) toggles the existing vote off; value 0 explicitly clears it.
      *
      * @return array{target_type: string, target_id: int, user_vote: int, score: int}
@@ -30,9 +35,11 @@ final class VoteSaveService
 
         $this->pdo->beginTransaction();
         try {
-            $exists = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? LOCK IN SHARE MODE');
+            // Lock threads row first per global lock order (threads -> replies -> users).
+            $exists = $this->pdo->prepare('SELECT id, user_id FROM threads WHERE id = ? FOR UPDATE');
             $exists->execute([$threadId]);
-            if ($exists->fetch() === false) {
+            $thread = $exists->fetch();
+            if (!is_array($thread)) {
                 throw new NotFoundException('Discussion thread not found.');
             }
 
@@ -47,6 +54,13 @@ final class VoteSaveService
             $scoreStmt = $this->pdo->prepare('SELECT COALESCE(SUM(value), 0) FROM thread_votes WHERE thread_id = ?');
             $scoreStmt->execute([$threadId]);
             $score = (int) $scoreStmt->fetchColumn();
+
+            $updScore = $this->pdo->prepare('UPDATE threads SET vote_score = ? WHERE id = ?');
+            $updScore->execute([$score, $threadId]);
+
+            if ($score > 0) {
+                $this->badges->evaluateForUser((int) $thread['user_id'], ['helpful-voice']);
+            }
 
             $this->pdo->commit();
         } catch (\Throwable $e) {
@@ -65,7 +79,7 @@ final class VoteSaveService
     }
 
     /**
-     * Cast, switch, or remove a reply vote atomically while rejecting deleted replies (FR-14, NFR-06).
+     * Cast, switch, or remove a reply vote atomically while updating replies.vote_score and rejecting deleted replies.
      *
      * @return array{target_type: string, target_id: int, user_vote: int, score: int}
      */
@@ -76,9 +90,24 @@ final class VoteSaveService
             throw new NotFoundException('Reply not found.');
         }
 
+        $threadLookup = $this->pdo->prepare('SELECT thread_id FROM replies WHERE id = ? LIMIT 1');
+        $threadLookup->execute([$replyId]);
+        $threadIdRaw = $threadLookup->fetchColumn();
+        if ($threadIdRaw === false) {
+            throw new NotFoundException('Reply not found.');
+        }
+        $threadId = (int) $threadIdRaw;
+
         $this->pdo->beginTransaction();
         try {
-            $exists = $this->pdo->prepare('SELECT id, deleted_at FROM replies WHERE id = ? FOR UPDATE');
+            // Strict global lock order: threads first, then replies.
+            $tLock = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? LOCK IN SHARE MODE');
+            $tLock->execute([$threadId]);
+            if ($tLock->fetch() === false) {
+                throw new NotFoundException('Reply not found.');
+            }
+
+            $exists = $this->pdo->prepare('SELECT id, user_id, deleted_at FROM replies WHERE id = ? FOR UPDATE');
             $exists->execute([$replyId]);
             $reply = $exists->fetch();
             if (!is_array($reply)) {
@@ -99,6 +128,13 @@ final class VoteSaveService
             $scoreStmt = $this->pdo->prepare('SELECT COALESCE(SUM(value), 0) FROM reply_votes WHERE reply_id = ?');
             $scoreStmt->execute([$replyId]);
             $score = (int) $scoreStmt->fetchColumn();
+
+            $updScore = $this->pdo->prepare('UPDATE replies SET vote_score = ? WHERE id = ?');
+            $updScore->execute([$score, $replyId]);
+
+            if ($score > 0) {
+                $this->badges->evaluateForUser((int) $reply['user_id'], ['helpful-voice']);
+            }
 
             $this->pdo->commit();
         } catch (\Throwable $e) {

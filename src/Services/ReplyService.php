@@ -9,26 +9,38 @@ use ThreadHub\AuthorizationException;
 use ThreadHub\Config;
 use ThreadHub\ConflictException;
 use ThreadHub\NotFoundException;
+use ThreadHub\Security\RateLimiter;
 use ThreadHub\Security\Validator;
 use ThreadHub\ValidationException;
 
 final class ReplyService
 {
+    private ReputationService $reputation;
+    private BadgeService $badges;
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly Config $config,
-        private readonly MediaService $media
+        private readonly MediaService $media,
+        ?ReputationService $reputation = null,
+        ?BadgeService $badges = null,
+        private readonly ?RateLimiter $rateLimiter = null
     ) {
+        $this->reputation = $reputation ?? new ReputationService($pdo);
+        $this->badges = $badges ?? new BadgeService($pdo);
     }
 
     /**
-     * Fetch all replies for a thread as a sorted recursive tree and pre-order flat list (FR-11, FR-13).
+     * Fetch all replies for a thread as an unlimited-depth tree + pre-order flat list,
+     * including visual depth caps for desktop/mobile, parent_context, descendant counts, and deleted masking.
      *
      * @return array{
      *   thread_id: int,
      *   sort: string,
      *   total_nodes: int,
      *   active_count: int,
+     *   visual_depth_desktop: int,
+     *   visual_depth_mobile: int,
      *   tree: list<array<string, mixed>>,
      *   flat: list<array<string, mixed>>
      * }
@@ -46,12 +58,16 @@ final class ReplyService
         }
 
         $sort = $this->normalizeSort($rawSort);
+        $visualDepthDesktop = max(1, (int) $this->config->get('forum.reply_visual_depth_desktop', 4));
+        $visualDepthMobile = max(1, (int) $this->config->get('forum.reply_visual_depth_mobile', 2));
 
         $stmt = $this->pdo->prepare(
             'SELECT
                 r.id, r.thread_id, r.user_id, r.parent_id, r.content, r.media_path, r.media_kind,
-                r.deleted_at, r.created_at, r.updated_at,
-                u.username AS author_username, u.avatar_path AS author_avatar_path
+                r.vote_score, r.deleted_at, r.created_at, r.updated_at,
+                u.username AS author_username, u.display_name AS author_display_name,
+                u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                u.reputation_xp AS author_reputation_xp
              FROM replies r
              INNER JOIN users u ON u.id = r.user_id
              WHERE r.thread_id = ?
@@ -66,6 +82,8 @@ final class ReplyService
                 'sort' => $sort,
                 'total_nodes' => 0,
                 'active_count' => 0,
+                'visual_depth_desktop' => $visualDepthDesktop,
+                'visual_depth_mobile' => $visualDepthMobile,
                 'tree' => [],
                 'flat' => [],
             ];
@@ -74,20 +92,10 @@ final class ReplyService
         $replyIds = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $placeholders = implode(',', array_fill(0, count($replyIds), '?'));
 
-        $scores = [];
-        $scoreStmt = $this->pdo->prepare(
-            "SELECT reply_id, COALESCE(SUM(value), 0) AS score
-             FROM reply_votes WHERE reply_id IN ($placeholders) GROUP BY reply_id"
-        );
-        $scoreStmt->execute($replyIds);
-        foreach ($scoreStmt->fetchAll() as $s) {
-            $scores[(int) $s['reply_id']] = (int) $s['score'];
-        }
-
         $viewerVotes = [];
         if ($viewerUserId !== null) {
             $vStmt = $this->pdo->prepare(
-                "SELECT reply_id, value FROM reply_votes WHERE user_id = ? AND reply_id IN ($placeholders)"
+                "SELECT reply_id, value FROM reply_votes WHERE user_id = ? AND reply_id IN ({$placeholders})"
             );
             $vStmt->execute(array_merge([$viewerUserId], $replyIds));
             foreach ($vStmt->fetchAll() as $v) {
@@ -107,7 +115,12 @@ final class ReplyService
                 $activeCount++;
             }
 
-            $nodesById[$id] = $this->formatReplyNode($row, $scores[$id] ?? 0, $viewerVotes[$id] ?? 0, $viewerUserId);
+            $nodesById[$id] = $this->formatReplyNode(
+                $row,
+                (int) $row['vote_score'],
+                $viewerVotes[$id] ?? 0,
+                $viewerUserId
+            );
         }
 
         foreach ($nodesById as $id => $node) {
@@ -151,20 +164,34 @@ final class ReplyService
         $flat = [];
         $visited = [];
 
-        $buildSubtree = function (int $nodeId, int $depth, array $ancestors, ?string $parentAuthor) use (
+        $buildSubtree = function (int $nodeId, int $depth, array $ancestors, ?array $parentContext) use (
             &$buildSubtree,
             &$nodesById,
             &$childrenByParent,
             &$flat,
-            &$visited
+            &$visited,
+            $visualDepthDesktop,
+            $visualDepthMobile
         ): array {
             $visited[$nodeId] = true;
             $node = $nodesById[$nodeId];
             $node['depth'] = $depth;
+            $node['visual_depth_desktop'] = min($depth, $visualDepthDesktop);
+            $node['visual_depth_mobile'] = min($depth, $visualDepthMobile);
+            $node['is_visually_capped_desktop'] = $depth > $visualDepthDesktop;
+            $node['is_visually_capped_mobile'] = $depth > $visualDepthMobile;
             $node['ancestor_ids'] = $ancestors;
-            $node['parent_author_username'] = $parentAuthor;
+            $node['parent_context'] = $parentContext;
+            $node['parent_author_username'] = $parentContext === null
+                ? null
+                : ($parentContext['is_deleted'] ? '[deleted]' : $parentContext['username']);
 
-            $myLabel = $node['is_deleted'] ? '[deleted]' : ($node['author']['username'] ?? null);
+            $myContext = [
+                'id' => $nodeId,
+                'username' => $node['is_deleted'] ? null : ($node['author']['username'] ?? null),
+                'display_name' => $node['is_deleted'] ? null : ($node['author']['display_name'] ?? null),
+                'is_deleted' => (bool) $node['is_deleted'],
+            ];
             $nextAncestors = [...$ancestors, $nodeId];
 
             $childIds = $childrenByParent[$nodeId] ?? [];
@@ -173,13 +200,13 @@ final class ReplyService
             $activeDescendantCount = 0;
 
             $flatIndex = count($flat);
-            $flat[] = null; // Reserve pre-order slot before descending into children.
+            $flat[] = null;
 
             foreach ($childIds as $cid) {
                 if (isset($visited[$cid])) {
                     continue;
                 }
-                $childNode = $buildSubtree($cid, $depth + 1, $nextAncestors, $myLabel);
+                $childNode = $buildSubtree($cid, $depth + 1, $nextAncestors, $myContext);
                 $children[] = $childNode;
                 $descendantCount += 1 + $childNode['descendant_count'];
                 $activeDescendantCount += ($childNode['is_deleted'] ? 0 : 1) + $childNode['active_descendant_count'];
@@ -209,27 +236,24 @@ final class ReplyService
             'sort' => $sort,
             'total_nodes' => count($nodesById),
             'active_count' => $activeCount,
+            'visual_depth_desktop' => $visualDepthDesktop,
+            'visual_depth_mobile' => $visualDepthMobile,
             'tree' => $tree,
             'flat' => array_values(array_filter($flat, static fn ($item): bool => $item !== null)),
         ];
     }
 
     /**
-     * Create a new reply or nested comment with strict same-thread parent validation (FR-10, FR-11).
+     * Create a new reply or nested comment with strict lock order (threads -> replies -> users),
+     * atomic reply_count increment, reputation XP award, and badge evaluation.
      *
      * @param array<string, mixed> $input
      * @param array<string, mixed>|null $mediaFile
      * @return array<string, mixed>
      */
-    public function createReply(int $threadId, int $userId, array $input, ?array $mediaFile = null): array
+    public function createReply(int $threadId, int $userId, array $input, ?array $mediaFile = null, ?string $clientIp = null): array
     {
         if ($threadId <= 0) {
-            throw new NotFoundException('Discussion thread not found.');
-        }
-
-        $threadStmt = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? LIMIT 1');
-        $threadStmt->execute([$threadId]);
-        if ($threadStmt->fetch() === false) {
             throw new NotFoundException('Discussion thread not found.');
         }
 
@@ -239,30 +263,23 @@ final class ReplyService
         }
         $parentId = $parentCheck['value'];
 
-        if ($parentId !== null) {
-            $pStmt = $this->pdo->prepare('SELECT id, thread_id, deleted_at FROM replies WHERE id = ? LIMIT 1');
-            $pStmt->execute([$parentId]);
-            $parent = $pStmt->fetch();
-
-            if (!is_array($parent)) {
-                throw new ValidationException(['parent_id' => 'Parent reply does not exist.']);
-            }
-            if ((int) $parent['thread_id'] !== $threadId) {
-                throw new ValidationException(['parent_id' => 'Cannot reply to a comment from another thread.']);
-            }
-            if ($parent['deleted_at'] !== null) {
-                throw new ValidationException(['parent_id' => 'Cannot reply to a deleted comment.']);
-            }
-        }
-
         $content = Validator::cleanText($input['content'] ?? '');
         $maxLen = (int) $this->config->get('forum.reply_content_max_length', 10000);
         if (Validator::length($content) > $maxLen) {
             throw new ValidationException(['content' => "Reply cannot exceed {$maxLen} characters."]);
         }
 
-        $gifUrl = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
-        $media = $this->media->resolvePostMedia($mediaFile, $gifUrl, 'media');
+        $gifUrl = is_string($input['gif_url'] ?? null) ? trim($input['gif_url']) : '';
+        $hasFile = $mediaFile !== null && ((int) ($mediaFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
+        if ($content === '' && !$hasFile && $gifUrl === '') {
+            throw new ValidationException(['content' => 'Reply must include text or a valid image/GIF.']);
+        }
+
+        if ($this->rateLimiter !== null) {
+            $this->rateLimiter->consume('reply_create', (string) $userId, $clientIp ?? '');
+        }
+
+        $media = $this->media->resolvePostMedia($mediaFile, $gifUrl !== '' ? $gifUrl : null, 'media');
 
         if ($content === '' && $media === null) {
             throw new ValidationException(['content' => 'Reply must include text or a valid image/GIF.']);
@@ -270,7 +287,39 @@ final class ReplyService
 
         $localCleanupOnFail = ($media !== null && $media['kind'] !== 'gif_remote') ? $media['path'] : null;
 
+        $this->pdo->beginTransaction();
         try {
+            // Strict global lock order: threads FIRST.
+            $threadStmt = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? FOR UPDATE');
+            $threadStmt->execute([$threadId]);
+            if ($threadStmt->fetch() === false) {
+                throw new NotFoundException('Discussion thread not found.');
+            }
+
+            if ($parentId !== null) {
+                $pStmt = $this->pdo->prepare('SELECT id, thread_id, deleted_at FROM replies WHERE id = ? FOR UPDATE');
+                $pStmt->execute([$parentId]);
+                $parent = $pStmt->fetch();
+
+                if (!is_array($parent)) {
+                    throw new ValidationException(['parent_id' => 'Parent reply does not exist.']);
+                }
+                if ((int) $parent['thread_id'] !== $threadId) {
+                    throw new ValidationException(['parent_id' => 'Cannot reply to a comment from another thread.']);
+                }
+                if ($parent['deleted_at'] !== null) {
+                    throw new ValidationException(['parent_id' => 'Cannot reply to a deleted comment.']);
+                }
+            }
+
+            // Acquire X lock on author user row (threads -> replies -> users) before INSERT
+            // so fk_replies_user does not take an S lock that upgrades S->X in ReputationService.
+            $uLock = $this->pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
+            $uLock->execute([$userId]);
+            if ($uLock->fetch() === false) {
+                throw new NotFoundException('Account not found.');
+            }
+
             $insert = $this->pdo->prepare(
                 'INSERT INTO replies (thread_id, user_id, parent_id, content, media_path, media_kind)
                  VALUES (?, ?, ?, ?, ?, ?)'
@@ -284,7 +333,18 @@ final class ReplyService
                 $media['kind'] ?? null,
             ]);
             $newId = (int) $this->pdo->lastInsertId();
+
+            $incCount = $this->pdo->prepare('UPDATE threads SET reply_count = reply_count + 1 WHERE id = ?');
+            $incCount->execute([$threadId]);
+
+            $this->reputation->awardForReply($newId, $threadId, $userId, $parentId, $content);
+            $this->badges->evaluateForUser($userId, ['active-replier', 'rising-member', 'veteran-member']);
+
+            $this->pdo->commit();
         } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             if ($localCleanupOnFail !== null) {
                 $this->media->deleteLocalFile($localCleanupOnFail);
             }
@@ -309,7 +369,6 @@ final class ReplyService
             throw new ConflictException('Deleted replies cannot be edited.');
         }
 
-        // Enforce immutable parent/thread relationships if caller passes them explicitly.
         if (array_key_exists('thread_id', $input) && $input['thread_id'] !== '' && (int) $input['thread_id'] !== (int) $existing['thread_id']) {
             throw new ValidationException(['thread_id' => 'Reply thread cannot be changed after creation.']);
         }
@@ -391,8 +450,10 @@ final class ReplyService
     }
 
     /**
-     * Delete an owned reply: soft-delete to placeholder when descendants exist, hard-delete leaf replies (FR-12, T-05).
-     * Removes reply_votes in the same transaction and cleans up orphaned local media after commit.
+     * Delete an owned reply in strict global lock order (threads -> replies -> users):
+     * - If children exist: soft-delete, clear reply_votes & vote_score, decrement threads.reply_count once, claw back XP.
+     * - If leaf: delete reply_votes, hard-delete leaf, decrement threads.reply_count once,
+     *   prune empty soft-deleted ancestors WITHOUT double-decrementing threads.reply_count, claw back XP.
      *
      * @return array{mode: string, reply_id: int, thread_id: int}
      */
@@ -402,12 +463,28 @@ final class ReplyService
             throw new NotFoundException('Reply not found.');
         }
 
+        // Non-locking pre-lookup of thread_id so the transaction locks threads FIRST.
+        $threadLookup = $this->pdo->prepare('SELECT thread_id FROM replies WHERE id = ? LIMIT 1');
+        $threadLookup->execute([$replyId]);
+        $threadIdRaw = $threadLookup->fetchColumn();
+        if ($threadIdRaw === false) {
+            throw new NotFoundException('Reply not found.');
+        }
+        $threadId = (int) $threadIdRaw;
+
         $localMediaToDelete = null;
         $mode = 'hard_deleted';
-        $threadId = 0;
 
         $this->pdo->beginTransaction();
         try {
+            // 1. Lock threads FIRST.
+            $tLock = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? FOR UPDATE');
+            $tLock->execute([$threadId]);
+            if ($tLock->fetch() === false) {
+                throw new NotFoundException('Reply not found.');
+            }
+
+            // 2. Lock target reply SECOND.
             $stmt = $this->pdo->prepare(
                 'SELECT id, thread_id, user_id, parent_id, media_path, media_kind, deleted_at
                  FROM replies WHERE id = ? FOR UPDATE'
@@ -433,18 +510,18 @@ final class ReplyService
             }
 
             $childCheck = $this->pdo->prepare(
-                'SELECT COUNT(*) FROM replies WHERE thread_id = ? AND parent_id = ? FOR UPDATE'
+                'SELECT id FROM replies WHERE thread_id = ? AND parent_id = ? ORDER BY id ASC FOR UPDATE'
             );
             $childCheck->execute([$threadId, $replyId]);
-            $childCount = (int) $childCheck->fetchColumn();
+            $hasChildren = $childCheck->fetchAll() !== [];
 
             $delVotes = $this->pdo->prepare('DELETE FROM reply_votes WHERE reply_id = ?');
             $delVotes->execute([$replyId]);
 
-            if ($childCount > 0) {
+            if ($hasChildren) {
                 $soft = $this->pdo->prepare(
                     'UPDATE replies
-                     SET content = NULL, media_path = NULL, media_kind = NULL, deleted_at = NOW()
+                     SET content = NULL, media_path = NULL, media_kind = NULL, vote_score = 0, deleted_at = NOW()
                      WHERE id = ?'
                 );
                 $soft->execute([$replyId]);
@@ -454,7 +531,7 @@ final class ReplyService
                 $hard->execute([$replyId]);
                 $mode = 'hard_deleted';
 
-                // Clean up immediate soft-deleted ancestors that now have zero remaining descendants.
+                // Prune empty soft-deleted ancestors WITHOUT decrementing threads.reply_count again.
                 $cursorParentId = $parentId;
                 while ($cursorParentId !== null) {
                     $pStmt = $this->pdo->prepare(
@@ -468,7 +545,7 @@ final class ReplyService
                     }
 
                     $childCheck->execute([$threadId, $cursorParentId]);
-                    if ((int) $childCheck->fetchColumn() > 0) {
+                    if ($childCheck->fetchAll() !== []) {
                         break;
                     }
 
@@ -477,6 +554,15 @@ final class ReplyService
                     $cursorParentId = $nextParent;
                 }
             }
+
+            // Decrement threads.reply_count once for the deleted live reply.
+            $decCount = $this->pdo->prepare(
+                'UPDATE threads SET reply_count = GREATEST(0, CAST(reply_count AS SIGNED) - 1) WHERE id = ?'
+            );
+            $decCount->execute([$threadId]);
+
+            // 3. Lock users LAST via ReputationService clawback.
+            $this->reputation->clawbackForReplyDeletion($replyId);
 
             $this->pdo->commit();
         } catch (\Throwable $e) {
@@ -505,8 +591,10 @@ final class ReplyService
         $stmt = $this->pdo->prepare(
             'SELECT
                 r.id, r.thread_id, r.user_id, r.parent_id, r.content, r.media_path, r.media_kind,
-                r.deleted_at, r.created_at, r.updated_at,
-                u.username AS author_username, u.avatar_path AS author_avatar_path
+                r.vote_score, r.deleted_at, r.created_at, r.updated_at,
+                u.username AS author_username, u.display_name AS author_display_name,
+                u.username_color AS author_username_color, u.avatar_path AS author_avatar_path,
+                u.reputation_xp AS author_reputation_xp
              FROM replies r
              INNER JOIN users u ON u.id = r.user_id
              WHERE r.id = ? LIMIT 1'
@@ -516,10 +604,6 @@ final class ReplyService
         if (!is_array($row)) {
             throw new NotFoundException('Reply not found.');
         }
-
-        $scoreStmt = $this->pdo->prepare('SELECT COALESCE(SUM(value), 0) FROM reply_votes WHERE reply_id = ?');
-        $scoreStmt->execute([$replyId]);
-        $score = (int) $scoreStmt->fetchColumn();
 
         $userVote = 0;
         if ($viewerUserId !== null) {
@@ -531,7 +615,7 @@ final class ReplyService
             }
         }
 
-        return $this->formatReplyNode($row, $score, $userVote, $viewerUserId);
+        return $this->formatReplyNode($row, (int) $row['vote_score'], $userVote, $viewerUserId);
     }
 
     /**
@@ -557,6 +641,7 @@ final class ReplyService
                 'media_url' => null,
                 'author' => null,
                 'score' => 0,
+                'vote_score' => 0,
                 'user_vote' => 0,
                 'is_owner' => false,
                 'can_edit' => false,
@@ -587,10 +672,14 @@ final class ReplyService
             'author' => [
                 'id' => (int) $row['user_id'],
                 'username' => (string) $row['author_username'],
+                'display_name' => (string) ($row['author_display_name'] ?? $row['author_username']),
+                'username_color' => (string) ($row['author_username_color'] ?? '#F3ECEE'),
                 'avatar_path' => $authorAvatar,
                 'avatar_url' => MediaService::publicUrl($this->config, $authorAvatar, 'image'),
+                'reputation_xp' => (int) ($row['author_reputation_xp'] ?? 0),
             ],
             'score' => $score,
+            'vote_score' => $score,
             'user_vote' => $userVote,
             'is_owner' => $isOwner,
             'can_edit' => $isOwner,

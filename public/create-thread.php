@@ -21,10 +21,11 @@ if (Request::isPost()) {
     $body = Request::body();
 
     try {
-        $thread = $app->threads()->createThread(
+        $thread = $app->createThreadWithMedia(
             (int) $currentUser['id'],
             $body,
-            Request::file('media')
+            $app->uploadedMediaFile(),
+            Request::clientIp()
         );
 
         if (Request::wantsJson()) {

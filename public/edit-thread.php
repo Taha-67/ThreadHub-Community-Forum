@@ -37,11 +37,11 @@ if (Request::isPost()) {
     $body = Request::body();
 
     try {
-        $updated = $app->threads()->updateThread(
+        $updated = $app->updateThreadWithMedia(
             $threadId,
             (int) $currentUser['id'],
             $body,
-            Request::file('media')
+            $app->uploadedMediaFile()
         );
 
         if (Request::wantsJson()) {

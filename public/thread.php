@@ -22,6 +22,7 @@ $highlightId = Validator::positiveInt(Request::query('highlight'));
 
 $thread = $app->threads()->getThread($threadId, $viewerId, true);
 $replies = $app->replies()->getThreadReplies($threadId, $viewerId, $replySort);
+$threadContext = $app->stats()->getThreadContext($threadId);
 
 $replyEditFeedback = null;
 $editReplyId = Validator::positiveInt(Request::query('edit_reply'));
@@ -32,6 +33,7 @@ if ($editReplyId !== null) {
 $data = $app->baseViewData($currentUser, 'reply_create') + [
     'thread' => $thread,
     'replies' => $replies,
+    'threadContext' => $threadContext,
     'highlightReplyId' => $highlightId,
     'editReplyId' => $editReplyId,
     'replyEditFeedback' => $replyEditFeedback,

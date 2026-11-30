@@ -17,12 +17,19 @@ $viewerId = $currentUser['id'] ?? null;
 $feed = $app->threads()->getFeed([
     'q' => Request::query('q', ''),
     'category' => Request::query('category', ''),
-    'sort' => Request::query('sort', 'newest'),
+    'status' => Request::query('status', 'all'),
+    'featured' => Request::query('featured'),
+    'sort' => Request::query('sort', 'latest'),
     'page' => Request::query('page', 1),
 ], $viewerId);
 
+$categoryContext = $app->resolveCategoryContext(
+    is_string($feed['filters']['category'] ?? null) ? $feed['filters']['category'] : null
+);
+
 $data = $app->baseViewData($currentUser) + [
     'feed' => $feed,
+    'categoryContext' => $categoryContext,
 ];
 
 View::render('pages/feed', $data);
