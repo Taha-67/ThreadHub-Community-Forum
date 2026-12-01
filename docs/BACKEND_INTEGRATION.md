@@ -2,6 +2,8 @@
 
 This document defines the integration contracts between the PHP 8.x / PDO backend (`src/`, `public/`) and the frontend presentation layer (`views/`, CSS/JS) for ThreadHub v2.0.0.
 
+The integrated application boots through `views/forum.php`. The existing Obsidian Bordeaux modules render both the PHP application and the static prototype. `public/forum-store.js` owns browser state and maps PHP API responses to the approved presentation components. Apache serves an allowlisted subset of shared modules and packaged media through `/ui/`. The static dataset and prototype engine stay in the static preview.
+
 ---
 
 ## 1. Template Mounting & Helpers
@@ -101,6 +103,8 @@ All `/api/*.php` endpoints accept `POST` as either `application/json`, `applicat
 | `/api/profile.php` | `POST` | `action=update_profile` (default): `display_name`, `bio`, `username_color`, `avatar` (file), `remove_avatar`<br>`action=change_username`: `new_username`, `current_password` | Updated public `profile` object |
 | `/api/preferences.php` | `GET` | — (auth required) | `{ user_id, left_sidebar_collapsed, right_sidebar_collapsed, updated_at }` |
 | `/api/preferences.php` | `POST` | Optional `left_sidebar_collapsed`, `right_sidebar_collapsed` (booleans; partial update) | Updated `UserPreferencesDTO` (auth + CSRF) |
+| `/api/moderation.php` | `POST` | `action=feature` with `thread_id` and `is_featured`, `delete_thread` with `thread_id`, or `delete_reply` with `reply_id` | Administrator-only |
+| `/api/notifications.php` | `GET / POST` | GET `filter=all\|unread`; POST `action=mark_read` with `notification_id` or `mark_all_read` | `{ items, unread_count }` for the current recipient |
 | `/api/search-suggest.php` | `GET` | `q`, optional `limit` (`1..20`, default `8`; guest-safe, powered by `SearchService::suggest()`) | `{ query, mode, members, categories, threads }` |
 | `/api/my-posts.php` | `GET` | `tab` (`all` \| `threads` \| `replies`), `page` | `{ tab, threads?, replies? }` |
 | `/api/gifs.php` | `GET` | `q`, `limit` (`1..24`), `cursor` (auth required) | `{ enabled, available, provider, attribution, results, next_cursor, message }` |
@@ -109,6 +113,8 @@ All `/api/*.php` endpoints accept `POST` as either `application/json`, `applicat
 ---
 
 ## 5. Thread, Reply, Profile, Search & Stats Data Contracts
+
+The feed endpoint also accepts a `tag` filter and returns an `active` list for the community panel. Threads include a `tags` array. Member preferences accept the four `theme` values `oled`, `dark`, `light` and `system`. Hosted builds should retain the `/ui/` rewrite and keep server code, configuration and uploaded files outside the document root.
 
 ### Thread DTO
 

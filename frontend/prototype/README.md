@@ -26,6 +26,6 @@ Then open:
 ## Simulated Functionality (Prototype Scope)
 
 - **Authentication & Recovery:** Sign-in, 12-character minimum registration, and password reset (`TH-9482`) run locally in memory. No real emails are sent and no backend database is modified.
-- **Dataset & Reputation:** Contains 112 demonstration discussions across 7 categories (`General`, `Gaming`, `Anime`, `Web Novels`, `Fitness`, `Comics`, `Tech & Setup`) and 95 nested replies. XP (`+50 XP` per thread, `+20 XP` per reply) is calculated client-side; server-side anti-abuse enforcement is deferred to the PHP/MySQL backend.
-- **GIF Picker:** Uses local animated SVG loops with an offline fallback toggle.
-- **Assets:** All local images are project-generated or repository assets; typography uses Google Fonts (`Instrument Serif`, `Plus Jakarta Sans`, `JetBrains Mono`).
+- **Dataset & Reputation:** Contains 20 demonstration users, 112 discussions, 103 replies and seven categories. The static engine calculates prototype XP in memory. The PHP site uses its reputation ledger.
+- **GIF Picker:** Uses 730 local animations. [Sources and licenses](shared/ASSET_LICENSING.md).
+- **Typography:** Inter, Space Grotesk and JetBrains Mono.
