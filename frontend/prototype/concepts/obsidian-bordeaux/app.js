@@ -225,7 +225,7 @@ function renderGlobalHeader(snap) {
       },
     },
     [
-      createAnimatedEmblem({ size: 26 }),
+      createAnimatedEmblem({ size: 31 }),
       createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'gh-wordmark' }),
     ]
   );
