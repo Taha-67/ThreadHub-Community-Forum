@@ -62,7 +62,8 @@ final class Session
      */
     public static function cookieParams(Config $config): array
     {
-        $isHttps = self::isHttpsRequest();
+        $scheme = parse_url((string) $config->get('app.url', ''), PHP_URL_SCHEME);
+        $secure = $config->isProduction() || self::isHttpsRequest() || strtolower((string) $scheme) === 'https';
         $basePath = self::cookiePath($config);
         $samesite = (string) $config->get('session.cookie_samesite', 'Lax');
         if (!in_array($samesite, ['Lax', 'Strict', 'None'], true)) {
@@ -73,7 +74,7 @@ final class Session
             'lifetime' => 0,
             'path' => $basePath,
             'domain' => '',
-            'secure' => $isHttps,
+            'secure' => $secure,
             'httponly' => true,
             'samesite' => $samesite,
         ];

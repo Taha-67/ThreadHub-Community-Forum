@@ -15,6 +15,7 @@ use ThreadHub\RateLimitException;
 use ThreadHub\Security\Csrf;
 use ThreadHub\Security\Escape;
 use ThreadHub\Security\LoginThrottle;
+use ThreadHub\Security\Session;
 use ThreadHub\Security\Validator;
 use ThreadHub\Services\GifService;
 use ThreadHub\Services\MediaService;
@@ -125,6 +126,30 @@ check('CSRF token generation, verification, and rotation work via hash_equals', 
     assertTrue($tok1 !== $tok2);
     assertTrue(!Csrf::verify($tok1));
     assertTrue(Csrf::verify($tok2));
+});
+
+check('Session cookies use the app path and stay Secure behind HTTPS termination', function (): void {
+    $server = $_SERVER;
+    try {
+        $_SERVER['HTTPS'] = 'off';
+        $_SERVER['SERVER_PORT'] = 80;
+        $localHttp = new Config(['app' => ['env' => 'local', 'url' => 'http://localhost', 'base_path' => '/threadhub']]);
+        $localHttps = new Config(['app' => ['env' => 'local', 'url' => 'https://forum.example.test']]);
+        $production = new Config(['app' => ['env' => 'production', 'url' => 'https://forum.example.test']]);
+        $params = Session::cookieParams($localHttp);
+
+        assertSameValue('/threadhub/', $params['path']);
+        assertSameValue(true, $params['httponly']);
+        assertSameValue('Lax', $params['samesite']);
+        assertSameValue(false, $params['secure']);
+        assertSameValue(true, Session::cookieParams($localHttps)['secure']);
+        assertSameValue(true, Session::cookieParams($production)['secure']);
+
+        $_SERVER['HTTPS'] = 'on';
+        assertSameValue(true, Session::cookieParams($localHttp)['secure']);
+    } finally {
+        $_SERVER = $server;
+    }
 });
 
 // 4. Login throttling (isolated temp cache dir + injectable clock)

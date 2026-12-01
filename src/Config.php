@@ -62,6 +62,12 @@ final class Config
         return $this->data;
     }
 
+    public function isProduction(): bool
+    {
+        $environment = strtolower(trim((string) $this->get('app.env', 'local')));
+        return in_array($environment, ['production', 'prod'], true);
+    }
+
     /**
      * Parse an optional .env file safely without shell execution or external dependencies,
      * mapping recognized environment keys onto config paths.
