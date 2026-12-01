@@ -11,6 +11,11 @@ use ThreadHub\Http\View;
 $app = App::boot();
 Request::requireMethod(['GET']);
 
+// The browser loads the feed through the JSON API after mounting the shared UI.
+if (!Request::wantsJson()) {
+    View::render('pages/feed');
+}
+
 $currentUser = $app->auth()->currentUser();
 $viewerId = $currentUser['id'] ?? null;
 

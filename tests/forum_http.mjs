@@ -58,6 +58,10 @@ const newMember = async () => {
 
 const guest = new BrowserSession();
 await guest.send(api('auth'));
+const mountedFeed = await fetch(base);
+assert.equal(mountedFeed.status, 200);
+assert.match(await mountedFeed.text(), /data-forum-store="\/forum-store\.js"/);
+assert.equal((await guest.send('index.php')).feed.pagination.per_page, 20);
 await guest.send(api('threads'), { title: 'Guest write' }, 401);
 await guest.send(api('notifications'), undefined, 401);
 const a = await newMember();
