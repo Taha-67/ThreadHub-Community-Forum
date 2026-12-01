@@ -411,39 +411,17 @@ final class ThreadService
      */
     public function updateThread(int $threadId, int $userId, array $input, ?array $mediaFile = null): array
     {
-        $existing = $this->fetchOwnedThreadRow($threadId, $userId);
+        $this->fetchOwnedThreadRow($threadId, $userId);
         [$title, $categoryId, $content] = $this->validateThreadFields($input);
         $tags = array_key_exists('tags', $input) ? self::encodeTags($input['tags']) : null;
-
         $removeMedia = Validator::parseBool($input['remove_media'] ?? false, false) ?? false;
-
-        $oldPath = $existing['media_path'] !== null ? (string) $existing['media_path'] : null;
-        $oldKind = $existing['media_kind'] !== null ? (string) $existing['media_kind'] : null;
-
         $newMedia = $this->media->resolveAttachment($input, $mediaFile);
-        $finalPath = $oldPath;
-        $finalKind = $oldKind;
-        $localCleanupOnFail = null;
-        $localCleanupOnSuccess = null;
-
-        if ($newMedia !== null) {
-            $finalPath = $newMedia['path'];
-            $finalKind = $newMedia['kind'];
-            if ($finalKind !== 'gif_remote') {
-                $localCleanupOnFail = $finalPath;
-            }
-            if ($oldPath !== null && $oldKind !== 'gif_remote' && $oldPath !== $finalPath) {
-                $localCleanupOnSuccess = $oldPath;
-            }
-        } elseif ($removeMedia) {
-            $finalPath = null;
-            $finalKind = null;
-            if ($oldPath !== null && $oldKind !== 'gif_remote') {
-                $localCleanupOnSuccess = $oldPath;
-            }
-        }
 
         try {
+            $this->pdo->beginTransaction();
+            $existing = $this->fetchOwnedThreadRow($threadId, $userId, true);
+            $finalPath = $newMedia['path'] ?? ($removeMedia ? null : $existing['media_path']);
+            $finalKind = $newMedia['kind'] ?? ($removeMedia ? null : $existing['media_kind']);
             $stmt = $this->pdo->prepare(
                 'UPDATE threads
                  SET category_id = ?, title = ?, content = ?, media_path = ?, media_kind = ?, tags = COALESCE(?, tags), updated_at = NOW()
@@ -459,15 +437,17 @@ final class ThreadService
                 $threadId,
                 $userId,
             ]);
+            $this->pdo->commit();
         } catch (\Throwable $e) {
-            if ($localCleanupOnFail !== null) {
-                $this->media->deleteLocalFile($localCleanupOnFail);
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
             }
+            $this->media->deleteLocalFile($newMedia['path'] ?? null);
             throw $e;
         }
 
-        if ($localCleanupOnSuccess !== null) {
-            $this->media->deleteLocalFile($localCleanupOnSuccess);
+        if ($existing['media_path'] !== $finalPath) {
+            $this->media->deleteLocalFile($existing['media_path']);
         }
 
         return $this->getThread($threadId, $userId, false);
@@ -797,7 +777,7 @@ final class ThreadService
         return json_encode(array_values($tags), JSON_THROW_ON_ERROR);
     }
 
-    private function fetchOwnedThreadRow(int $threadId, int $userId): array
+    private function fetchOwnedThreadRow(int $threadId, int $userId, bool $forUpdate = false): array
     {
         if ($threadId <= 0) {
             throw new NotFoundException('Discussion thread not found.');
@@ -805,7 +785,7 @@ final class ThreadService
 
         $stmt = $this->pdo->prepare(
             'SELECT id, user_id, category_id, title, content, media_path, media_kind, is_solved, is_featured
-             FROM threads WHERE id = ? LIMIT 1'
+             FROM threads WHERE id = ? LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $stmt->execute([$threadId]);
         $row = $stmt->fetch();

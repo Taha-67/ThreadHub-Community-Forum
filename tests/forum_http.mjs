@@ -114,6 +114,17 @@ const image = await readFile(new URL('../frontend/prototype/shared/assets/avatar
 file.set('media', new Blob([image], { type: 'image/jpeg' }), 'attachment.jpg');
 const uploaded = await a.client.send(api('replies'), file, 201);
 assert.equal((await fetch(new URL(uploaded.media_url, base))).headers.get('content-type'), 'image/jpeg');
+const textEdit = await a.client.send(api('replies'), { action: 'edit', reply_id: uploaded.id, content: 'Keep the current attachment.' });
+assert.equal(textEdit.media_url, uploaded.media_url);
+const replacement = new FormData();
+replacement.set('action', 'edit');
+replacement.set('reply_id', String(uploaded.id));
+replacement.set('content', 'Replace the attachment.');
+replacement.set('media', new Blob([image], { type: 'image/jpeg' }), 'replacement.jpg');
+const replaced = await a.client.send(api('replies'), replacement);
+assert.notEqual(replaced.media_url, uploaded.media_url);
+assert.equal((await fetch(new URL(replaced.media_url, base))).status, 200);
+assert.equal((await fetch(new URL(uploaded.media_url, base))).status, 404);
 await a.client.send(api('replies'), { thread_id: first.id, catalog_gif: 'not-in-catalog' }, 422);
 
 await b.client.send(api('replies'), { action: 'delete', reply_id: root.id });
@@ -163,7 +174,7 @@ await b.client.send(api('moderation'), { action: 'delete_reply', reply_id: child
 await b.client.send(api('replies'), { thread_id: first.id, parent_id: uploaded.id, content: 'Nested reply for moderated deletion.' }, 201);
 await b.client.send(api('moderation'), { action: 'delete_thread', thread_id: first.id });
 await guest.send(api('threads') + '?id=' + first.id, undefined, 404);
-assert.equal((await fetch(new URL(uploaded.media_url, base))).status, 404);
+assert.equal((await fetch(new URL(replaced.media_url, base))).status, 404);
 await b.client.send(api('threads'), { action: 'delete', thread_id: second.id });
 await guest.send(api('threads') + '?id=' + second.id, undefined, 404);
 
