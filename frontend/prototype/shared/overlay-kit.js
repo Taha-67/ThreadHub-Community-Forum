@@ -4,6 +4,7 @@
 // Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
 
 import { MOCK_GIFS, EMOJI_GROUPS, EMOJI_KEYWORDS, USERNAME_COLOR_PRESETS } from './mock-data.js';
+import { GIF_CATALOG, GIF_CATEGORIES, getGifDataUrl } from './gif-catalog.js';
 import { mountAuthNetwork3D } from './auth-3d-canvas.js';
 import {
   el,
@@ -440,11 +441,78 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   // =========================================================
   // 3. GIF Picker Popover (search + attribution + simulated offline fallback)
   // =========================================================
+  const SKIN_TONE_SWATCHES = ['✋', '✋🏻', '✋🏼', '✋🏽', '✋🏾', '✋🏿'];
+  let emojiMartPromise = null;
+  function loadEmojiMartData() {
+    if (!emojiMartPromise) {
+      emojiMartPromise = fetch(new URL('./vendor/emoji-mart-native.json', import.meta.url).href)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Emoji dataset unavailable'))))
+        .catch(() => null);
+    }
+    return emojiMartPromise;
+  }
+
+  function readJsonPref(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJsonPref(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function recordRecentItem(key, id, max = 21) {
+    const list = readJsonPref(key, []).filter((x) => x !== id);
+    list.unshift(id);
+    writeJsonPref(key, list.slice(0, max));
+  }
+
   function openGifPicker(anchorEl, onSelectGif) {
     closeAllPopovers();
     const pop = el('div', { className: 'th-picker-popover th-gif-popover', role: 'dialog', 'aria-label': 'Choose a GIF' });
 
+    const allGifs = [...GIF_CATALOG];
     let query = '';
+    let activeCat = 'All';
+    let favSet = new Set(readJsonPref('threadhub:fav-gifs', []));
+    let observer = null;
+
+    const gifUploadInput = el('input', {
+      type: 'file',
+      accept: 'image/gif,image/webp,image/png,image/jpeg',
+      className: 'visually-hidden',
+      onChange: async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const url = await readClipboardOrFileImage(f);
+          onSelectGif({ url, alt: f.name || 'Custom GIF', kind: f.type === 'image/gif' ? 'gif' : 'image', attribution: 'Custom Upload' });
+          closeAllPopovers();
+        } catch (err) {
+          store.showToast(err.message || 'GIF exceeds 5 MB limit');
+        }
+      },
+    });
+
+    const uploadBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-offline-toggle',
+        title: 'Upload custom GIF (≤5 MB)',
+        onClick: () => gifUploadInput.click(),
+      },
+      '+ Upload'
+    );
+
     const offlineBtn = el(
       'button',
       {
@@ -460,6 +528,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     );
 
     const renderBody = () => {
+      observer?.disconnect();
       const s = store.getState();
       offlineBtn.textContent = s.gifOfflineSimulated ? 'Online Mode' : 'Test Offline';
       const bodyEl = pop.querySelector('.th-picker-body');
@@ -472,7 +541,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             el(
               'p',
               { className: 'th-offline-desc' },
-              'Local animated SVG loops and clipboard image paste still work seamlessly.'
+              'Local CC0 animated loops, custom GIF uploads, and clipboard image paste still work seamlessly.'
             ),
             el(
               'button',
@@ -484,7 +553,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                   renderBody();
                 },
               },
-              'Retry Demo GIF Gallery'
+              'Retry GIF Gallery'
             ),
           ])
         );
@@ -492,43 +561,145 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       }
 
       const q = query.trim().toLowerCase();
-      const filtered = MOCK_GIFS.filter(
-        (g) => !q || g.title.toLowerCase().includes(q) || g.tags.some((t) => t.includes(q))
-      );
+      const recentIds = readJsonPref('threadhub:recent-gifs', []);
+      let pool = allGifs;
+      if (activeCat === '★ Favorites') {
+        pool = allGifs.filter((g) => favSet.has(g.id));
+      } else if (activeCat === '🕒 Recent') {
+        const byId = new Map(allGifs.map((g) => [g.id, g]));
+        pool = recentIds.map((id) => byId.get(id)).filter(Boolean);
+      } else if (activeCat !== 'All') {
+        pool = allGifs.filter((g) => g.category === activeCat);
+      }
+
+      const filtered = q
+        ? pool.filter(
+            (g) =>
+              g.title.toLowerCase().includes(q) ||
+              g.category.toLowerCase().includes(q) ||
+              g.tags.some((t) => t.includes(q))
+          )
+        : pool;
 
       if (!filtered.length) {
-        bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'No GIF loops matched that query.'));
+        bodyEl.appendChild(
+          el(
+            'div',
+            { className: 'th-picker-empty' },
+            activeCat === '★ Favorites'
+              ? 'No favorite GIFs yet — tap ★ on any GIF to save it.'
+              : activeCat === '🕒 Recent'
+              ? 'No recently used GIFs yet.'
+              : 'No GIF loops matched that query.'
+          )
+        );
         return;
       }
 
       const grid = el('div', { className: 'th-gif-grid' });
-      filtered.forEach((gif) => {
-        grid.appendChild(
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'th-gif-tile',
-              title: `${gif.title} — ${gif.attribution}`,
-              onClick: () => {
-                onSelectGif({ url: gif.url, alt: `${gif.title} GIF`, kind: 'gif', attribution: gif.attribution });
-                closeAllPopovers();
+      const BATCH_SIZE = 24;
+      let rendered = 0;
+
+      const appendBatch = () => {
+        const slice = filtered.slice(rendered, rendered + BATCH_SIZE);
+        slice.forEach((gif) => {
+          const isFav = favSet.has(gif.id);
+          const tile = el('div', { className: 'th-gif-tile-wrap' }, [
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-gif-tile',
+                title: `${gif.title} — ${gif.attribution}`,
+                onClick: () => {
+                  recordRecentItem('threadhub:recent-gifs', gif.id, 18);
+                  onSelectGif({
+                    url: getGifDataUrl(gif),
+                    alt: `${gif.title} GIF`,
+                    kind: 'gif',
+                    attribution: gif.attribution,
+                  });
+                  closeAllPopovers();
+                },
               },
-            },
-            [
-              el('img', { src: gif.url, alt: gif.title, width: 320, height: 190 }),
-              el('span', { className: 'th-gif-caption' }, gif.title),
-            ]
-          )
-        );
-      });
+              [
+                el('img', {
+                  src: getGifDataUrl(gif),
+                  alt: gif.title,
+                  width: 280,
+                  height: 175,
+                  loading: 'lazy',
+                }),
+                el('span', { className: 'th-gif-caption' }, gif.title),
+              ]
+            ),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: `th-gif-fav-btn ${isFav ? 'is-fav' : ''}`,
+                'aria-label': isFav ? `Remove ${gif.title} from favorites` : `Favorite ${gif.title}`,
+                'aria-pressed': String(isFav),
+                onClick: (e) => {
+                  e.stopPropagation();
+                  if (favSet.has(gif.id)) favSet.delete(gif.id);
+                  else favSet.add(gif.id);
+                  writeJsonPref('threadhub:fav-gifs', [...favSet]);
+                  e.currentTarget.classList.toggle('is-fav', favSet.has(gif.id));
+                  e.currentTarget.setAttribute('aria-pressed', String(favSet.has(gif.id)));
+                  if (activeCat === '★ Favorites') renderBody();
+                },
+              },
+              favSet.has(gif.id) ? '★' : '☆'
+            ),
+          ]);
+          grid.appendChild(tile);
+        });
+        rendered += slice.length;
+        if (sentinel.parentNode) grid.appendChild(sentinel);
+        sentinel.hidden = rendered >= filtered.length;
+      };
+
+      const sentinel = el(
+        'button',
+        {
+          type: 'button',
+          className: 'th-gif-load-more',
+          onClick: appendBatch,
+        },
+        'Load more GIFs'
+      );
+
+      appendBatch();
       bodyEl.appendChild(grid);
+
+      grid.addEventListener(
+        'scroll',
+        () => {
+          if (rendered < filtered.length && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 90) {
+            appendBatch();
+          }
+        },
+        { passive: true }
+      );
+
+      if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting) && rendered < filtered.length) {
+              appendBatch();
+            }
+          },
+          { root: grid, rootMargin: '80px' }
+        );
+        observer.observe(sentinel);
+      }
     };
 
     const searchInput = el('input', {
       type: 'search',
       className: 'th-picker-search',
-      placeholder: 'Search curated GIFs (craft, focus, applause)...',
+      placeholder: `Search ${allGifs.length} GIFs (anime, gaming, funny...)`,
       'aria-label': 'Search GIFs',
       onInput: (e) => {
         query = e.target.value;
@@ -538,57 +709,68 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const gifChips = el(
       'div',
-      { className: 'th-picker-chips', role: 'group', 'aria-label': 'Quick GIF filters' },
-      ['All', 'Tech', 'Craft', 'Coffee', 'Motion'].map((tag) =>
+      { className: 'th-picker-chips th-picker-chips--scroll', role: 'group', 'aria-label': 'GIF categories' },
+      ['All', '★ Favorites', '🕒 Recent', ...GIF_CATEGORIES].map((cat) =>
         el(
           'button',
           {
             type: 'button',
-            className: `th-picker-chip ${!query && tag === 'All' ? 'is-active' : ''}`,
+            className: `th-picker-chip ${activeCat === cat ? 'is-active' : ''}`,
             onClick: (e) => {
-              query = tag === 'All' ? '' : tag.toLowerCase();
-              searchInput.value = query;
+              activeCat = cat;
               gifChips.querySelectorAll('.th-picker-chip').forEach((c) => c.classList.remove('is-active'));
               e.currentTarget.classList.add('is-active');
               renderBody();
             },
           },
-          tag
+          cat === 'All' ? `All (${allGifs.length})` : cat
         )
       )
     );
 
     pop.append(
-      el('div', { className: 'th-picker-head' }, [
-        searchInput,
-        offlineBtn,
-      ]),
+      el('div', { className: 'th-picker-head' }, [gifUploadInput, searchInput, uploadBtn, offlineBtn]),
       gifChips,
       el('div', { className: 'th-picker-body' }),
-      el('div', { className: 'th-picker-foot' }, 'Simulated local GIF gallery · External search connects in production')
+      el('div', { className: 'th-picker-foot' }, `${allGifs.length} CC0-1.0 animated loops · Custom GIF upload (≤5 MB)`)
     );
 
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
     renderBody();
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 392 });
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 400 });
     searchInput.focus();
   }
 
   // =========================================================
-  // 4. Emoji Picker Popover (Categorized + Searchable)
+  // 4. Emoji Picker Popover (Emoji Mart Unicode Data + Skin Tones + Recent + Search)
   // =========================================================
   function openEmojiPicker(anchorEl, onPickEmoji) {
     closeAllPopovers();
     const pop = el('div', { className: 'th-picker-popover th-emoji-popover', role: 'dialog', 'aria-label': 'Insert emoji' });
 
     let query = '';
-    let activeCat = 'All';
+    let activeCat = 'people';
+    let skinTone = Number(readJsonPref('threadhub:emoji-skin', 0)) || 0;
+    let emojiData = null;
+    let observer = null;
+
+    const CAT_LABELS = {
+      recent: 'Recent',
+      people: 'People',
+      nature: 'Nature',
+      foods: 'Food',
+      activity: 'Activity',
+      places: 'Travel',
+      objects: 'Objects',
+      symbols: 'Symbols',
+      flags: 'Flags',
+    };
 
     const searchInput = el('input', {
       type: 'search',
       className: 'th-picker-search',
-      placeholder: 'Search emojis (fire, check, game...)',
+      placeholder: 'Search emojis (fire, flag, smile, wave...)',
       'aria-label': 'Search emojis',
       onInput: (e) => {
         query = e.target.value;
@@ -596,77 +778,208 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       },
     });
 
-    const catRow = el(
-      'div',
-      { className: 'th-picker-chips', role: 'group', 'aria-label': 'Emoji categories' },
-      ['All', ...EMOJI_GROUPS.map((g) => g.label)].map((label) =>
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `th-picker-chip ${activeCat === label ? 'is-active' : ''}`,
-            onClick: (e) => {
-              activeCat = label;
-              catRow.querySelectorAll('.th-picker-chip').forEach((c) => c.classList.remove('is-active'));
-              e.currentTarget.classList.add('is-active');
-              renderBody();
+    const toneWrap = el('div', { className: 'th-skin-tone-row', role: 'group', 'aria-label': 'Skin tone' });
+    const renderToneButtons = () => {
+      toneWrap.innerHTML = '';
+      SKIN_TONE_SWATCHES.forEach((glyph, idx) => {
+        toneWrap.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: `th-skin-tone-btn ${skinTone === idx ? 'is-active' : ''}`,
+              title: idx === 0 ? 'Default skin tone' : `Skin tone ${idx}`,
+              'aria-pressed': String(skinTone === idx),
+              onClick: () => {
+                skinTone = idx;
+                writeJsonPref('threadhub:emoji-skin', idx);
+                renderToneButtons();
+                renderBody();
+              },
             },
-          },
-          label
-        )
-      )
-    );
+            glyph
+          )
+        );
+      });
+    };
+    renderToneButtons();
 
+    const catRow = el('div', { className: 'th-picker-chips th-picker-chips--scroll', role: 'group', 'aria-label': 'Emoji categories' });
     const bodyEl = el('div', { className: 'th-emoji-scroll' });
 
+    const pickChar = (char) => {
+      recordRecentItem('threadhub:recent-emojis', char, 21);
+      onPickEmoji(char);
+      closeAllPopovers();
+    };
+
+    const renderCats = () => {
+      catRow.innerHTML = '';
+      const ids = emojiData
+        ? ['recent', ...emojiData.categories.map((c) => c.id)]
+        : ['recent', ...EMOJI_GROUPS.map((g) => g.label)];
+      ids.forEach((id) => {
+        catRow.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: `th-picker-chip ${activeCat === id ? 'is-active' : ''}`,
+              onClick: () => {
+                activeCat = id;
+                query = '';
+                searchInput.value = '';
+                renderCats();
+                renderBody();
+              },
+            },
+            CAT_LABELS[id] || id
+          )
+        );
+      });
+    };
+
     const renderBody = () => {
+      observer?.disconnect();
       bodyEl.innerHTML = '';
       const q = query.trim().toLowerCase();
-      let renderedCount = 0;
 
-      EMOJI_GROUPS.forEach((group) => {
-        if (activeCat !== 'All' && group.label !== activeCat) return;
-        const matched = group.items.filter((em) => {
-          if (!q) return true;
-          const kw = EMOJI_KEYWORDS?.[em] || '';
-          return em.includes(q) || kw.includes(q) || group.label.toLowerCase().includes(q);
+      if (!emojiData) {
+        // Fallback while loading or if offline file://
+        if (activeCat === 'recent') {
+          const recents = readJsonPref('threadhub:recent-emojis', []);
+          if (!recents.length) {
+            bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'Loading Emoji Mart Unicode library...'));
+            return;
+          }
+          const row = el('div', { className: 'th-emoji-grid' });
+          recents.forEach((em) =>
+            row.appendChild(el('button', { type: 'button', className: 'th-emoji-btn', onClick: () => pickChar(em) }, em))
+          );
+          bodyEl.appendChild(row);
+          return;
+        }
+        EMOJI_GROUPS.forEach((g) => {
+          const matched = g.items.filter((em) => !q || (EMOJI_KEYWORDS?.[em] || '').includes(q));
+          if (!matched.length) return;
+          bodyEl.appendChild(el('div', { className: 'th-emoji-group-label' }, g.label));
+          const row = el('div', { className: 'th-emoji-grid' });
+          matched.forEach((em) =>
+            row.appendChild(el('button', { type: 'button', className: 'th-emoji-btn', onClick: () => pickChar(em) }, em))
+          );
+          bodyEl.appendChild(row);
         });
-        if (!matched.length) return;
-        renderedCount += matched.length;
-        bodyEl.appendChild(el('div', { className: 'th-emoji-group-label' }, group.label));
-        const row = el('div', { className: 'th-emoji-grid' });
-        matched.forEach((emoji) => {
-          row.appendChild(
+        return;
+      }
+
+      const resolveSkin = (entry) => (entry.skins[skinTone] || entry.skins[0])?.native || '';
+
+      let list = [];
+      if (q) {
+        for (const entry of Object.values(emojiData.emojis)) {
+          if (
+            entry.name.toLowerCase().includes(q) ||
+            entry.id.toLowerCase().includes(q) ||
+            (entry.keywords && entry.keywords.some((k) => k.includes(q)))
+          ) {
+            list.push({ char: resolveSkin(entry), title: entry.name });
+          }
+        }
+      } else if (activeCat === 'recent') {
+        const recents = readJsonPref('threadhub:recent-emojis', []);
+        list = recents.map((char) => ({ char, title: char }));
+      } else {
+        const catObj = emojiData.categories.find((c) => c.id === activeCat) || emojiData.categories[0];
+        list = (catObj?.emojis || [])
+          .map((id) => emojiData.emojis[id])
+          .filter(Boolean)
+          .map((entry) => ({ char: resolveSkin(entry), title: entry.name }));
+      }
+
+      if (!list.length) {
+        bodyEl.appendChild(
+          el(
+            'div',
+            { className: 'th-picker-empty' },
+            activeCat === 'recent' && !q ? 'No recently used emojis yet.' : 'No emojis matched that search.'
+          )
+        );
+        return;
+      }
+
+      const grid = el('div', { className: 'th-emoji-grid' });
+      const BATCH = 84;
+      let idx = 0;
+
+      const appendBatch = () => {
+        const slice = list.slice(idx, idx + BATCH);
+        slice.forEach((item) => {
+          if (!item.char) return;
+          grid.appendChild(
             el(
               'button',
               {
                 type: 'button',
                 className: 'th-emoji-btn',
-                title: EMOJI_KEYWORDS?.[emoji] || emoji,
-                'aria-label': `Insert ${emoji}`,
-                onClick: () => {
-                  onPickEmoji(emoji);
-                  closeAllPopovers();
-                },
+                title: item.title,
+                'aria-label': `Insert ${item.title}`,
+                onClick: () => pickChar(item.char),
               },
-              emoji
+              item.char
             )
           );
         });
-        bodyEl.appendChild(row);
-      });
+        idx += slice.length;
+        if (sentinel.parentNode) grid.appendChild(sentinel);
+        sentinel.hidden = idx >= list.length;
+      };
 
-      if (!renderedCount) {
-        bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'No emojis matched that search.'));
+      const sentinel = el('button', { type: 'button', className: 'th-gif-load-more', onClick: appendBatch }, 'More emojis');
+      appendBatch();
+      bodyEl.appendChild(grid);
+
+      grid.addEventListener(
+        'scroll',
+        () => {
+          if (rendered < filtered.length && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 90) {
+            appendBatch();
+          }
+        },
+        { passive: true }
+      );
+
+      if ('IntersectionObserver' in window) {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting) && idx < list.length) appendBatch();
+          },
+          { root: bodyEl, rootMargin: '60px' }
+        );
+        observer.observe(sentinel);
       }
     };
 
-    pop.append(el('div', { className: 'th-picker-head' }, [searchInput]), catRow, bodyEl);
+    pop.append(
+      el('div', { className: 'th-picker-head' }, [searchInput]),
+      toneWrap,
+      catRow,
+      bodyEl,
+      el('div', { className: 'th-picker-foot' }, 'Unicode 15.0 via Emoji Mart (MIT)')
+    );
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
+    renderCats();
     renderBody();
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 356 });
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 360 });
     searchInput.focus();
+
+    loadEmojiMartData().then((data) => {
+      if (data && pop.isConnected) {
+        emojiData = data;
+        renderCats();
+        renderBody();
+      }
+    });
   }
 
   // =========================================================
