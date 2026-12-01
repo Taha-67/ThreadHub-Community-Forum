@@ -1508,6 +1508,10 @@ dialog::backdrop {
   display: block;
 }
 
+.th-auth-living-svg--mobile {
+  display: none;
+}
+
 .th-lt-track {
   fill: none;
   stroke: rgba(212, 88, 114, 0.22);
@@ -1543,6 +1547,10 @@ dialog::backdrop {
 .th-lt-pulse:nth-of-type(5) { animation-duration: 8.8s; animation-delay: -5.2s; }
 .th-lt-pulse:nth-of-type(6) { animation-duration: 10.9s; animation-delay: -7.4s; }
 .th-lt-pulse:nth-of-type(7) { animation-duration: 9.6s; animation-delay: -3.6s; }
+.th-lt-pulse:nth-of-type(8) { animation-duration: 12.1s; animation-delay: -5.9s; }
+.th-lt-pulse:nth-of-type(9) { animation-duration: 8.5s; animation-delay: -2.2s; }
+.th-lt-pulse:nth-of-type(10) { animation-duration: 10.2s; animation-delay: -7.9s; }
+.th-lt-pulse:nth-of-type(11) { animation-duration: 9.3s; animation-delay: -4.8s; }
 
 .th-lt-node {
   fill: #f08da2;
@@ -2016,23 +2024,49 @@ dialog::backdrop {
   color: #f4d3da;
 }
 
+.th-auth-panel-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.th-auth-proto-footer {
+  margin: 0;
+  max-width: 320px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--th-muted);
+  text-align: center;
+  opacity: 0.85;
+}
+
 @media (max-width: 850px) {
+  .th-auth-living-svg--desktop {
+    display: none;
+  }
+  .th-auth-living-svg--mobile {
+    display: block;
+  }
   .th-auth-scroll-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding: clamp(60px, 8dvh, 84px) 18px max(28px, env(safe-area-inset-bottom, 0px) + 22px);
+    justify-content: space-between;
+    padding: clamp(54px, 7.2dvh, 76px) 16px max(24px, env(safe-area-inset-bottom, 0px) + 4dvh);
   }
   .th-auth-shell {
-    grid-template-columns: 1fr;
-    gap: clamp(24px, 4.6dvh, 42px);
-    width: min(410px, 100%);
-    margin-bottom: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(26px, 4.8dvh, 44px);
+    width: 100%;
+    margin: auto 0;
   }
   .th-auth-intro {
     justify-self: stretch;
-    max-width: none;
+    max-width: 344px;
     text-align: center;
     padding: 0 6px;
   }
@@ -2041,21 +2075,25 @@ dialog::backdrop {
   }
   .th-auth-brand {
     justify-content: center;
-    margin-bottom: clamp(10px, 1.8dvh, 16px);
+    margin-bottom: clamp(16px, 2.6dvh, 24px);
   }
   .th-auth-wm {
     font-size: 27.5px;
   }
   .th-auth-hero {
     font-size: clamp(25px, 6.8vw, 32px);
-    margin-bottom: 8px;
+    margin-bottom: clamp(10px, 1.6dvh, 14px);
   }
   .th-auth-hero-sub {
     font-size: 13.5px;
   }
   .th-auth-panel {
-    padding: 18px 16px 16px;
+    width: min(344px, calc(100vw - 44px));
+    padding: 20px 18px 18px;
     border-radius: 18px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 244, 0.1),
+      0 26px 64px rgba(0, 0, 0, 0.72);
   }
   .th-auth-form .th-input,
   .th-auth-form .th-select,
