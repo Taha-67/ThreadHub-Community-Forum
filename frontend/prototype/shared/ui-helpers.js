@@ -69,32 +69,26 @@ export function pluralize(count, singular, plural = `${singular}s`) {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-// Bespoke animated multi-node ThreadHub emblem representing interconnected conversations
+// Selected Continuous Thread logo (Option 08) preserving exact vector geometry
+// with theme-compatible contrasting colors and crisp stroke scaling at small sizes.
 export function createAnimatedEmblem({ size = 28, className = '' } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('viewBox', '0 0 36 36');
+  const w = Number(size) || 28;
+  const h = Math.round((w * 84) / 108);
+  svg.setAttribute('width', String(w));
+  svg.setAttribute('height', String(h));
+  svg.setAttribute('viewBox', '36 13 108 84');
   svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke-width', w <= 30 ? '8.8' : '8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', `th-emblem ${className}`.trim());
 
-  const uid = Math.random().toString(36).slice(2, 7);
   svg.innerHTML = `
-    <defs>
-      <linearGradient id="th-em-grad-${uid}" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#f2eaec"/>
-        <stop offset="46%" stop-color="#a82643"/>
-        <stop offset="100%" stop-color="#4e0b1a"/>
-      </linearGradient>
-    </defs>
-    <rect x="2" y="2" width="32" height="32" rx="9" fill="rgba(22, 6, 10, 0.85)" stroke="rgba(163, 38, 66, 0.48)" stroke-width="1.2"/>
-    <path class="th-emblem-arc th-emblem-arc--a" d="M11 10 V20 Q11 25 16 25 H24" stroke="url(#th-em-grad-${uid})" stroke-width="2.1" stroke-linecap="round"/>
-    <path class="th-emblem-arc th-emblem-arc--b" d="M11 15 Q11 18 16 18 H24" stroke="#9d243b" stroke-opacity="0.82" stroke-width="1.75" stroke-linecap="round"/>
-    <circle class="th-emblem-node th-emblem-node--root" cx="11" cy="10" r="2.8" fill="#f7f4f5"/>
-    <circle class="th-emblem-node th-emblem-node--mid" cx="24" cy="18" r="2.4" fill="#c23650"/>
-    <circle class="th-emblem-node th-emblem-node--leaf" cx="24" cy="25" r="2.7" fill="#891c35" stroke="#eae3e5" stroke-width="0.9"/>
+    <path class="th-emblem-thread-main" d="M48 25H105Q124 25 124 44V50H79Q61 50 61 68V85" stroke="var(--th-logo-primary, #e8dee2)"/>
+    <path class="th-emblem-thread-branch" d="M86 50V66Q86 84 104 84H132 M86 66H111" stroke="var(--th-logo-accent, #b63a5d)"/>
   `;
   return svg;
 }

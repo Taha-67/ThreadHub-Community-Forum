@@ -9,6 +9,7 @@ import {
   INITIAL_REPLIES,
   INITIAL_VOTES_BY_USER,
   INITIAL_SAVES_BY_USER,
+  INITIAL_NOTIFICATIONS,
   USERNAME_COLOR_PRESETS,
   BADGE_DEFINITIONS,
   DEMO_ADMIN_USER,
@@ -1456,6 +1457,76 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     return () => listeners.delete(fn);
   }
 
+  function readNotificationReadIds() {
+    try {
+      const raw = localStorage.getItem(`${storagePrefix}:notifReadIds`);
+      return raw ? new Set(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeNotificationReadIds(notificationsList) {
+    try {
+      const ids = notificationsList.filter((n) => n.isRead).map((n) => n.id);
+      localStorage.setItem(`${storagePrefix}:notifReadIds`, JSON.stringify(ids));
+    } catch {}
+  }
+
+  const savedReadSet = readNotificationReadIds();
+  const notifications = clone(data?.notifications || INITIAL_NOTIFICATIONS).map((n) => ({
+    ...n,
+    isRead: savedReadSet ? savedReadSet.has(n.id) : Boolean(n.isRead),
+  }));
+
+  function getNotifications(filter = 'all') {
+    if (filter === 'unread') return notifications.filter((n) => !n.isRead);
+    return [...notifications];
+  }
+
+  function getUnreadNotificationCount() {
+    return notifications.reduce((acc, n) => acc + (n.isRead ? 0 : 1), 0);
+  }
+
+  function markNotificationRead(id) {
+    const item = notifications.find((n) => n.id === id);
+    if (!item || item.isRead) return false;
+    item.isRead = true;
+    writeNotificationReadIds(notifications);
+    notify();
+    return true;
+  }
+
+  function markAllNotificationsRead() {
+    let changed = false;
+    notifications.forEach((n) => {
+      if (!n.isRead) {
+        n.isRead = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      writeNotificationReadIds(notifications);
+      notify();
+      showToast('All notifications marked read');
+    }
+    return changed;
+  }
+
+  function openNotificationTarget(notif) {
+    if (!notif) return;
+    markNotificationRead(notif.id);
+    if (notif.threadId) {
+      selectThread(notif.threadId);
+      if (notif.replyId) {
+        setTimeout(() => jumpToReply(notif.replyId), 40);
+      }
+      return;
+    }
+    const cu = getCurrentUser();
+    openProfile(cu?.id || notif.actorId || 'u_riley');
+  }
+
   function getResolvedTheme() {
     if (state.theme === 'system') {
       return typeof window !== 'undefined' &&
@@ -1496,6 +1567,11 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     getViewHref,
     getResolvedTheme,
     setTheme,
+    getNotifications,
+    getUnreadNotificationCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    openNotificationTarget,
     setPendingAuthAction,
     consumePendingAuthAction,
     setRole,

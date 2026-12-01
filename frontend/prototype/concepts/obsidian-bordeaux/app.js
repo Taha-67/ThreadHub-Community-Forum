@@ -283,6 +283,32 @@ function renderGlobalHeader(snap) {
     svgIcon(ICONS.sidebarRight, { size: 16 })
   );
 
+  const unreadNotifCount = currentUser ? store.getUnreadNotificationCount() : 0;
+
+  const notifBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: `gh-notif-btn ${unreadNotifCount > 0 ? 'has-unread' : ''}`,
+      'aria-label':
+        unreadNotifCount > 0
+          ? `Notifications (${unreadNotifCount} unread)`
+          : 'Notifications',
+      dataset: { popoverTrigger: 'true', tooltip: 'Notifications' },
+      onClick: () => overlays.openNotificationsPanel(notifBtn),
+    },
+    [
+      svgIcon(ICONS.bell, { size: 16 }),
+      unreadNotifCount > 0
+        ? el(
+            'span',
+            { className: 'gh-notif-badge tabular-nums', 'aria-hidden': 'true' },
+            unreadNotifCount > 9 ? '9+' : String(unreadNotifCount)
+          )
+        : null,
+    ]
+  );
+
   const createPostBtn = el(
     'button',
     {
@@ -340,6 +366,7 @@ function renderGlobalHeader(snap) {
 
   const rightCluster = el('div', { className: 'gh-right' }, [
     communityDrawerBtn,
+    notifBtn,
     themeBtn,
     createPostBtn,
     ...authControls,
