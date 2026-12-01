@@ -32,7 +32,7 @@ The isolated import was rolled back. The development database was backed up befo
 | FR-19–20 and NFR-04, NFR-08 | Auth feedback, keyboard focus, short-viewport scrolling, four themes and responsive checks. Physical mobile keyboard behavior and a complete WCAG audit remain unverified. |
 | NFR-01 and later features | CSRF and ownership checks, prepared SQL, escaped UI rendering, secure session rotation, upload restrictions, notification privacy and administrator authorization. SMTP over public internet remains unverified. |
 
-Run `php tests/unit_tests.php` and the v2 integration suite against `threadhub_v2_test`. The v2 suite resets its isolated fixtures, uses Mailpit for recovery, and must run on its own. The HTTP suite uses Node and a disposable PHP server:
+Run `php tests/unit_tests.php` for offline checks. For `php tests/v2_integration_tests.php`, set `THREADHUB_V2_TEST_DB=threadhub_v2_test` and supply `THREADHUB_V2_TEST_USER` and `THREADHUB_V2_TEST_PASS` through the private environment. The v2 suite resets its isolated fixtures, uses Mailpit for recovery, and must run on its own. The HTTP suite uses Node and a disposable PHP server:
 
 ```powershell
 # In both terminal sessions, configure DB_NAME=threadhub_v2_test,
@@ -45,3 +45,5 @@ node tests/forum_http.mjs
 `THREADHUB_TEST_PHP` can point to the XAMPP PHP binary when it is outside PATH. The HTTP suite checks the live JSON contracts, notification read isolation and password recovery. It leaves synthetic accounts in the test database. The v2 suite cleans that database before and after its own run.
 
 Chrome captured the login scene at 1024×768, 1366×768, 1440×900, 360×640, 360×800, 390×844 and 430×932. Desktop brand and panel tops matched. The headline occupied two lines at each size. Sampled track centerlines stayed at least 21 px from the branding and copy in the login renders. The 360×640 registration screen scrolled to its focused password input. Reduced motion disabled the pulses. Local screenshots are under `test-results/`.
+
+The [SRS verification matrix](SRS_VERIFICATION.md) records the later audit, including the full local HTTP feed benchmark, the fresh Chrome checks, and the limits of the local evidence. See the [Apache deployment instructions](BACKEND.md#11-deploy-on-apache-and-php) for hosting and SMTP configuration.

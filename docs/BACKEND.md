@@ -136,10 +136,10 @@ Rules:
 
 ## 8. Media Uploads & GD Extension Gate
 
-- Allowed uploads: JPEG, PNG, WebP, GIF up to **5 MiB** (`5242880` bytes), validated via `finfo` MIME detection, `getimagesize()`, magic-byte header verification, and `10000x10000` / `40MP` dimension bounds.
+- Allowed uploads: JPEG, PNG, WebP, GIF up to **5 MiB** (`5242880` bytes), checked with `finfo`, `getimagesize()`, format signatures and dimension limits. GIFs must have a complete block structure with at least one frame. A GD build with GIF support also checks that the first frame decodes. Valid animations retain their original bytes.
 - Remote GIFs require `https://` URLs matching `gif.allowed_hosts` (GIF search defaults to `provider = 'none'` / `'disabled'`).
 - The integrated picker uses the existing 730-asset local GIF library. A submission supplies a catalog ID, which the backend resolves to a packaged GIF under the approved asset directory. This is the approved variation from the SRS external-provider option. [Asset credits](../frontend/prototype/shared/ASSET_LICENSING.md).
-- **GD Extension Gate:** XAMPP PHP 8.3 ships with `;extension=gd` disabled by default. Re-encoding JPEG/PNG/WebP images to strip EXIF metadata and polyglot payloads MUST be gated behind `extension_loaded('gd')`:
+- **GD Extension Gate:** Enable GD in PHP for image re-encoding. Before decoding, the service checks the image dimensions against PHP's available memory:
   - When `extension_loaded('gd')` is `true`, re-encode JPEG/PNG/WebP via GD before writing to `storage/uploads/`.
   - When `extension_loaded('gd')` is `false`, skip GD re-encoding without fatal error while still enforcing strict MIME, magic-byte, and dimension validation.
 
@@ -163,7 +163,7 @@ Six seeded badges evaluated idempotently via `INSERT IGNORE INTO user_badges`:
 
 ### Search (`ThreadService::getFeed` & `SearchService`)
 - Member prefix queries (`@handle`) match `users.username` / `users.display_name`.
-- Category/topic prefix queries (`#slug`) match `categories` and `threads`.
+- Feed queries such as `#gaming` resolve an exact category slug first. Other topic tokens use an exact thread tag. The same PHP rule applies on fresh navigation, reload and API requests.
 - Discussion search uses `FULLTEXT` (`MATCH(title, content) AGAINST (... IN BOOLEAN MODE)` / natural language), with **automatic `LIKE` fallback** whenever:
   1. Any search token is shorter than 3 characters (`ft_min_word_len` / `innodb_ft_min_token_size`),
   2. The query contains punctuation or operator symbols (e.g., `c#`, `c++`, `.net`),
@@ -179,6 +179,7 @@ Six seeded badges evaluated idempotently via `INSERT IGNORE INTO user_badges`:
 - Creates the target database if missing. An empty database receives `schema_v2.sql` and `migrations/001_forum.sql`. The initializer verifies the schema version and all 16 tables.
 - On an existing v2.0.0 install, back up the database first and apply `database/migrations/001_forum.sql` as the maintenance account. The migration adds member roles, theme preferences, thread tags, notifications and an import receipt table. The XAMPP migration was verified against MariaDB.
 - Refuses to modify legacy databases lacking `schema_meta` (e.g., `threadhub_db`, `threadhub_test`, `forum_db`) and exits non-zero.
+- The initializer and seeder use the web application's database configuration. The initializer can also read `DB_ADMIN_USER` and `DB_ADMIN_PASS` for schema creation. Provision the dedicated runtime account using the [grant template](../database/app_user.example.sql) and adjust the schema name and host entries for your installation.
 
 ### Seed (`database/seed.php`)
 - CLI-only (`php database/seed.php [--db=threadhub_v2] [--dataset=...] [--benchmark]`).
@@ -191,3 +192,14 @@ Six seeded badges evaluated idempotently via `INSERT IGNORE INTO user_badges`:
 Register an ordinary account, then run `php database/promote-admin.php <username>` from an authorized shell. Promotion invalidates existing sessions for that account. The moderation API reads the role from the database and shares the existing thread and reply deletion paths.
 
 Notification events are written alongside replies, original post mentions, upvotes and badge awards. A unique recipient and event key prevents repeated delivery. Read queries and updates include the signed-in recipient ID. The inbox shows up to 100 recent events and reports the full unread count.
+
+## 11. Deploy on Apache and PHP
+
+1. Install PHP 8.3 with PDO MySQL, fileinfo, mbstring, GD and OpenSSL. Run `composer install --no-dev` from the repository root.
+2. Set the Apache document root to `public/`. Enable `mod_rewrite` and `mod_headers`, allow the included `public/.htaccess` rules, and serve `index.php` as the directory index. Keep `config/`, `src/`, `database/`, `vendor/` and `storage/` outside the document root.
+3. Set `APP_ENV=production`, `APP_DEBUG=false` and the externally reachable HTTPS origin in `APP_URL`, such as `https://forum.example.org`. For a subdirectory installation, specify the path separately in `APP_BASE_PATH`. Redirect HTTP to HTTPS at Apache or the proxy. The PHP application uses Secure cookies for production or a configured HTTPS origin.
+4. Provision the database using the steps above. Use private environment configuration for runtime credentials. Make `storage/uploads`, `storage/sessions`, and `storage/logs` writable by PHP. Set a writable PHP upload temporary directory, `upload_max_filesize` of at least 5 MiB, and `post_max_size` of at least 8 MiB. Disable `display_errors` in the PHP server configuration so startup warnings stay out of responses.
+5. Configure `MAIL_DRIVER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, and a verified `MAIL_FROM_ADDRESS`. Use `tls` for STARTTLS or `ssl` for implicit TLS according to the provider. Store `MAIL_USERNAME` and `MAIL_PASSWORD` in the host's private environment. The local Mailpit tests validate the recovery workflow.
+6. Back up the database and uploads before upgrades. Keep access logs private and log the request path without the query string on recovery routes, including any legacy query-token requests. In Apache, `%U` records the path and `%r` includes the original request line. After deploy, verify a login, recovery email, media upload and logout over the actual HTTPS hostname.
+
+GitHub Pages publishes [the static prototype](../frontend/prototype/README.md). Its simulated activity runs in the browser. The PHP application requires the separate hosting configuration above.

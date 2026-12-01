@@ -5,9 +5,9 @@
 - **License:** MIT (`shared/data/EMOJI_MART_LICENSE.txt`)
 - **Count:** 1,870 Unicode 15.0 emojis
 
-## Animated GIF Library (733 Verified Multi-Frame Assets)
+## Animated GIF Library (730 Packaged Assets)
 - **Sources:** Google Fonts Noto Emoji Animation (`Apache-2.0`) and Wikimedia Commons (`Public domain`, `CC0`, `CC BY`, `CC BY-SA`).
-- **Verification:** Every asset verified as multi-frame `GIF87a`/`GIF89a` (`frames >= 2`), SHA-256 deduplicated, optimized for mobile preview.
+- **Verification:** The 730 packaged files passed GIF block and frame-structure validation. The catalog retains the source and license of each asset.
 
 | ID | Title | Category | Frames | Size | License | Author | Source URL |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -16,7 +16,6 @@
 | `gif_reactions_117` | Movicon2-iloveyou | Reactions | 18 | 9 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon2-iloveyou.gif |
 | `gif_reactions_125` | Movicon2-nihao | Reactions | 12 | 7 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon2-nihao.gif |
 | `gif_reactions_135` | Movicon2-no | Reactions | 2 | 3 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon2-no.gif |
-| `gif_reactions_148` | Movicon2-seduce | Reactions | 10 | 4 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon2-seduce.gif |
 | `gif_reactions_154` | Movicons2-flower | Reactions | 2 | 3 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicons2-flower.gif |
 | `gif_reactions_166` | Movicons2-hugsandkisses | Reactions | 12 | 8 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicons2-hugsandkisses.gif |
 | `gif_reactions_17` | Movicon-nihao | Reactions | 12 | 7 KB | CC BY-SA 2.5 | Jochen Gros | https://commons.wikimedia.org/wiki/File:Movicon-nihao.gif |
@@ -36,14 +35,12 @@
 | `gif_reactions_262` | X Eyes | Reactions | 85 | 247 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f635 |
 | `gif_reactions_267` | Sleep | Reactions | 60 | 196 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f634 |
 | `gif_reactions_279` | Sleepy | Reactions | 60 | 287 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f62a |
-| `gif_reactions_28` | Movicon-seduce | Reactions | 10 | 4 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon-seduce.gif |
 | `gif_reactions_284` | 100 | Reactions | 45 | 61 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f4af |
 | `gif_reactions_292` | Halo | Reactions | 98 | 301 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f607 |
 | `gif_reactions_298` | Eyes | Reactions | 37 | 128 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f440 |
 | `gif_reactions_302` | Clap | Reactions | 22 | 59 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f44f |
 | `gif_reactions_340` | Thumbs Up | Reactions | 24 | 53 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f44d |
 | `gif_reactions_377` | Thumbs Down | Reactions | 26 | 54 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f44e |
-| `gif_reactions_40` | Movicon-sexy | Reactions | 8 | 10 KB | CC BY-SA 2.5 | Alfredjulius assumed (based on copy | https://commons.wikimedia.org/wiki/File:Movicon-sexy.gif |
 | `gif_reactions_415` | Wave | Reactions | 46 | 106 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f44b |
 | `gif_reactions_450` | Ok | Reactions | 27 | 45 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f44c |
 | `gif_reactions_465` | Folded Hands | Reactions | 25 | 56 KB | Apache-2.0 | Google Fonts (Noto Emoji Animation) | https://googlefonts.github.io/noto-emoji-animation/?icon=1f64f |
