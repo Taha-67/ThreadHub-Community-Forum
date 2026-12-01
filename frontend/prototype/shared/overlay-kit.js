@@ -1138,11 +1138,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         res.threads.map((t) => {
           const author = store.getUserById(t.userId);
           const cat = store.getCategory(t.categoryId);
-          const replyCnt = store.getReplyCount(t.id);
+          const replyCnt = store.isProduction ? t.replyCount : store.getReplyCount(t.id);
           return {
             leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.reply, { size: 15 })),
             label: t.title,
-            sub: `${cat.name} · @${author?.handle || 'member'} · ${formatRelativeTime(t.createdAt)}`,
+            sub: `${cat.name} · @${author?.handle || t.authorHandle || 'member'} · ${formatRelativeTime(t.createdAt)}`,
             badge: t.isSolved ? 'Solved' : `${replyCnt} ${replyCnt === 1 ? 'reply' : 'replies'}`,
             run: () => store.selectThread(t.id),
           };

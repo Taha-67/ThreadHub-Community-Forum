@@ -600,7 +600,7 @@ export async function createForumStore({ root, initialView, initialThread, initi
       await load();
       requestAnimationFrame(() => window.scrollTo(0, prior.y));
     },
-    setCategoryFilter: (id) => navigate({ view: 'feed', categoryFilter: id, tagFilter: null, page: 1 }),
+    setCategoryFilter: (id) => navigate({ view: 'feed', categoryFilter: id, tagFilter: null, searchQuery: '', page: 1 }),
     setTagFilter: (tag) => navigate({ view: 'feed', tagFilter: tag, page: 1 }),
     setSearchQuery: (query) => navigate({ view: 'feed', searchQuery: query, page: 1 }),
     setFeedSort: (sort) => navigate({ feedSort: sort, page: 1 }),
@@ -639,7 +639,11 @@ export async function createForumStore({ root, initialView, initialThread, initi
     async searchGlobal(q) {
       try {
         const result = await api('search-suggest', { q });
-        return { categories: result.categories.map(category), members: result.members.map(member), threads: result.threads.map(thread) };
+        return {
+          categories: result.categories.map(category),
+          members: result.members.map(member),
+          threads: result.threads.map((row) => ({ ...thread(row), authorHandle: row.author?.username })),
+        };
       } catch {
         return { categories: [], members: [], threads: [] };
       }
