@@ -82,6 +82,13 @@ assert.equal((await a.client.send(api('solve'), { thread_id: first.id, is_solved
 const filtered = await guest.send(api('threads') + '?tag=test-integration&status=solved&q=indoor');
 assert(filtered.feed.items.some((row) => row.id === first.id));
 assert.equal(filtered.feed.pagination.per_page, 20);
+const topicCategory = await guest.send(api('threads') + '?q=' + encodeURIComponent('#' + first.category.slug.toUpperCase()));
+assert.equal(topicCategory.feed.filters.category, first.category.slug);
+assert(topicCategory.feed.items.some((row) => row.id === first.id));
+assert(topicCategory.feed.items.every((row) => row.category.slug === first.category.slug));
+const topicTag = await guest.send(api('threads') + '?q=%23test-integration&status=solved');
+assert(topicTag.feed.items.some((row) => row.id === first.id));
+assert(topicTag.feed.items.every((row) => row.tags.includes('test-integration')));
 
 const root = await b.client.send(api('replies'), {
   thread_id: first.id, content: `Reply for @${a.username} about the indoor plan.`,

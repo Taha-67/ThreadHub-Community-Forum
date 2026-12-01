@@ -16,6 +16,7 @@ $viewerId = $currentUser['id'] ?? null;
 
 $feed = $app->threads()->getFeed([
     'q' => Request::query('q', ''),
+    'tag' => Request::query('tag', ''),
     'category' => Request::query('category', ''),
     'status' => Request::query('status', 'all'),
     'featured' => Request::query('featured'),

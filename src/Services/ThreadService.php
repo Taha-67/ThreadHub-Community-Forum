@@ -52,13 +52,28 @@ final class ThreadService
         $sort = $this->normalizeSort($filters['sort'] ?? 'latest');
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = max(1, min(20, (int) $this->config->get('forum.threads_per_page', 20)));
+        $tag = strtolower(Validator::cleanText($filters['tag'] ?? ''));
+        $searchText = $q;
+        $topic = str_starts_with($q, '#') ? strtolower(trim(substr($q, 1))) : '';
+        $category = null;
+
+        if ($topic !== '') {
+            $searchText = '';
+            $topicCategory = $this->categories->findByIdOrSlug($topic);
+            if (($topicCategory['slug'] ?? null) === $topic) {
+                $category = $topicCategory;
+                $rawCategory = $topic;
+            } else {
+                $tag = $topic;
+            }
+        }
 
         $whereParts = ['1 = 1'];
         $params = [];
         $resolvedCategorySlug = null;
 
         if ($rawCategory !== '' && strtolower($rawCategory) !== 'all') {
-            $category = $this->categories->findByIdOrSlug($rawCategory);
+            $category ??= $this->categories->findByIdOrSlug($rawCategory);
             if ($category === null) {
                 return [
                     'items' => [],
@@ -95,13 +110,12 @@ final class ThreadService
             $params[] = $featured;
         }
 
-        $tag = strtolower(Validator::cleanText($filters['tag'] ?? ''));
         if ($tag !== '') {
             $whereParts[] = 'JSON_CONTAINS(t.tags, JSON_QUOTE(?))';
             $params[] = $tag;
         }
 
-        $totalItems = $this->countFeedWithSearchFallback($whereParts, $params, $q);
+        $totalItems = $this->countFeedWithSearchFallback($whereParts, $params, $searchText);
         $totalPages = max(1, (int) ceil($totalItems / $perPage));
         if ($page > $totalPages) {
             $page = $totalPages;

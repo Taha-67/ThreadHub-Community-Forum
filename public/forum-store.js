@@ -266,18 +266,11 @@ export async function createForumStore({ root, initialView, initialThread, initi
       const isDiscussion = route.view === 'thread';
       const showProfile = route.view === 'profile';
       const backedFeed = ['feed', 'featured', 'solved', 'moderation'].includes(route.view);
-      const topic = route.searchQuery.startsWith('#') ? route.searchQuery.slice(1).trim().toLowerCase() : '';
-      const matchingCategory = categories.find((cat) => cat.slug === topic);
       const query = {
         category: route.categoryFilter, tag: route.tagFilter, q: route.searchQuery,
         sort: sorts[route.feedSort], page: route.page,
         featured: route.view === 'featured' ? 1 : null, status: route.view === 'solved' ? 'solved' : null,
       };
-      if (topic) {
-        query.q = '';
-        if (matchingCategory) query.category = matchingCategory.slug;
-        else query.tag = topic;
-      }
       const feedRequest = api('threads', backedFeed ? query : { category: route.categoryFilter });
       const numericUser = /^\d+$/.test(route.viewedProfileUserId ?? '');
       let viewRequest;
