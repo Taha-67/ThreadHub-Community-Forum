@@ -334,10 +334,20 @@ export async function createForumStore({ root, initialView, initialThread, initi
         state.viewedProfileUserId = profile.id;
         activity = { threads: toPage(detail.threads, thread), replies: toPage(detail.replies, reply) };
       }
-      const rawFeed = route.view === 'saved' ? detail : route.view === 'my-posts' ? detail.threads : feedPayload.feed;
-      feed = toPage(rawFeed, thread);
+      if (route.view === 'my-posts') {
+        const ownThreads = toPage(detail.threads, thread);
+        const ownReplies = toPage(detail.replies, reply);
+        const totalPages = Math.max(ownThreads.totalPages, ownReplies.totalPages);
+        const page = Math.min(route.page, totalPages);
+        activity = {
+          threads: { ...ownThreads, items: ownThreads.page === page ? ownThreads.items : [] },
+          replies: { ...ownReplies, items: ownReplies.page === page ? ownReplies.items : [] },
+        };
+        feed = { ...activity.threads, totalCount: ownThreads.totalCount + ownReplies.totalCount, page, totalPages };
+      } else {
+        feed = toPage(route.view === 'saved' ? detail : feedPayload.feed, thread);
+      }
       if (!isDiscussion) activeThread = null;
-      if (route.view === 'my-posts') activity = { threads: feed, replies: toPage(detail.replies, reply) };
       if (['saved', 'my-posts'].includes(route.view) || backedFeed) state.page = feed.page;
       state.error = '';
       return true;
