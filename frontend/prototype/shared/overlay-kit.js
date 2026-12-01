@@ -1,0 +1,2025 @@
+// Shared ThreadHub Overlay Kit
+// Manages Guest Tooltip, More Actions Popover, GIF Picker (with attribution + offline fallback),
+// Emoji Picker, Signature Auth & Recovery Showcase Dialog, Ctrl+K Command Palette,
+// Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
+
+import { MOCK_GIFS, EMOJI_GROUPS, USERNAME_COLOR_PRESETS } from './mock-data.js';
+import {
+  el,
+  svgIcon,
+  showAnchoredPopover,
+  hideAnchoredPopover,
+  enhanceModalLightDismiss,
+  isImeComposing,
+  createAnimatedWordmark,
+  createAnimatedEmblem,
+  readClipboardOrFileImage,
+} from './ui-helpers.js';
+import { formatRelativeTime } from './engine.js';
+
+export const ICONS = {
+  upArrow: 'M12 19V5M5 12l7-7 7 7',
+  downArrow: 'M12 5v14M19 12l-7 7-7-7',
+  reply: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+  bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+  more: [
+    { tag: 'circle', cx: '12', cy: '12', r: '1.3' },
+    { tag: 'circle', cx: '19', cy: '12', r: '1.3' },
+    { tag: 'circle', cx: '5', cy: '12', r: '1.3' },
+  ],
+  search: [{ tag: 'circle', cx: '11', cy: '11', r: '8' }, 'm21 21-4.3-4.3'],
+  plus: 'M12 5v14M5 12h14',
+  image: [
+    { tag: 'rect', width: '18', height: '18', x: '3', y: '3', rx: '2', ry: '2' },
+    { tag: 'circle', cx: '9', cy: '9', r: '2' },
+    'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
+  ],
+  gif: [
+    { tag: 'rect', width: '20', height: '14', x: '2', y: '5', rx: '3' },
+    'M8.5 10H6.2v4h2.3v-1.8h-1M12 10v4M15.2 14v-4h2.5M15.2 12h1.8',
+  ],
+  smile: [
+    { tag: 'circle', cx: '12', cy: '12', r: '10' },
+    'M8 14s1.5 2 4 2 4-2 4-2',
+    'M9 9h.01M15 9h.01',
+  ],
+  check: 'M20 6 9 17l-5-5',
+  checkCircle: [{ tag: 'circle', cx: '12', cy: '12', r: '10' }, 'm9 12 2 2 4-4'],
+  close: 'M18 6 6 18M6 6l12 12',
+  chevronDown: 'm6 9 6 6 6-6',
+  chevronRight: 'm9 18 6-6-6-6',
+  arrowUpLeft: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11',
+  link: [
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71',
+    'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  ],
+  edit: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z'],
+  trash: ['M3 6h18', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'],
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  back: 'M19 12H5m7-7-7 7 7 7',
+  user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', { tag: 'circle', cx: '12', cy: '7', r: '4' }],
+  sparkles: [
+    'm12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z',
+  ],
+  refresh: [
+    'M3 12a9 9 0 0 1 15-6.7L21 8',
+    'M21 3v5h-5',
+    'M21 12a9 9 0 0 1-15 6.7L3 16',
+    'M3 21v-5h5',
+  ],
+  sidebarLeft: [
+    { tag: 'rect', width: '18', height: '18', x: '3', y: '3', rx: '2' },
+    'M9 3v18',
+  ],
+  sidebarRight: [
+    { tag: 'rect', width: '18', height: '18', x: '3', y: '3', rx: '2' },
+    'M15 3v18',
+  ],
+  command: [
+    'M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z',
+  ],
+  book: ['M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20'],
+  eye: ['M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z', { tag: 'circle', cx: '12', cy: '12', r: '3' }],
+  eyeOff: ['M9.88 9.88a3 3 0 1 0 4.24 4.24', 'M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68', 'M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61', 'm2 2 20 20'],
+  hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18',
+};
+
+function evaluatePasswordStrength(pw) {
+  const s = String(pw || '');
+  const len = s.length;
+  const hasLower = /[a-z]/.test(s);
+  const hasUpper = /[A-Z]/.test(s);
+  const hasNum = /\d/.test(s);
+  const hasSym = /[^a-zA-Z0-9\s]/.test(s);
+  const variety = [hasLower, hasUpper, hasNum, hasSym].filter(Boolean).length;
+
+  if (!len) return { score: 0, label: 'Enter password (12+ chars required)', valid: false };
+  if (len < 12) return { score: 1, label: `${len}/12 characters minimum needed`, valid: false };
+  if (len >= 16 && variety >= 3) return { score: 4, label: 'Strong passphrase', valid: true };
+  if (len >= 14 || variety >= 3) return { score: 3, label: 'Good strength · Meets SRS', valid: true };
+  return { score: 2, label: 'Acceptable · Add uppercase/symbols for stronger security', valid: true };
+}
+
+export function createOverlayManager(store, { rootContainer, conceptSlug = 'threadhub' } = {}) {
+  const layer = el('div', { className: 'th-overlay-layer' });
+  (rootContainer || document.body).appendChild(layer);
+
+  const activePopovers = new Set();
+  const hoverMedia = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  function closeAllPopovers(except = null) {
+    activePopovers.forEach((p) => {
+      if (p !== except) {
+        hideAnchoredPopover(p);
+        p.remove();
+        activePopovers.delete(p);
+      }
+    });
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    for (const p of activePopovers) {
+      if (!p.contains(e.target) && !e.target.closest('[data-popover-trigger="true"]')) {
+        hideAnchoredPopover(p);
+        p.remove();
+        activePopovers.delete(p);
+      }
+    }
+  });
+
+  document.addEventListener('th-close-inner-popovers', () => {
+    closeAllPopovers();
+  });
+
+  document.addEventListener('th-navigate', () => {
+    closeHovercard();
+    closeAllPopovers();
+  });
+
+  let lastOverlayRouteSig = null;
+  store.subscribe((s) => {
+    const nextSig = `${s.view}:${s.selectedThreadId || ''}:${s.viewedProfileUserId || ''}:${s.categoryFilter}`;
+    if (lastOverlayRouteSig !== null && nextSig !== lastOverlayRouteSig) {
+      closeHovercard();
+      closeAllPopovers();
+    }
+    lastOverlayRouteSig = nextSig;
+  });
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+        return;
+      }
+      if (e.key === 'Escape' && activePopovers.size) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAllPopovers();
+      }
+    },
+    true
+  );
+
+  // =========================================================
+  // 0. Contextual Member Profile Hovercard (popover="hint" / tooltip)
+  // =========================================================
+  const hoverCard = el('div', {
+    id: `th-hovercard-${conceptSlug}`,
+    className: 'th-member-hovercard',
+    role: 'tooltip',
+    hidden: true,
+  });
+  try {
+    hoverCard.setAttribute('popover', 'hint');
+  } catch {
+    // Graceful fallback if popover="hint" not natively supported
+  }
+  layer.appendChild(hoverCard);
+
+  let hoverShowTimer = null;
+  let hoverHideTimer = null;
+  let currentHoverTrigger = null;
+  let currentHoverUserId = null;
+
+  function renderHovercardContent(userId) {
+    const user = store.getUserById(userId);
+    if (!user) return false;
+    const stats = store.getUserStats(user.id);
+    const colorHex = store.getUserColorHex(user);
+    hoverCard.innerHTML = '';
+
+    hoverCard.append(
+      el('div', { className: 'th-hc-head' }, [
+        el('img', {
+          src: user.avatar,
+          alt: user.displayName,
+          className: 'th-hc-avatar',
+          width: 44,
+          height: 44,
+        }),
+        el('div', { className: 'th-hc-names' }, [
+          el('div', { className: 'th-hc-dn' }, user.displayName),
+          el('div', { className: 'th-hc-handle', style: { color: colorHex } }, `@${user.handle}`),
+        ]),
+        el('span', { className: 'th-hc-xp' }, `${stats.xp} XP`),
+      ]),
+      user.bio ? el('p', { className: 'th-hc-bio' }, user.bio) : null,
+      el('div', { className: 'th-hc-metrics' }, [
+        el('span', {}, `${stats.threadCount} threads`),
+        el('span', {}, `${stats.replyCount} replies`),
+        el('span', {}, `Score ${stats.netScore >= 0 ? '+' : ''}${stats.netScore}`),
+      ]),
+      stats.badges.length
+        ? el(
+            'div',
+            { className: 'th-hc-badges' },
+            stats.badges.slice(0, 2).map((b) => el('span', { className: 'th-hc-badge' }, b.label))
+          )
+        : null,
+      el('div', { className: 'th-hc-hint' }, 'Click handle or avatar to open full profile')
+    );
+    return true;
+  }
+
+  function showHovercardFor(triggerEl, userId) {
+    if (!triggerEl || !renderHovercardContent(userId)) return;
+    currentHoverTrigger = triggerEl;
+    currentHoverUserId = userId;
+    triggerEl.setAttribute('aria-describedby', hoverCard.id);
+
+    hoverCard.hidden = false;
+    hoverCard.style.position = 'fixed';
+    hoverCard.style.zIndex = '1750';
+    if (typeof hoverCard.showPopover === 'function') {
+      try {
+        hoverCard.showPopover();
+      } catch {
+        // Already open or fallback mode
+      }
+    }
+
+    const rect = triggerEl.getBoundingClientRect();
+    const hcRect = hoverCard.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = rect.left;
+    if (left + hcRect.width > vw - 14) left = vw - hcRect.width - 14;
+    if (left < 14) left = 14;
+    let top = rect.bottom + 8;
+    if (top + hcRect.height > vh - 14) {
+      top = Math.max(14, rect.top - hcRect.height - 8);
+    }
+    hoverCard.style.left = `${Math.round(left)}px`;
+    hoverCard.style.top = `${Math.round(top)}px`;
+    hoverCard.dataset.open = 'true';
+  }
+
+  function closeHovercard() {
+    if (hoverShowTimer) clearTimeout(hoverShowTimer);
+    if (hoverHideTimer) clearTimeout(hoverHideTimer);
+    if (currentHoverTrigger) {
+      currentHoverTrigger.removeAttribute('aria-describedby');
+    }
+    currentHoverTrigger = null;
+    currentHoverUserId = null;
+    delete hoverCard.dataset.open;
+    hoverCard.hidden = true;
+    if (typeof hoverCard.hidePopover === 'function') {
+      try {
+        hoverCard.hidePopover();
+      } catch {
+        // Safe ignore
+      }
+    }
+  }
+
+  function scheduleCloseHovercard() {
+    if (hoverHideTimer) clearTimeout(hoverHideTimer);
+    hoverHideTimer = setTimeout(closeHovercard, 140);
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    if (!hoverMedia.matches) return;
+    const trigger = e.target.closest?.('[data-hover-user]');
+    if (!trigger) return;
+    const uid = trigger.dataset.hoverUser;
+    if (!uid) return;
+    if (hoverHideTimer) clearTimeout(hoverHideTimer);
+    if (currentHoverUserId && currentHoverUserId !== uid) {
+      // Immediate warm-state swap when moving cleanly across member names
+      showHovercardFor(trigger, uid);
+      return;
+    }
+    if (currentHoverUserId === uid) return;
+    if (hoverShowTimer) clearTimeout(hoverShowTimer);
+    hoverShowTimer = setTimeout(() => {
+      showHovercardFor(trigger, uid);
+    }, 220);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const trigger = e.target.closest?.('[data-hover-user]');
+    if (!trigger) return;
+    const rel = e.relatedTarget;
+    if (rel && (trigger.contains(rel) || hoverCard.contains(rel))) return;
+    if (hoverShowTimer) clearTimeout(hoverShowTimer);
+    scheduleCloseHovercard();
+  });
+
+  hoverCard.addEventListener('mouseenter', () => {
+    if (hoverHideTimer) clearTimeout(hoverHideTimer);
+  });
+  hoverCard.addEventListener('mouseleave', () => {
+    scheduleCloseHovercard();
+  });
+
+  // =========================================================
+  // 1. Contextual Guest Sign-In Tooltip
+  // =========================================================
+  let guestToast = null;
+  let guestTimer = null;
+
+  function showGuestTooltip(anchorEl, message = 'Sign in to vote, save, and reply.') {
+    closeAllPopovers();
+    if (guestToast) guestToast.remove();
+    if (guestTimer) clearTimeout(guestTimer);
+
+    guestToast = el('div', { className: 'th-guest-popover', role: 'dialog', 'aria-label': 'Sign in prompt' }, [
+      el('div', { className: 'th-guest-msg' }, message),
+      el('div', { className: 'th-guest-actions' }, [
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'th-accent-btn-sm',
+            onClick: () => {
+              guestToast?.remove();
+              openAuthModal('login');
+            },
+          },
+          'Sign in'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'th-ghost-btn-sm',
+            onClick: () => {
+              store.setRole('member');
+              guestToast?.remove();
+              store.showToast('Signed in as @riley (Demo Member)');
+            },
+          },
+          'Quick Member'
+        ),
+      ]),
+    ]);
+
+    layer.appendChild(guestToast);
+    activePopovers.add(guestToast);
+    showAnchoredPopover(guestToast, anchorEl, { align: 'left', maxWidth: 300 });
+
+    guestTimer = setTimeout(() => {
+      if (guestToast) {
+        hideAnchoredPopover(guestToast);
+        guestToast.remove();
+        activePopovers.delete(guestToast);
+      }
+    }, 4500);
+  }
+
+  // =========================================================
+  // 2. Three-Dot More Actions Menu
+  // =========================================================
+  function showMoreMenu(anchorEl, opts = {}) {
+    const { canModify = false, permalink = '', onEdit, onDelete, extraItems = [], items = [] } = opts;
+    closeAllPopovers();
+    const menu = el('div', { className: 'th-menu-popover', role: 'menu' });
+
+    const addItem = (label, iconPaths, onClick, { danger = false } = {}) => {
+      menu.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            role: 'menuitem',
+            className: `th-menu-item ${danger ? 'is-danger' : ''}`,
+            onClick: (e) => {
+              e.stopPropagation();
+              closeAllPopovers();
+              onClick?.();
+            },
+          },
+          [svgIcon(iconPaths || ICONS.sparkles, { size: 15 }), el('span', {}, label)]
+        )
+      );
+    };
+
+    if (Array.isArray(items) && items.length) {
+      items.forEach((item) =>
+        addItem(item.label, item.icon, item.onSelect || item.onClick, { danger: item.danger })
+      );
+    } else {
+      if (permalink) {
+        addItem('Copy direct link', ICONS.link, async () => {
+          try {
+            await navigator.clipboard?.writeText(permalink);
+          } catch {
+            // Clipboard fallback ignored
+          }
+          store.showToast('Permalink copied to clipboard');
+        });
+      }
+
+      extraItems.forEach((item) => addItem(item.label, item.icon || ICONS.sparkles, item.onClick, item));
+
+      if (canModify) {
+        addItem('Edit', ICONS.edit, onEdit);
+        addItem('Delete', ICONS.trash, onDelete, { danger: true });
+      }
+    }
+
+    getPopoverMountHost(anchorEl).appendChild(menu);
+    activePopovers.add(menu);
+    showAnchoredPopover(menu, anchorEl, { align: 'right', maxWidth: 225 });
+  }
+
+  function getPopoverMountHost(anchorEl) {
+    return anchorEl?.closest?.('dialog[open]') || layer;
+  }
+
+  // =========================================================
+  // 3. GIF Picker Popover (search + attribution + simulated offline fallback)
+  // =========================================================
+  function openGifPicker(anchorEl, onSelectGif) {
+    closeAllPopovers();
+    const pop = el('div', { className: 'th-picker-popover th-gif-popover', role: 'dialog', 'aria-label': 'Choose a GIF' });
+
+    let query = '';
+    const offlineBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-offline-toggle',
+        onClick: () => {
+          store.toggleGifOfflineSimulation();
+          offlineBtn.textContent = store.getState().gifOfflineSimulated ? 'Online Mode' : 'Test Offline';
+          renderBody();
+        },
+      },
+      store.getState().gifOfflineSimulated ? 'Online Mode' : 'Test Offline'
+    );
+
+    const renderBody = () => {
+      const s = store.getState();
+      offlineBtn.textContent = s.gifOfflineSimulated ? 'Online Mode' : 'Test Offline';
+      const bodyEl = pop.querySelector('.th-picker-body');
+      bodyEl.innerHTML = '';
+
+      if (s.gifOfflineSimulated) {
+        bodyEl.appendChild(
+          el('div', { className: 'th-offline-card' }, [
+            el('div', { className: 'th-offline-title' }, 'External GIF search unavailable (simulated offline)'),
+            el(
+              'p',
+              { className: 'th-offline-desc' },
+              'Local animated SVG loops and clipboard image paste still work seamlessly.'
+            ),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-accent-btn-sm',
+                onClick: () => {
+                  store.toggleGifOfflineSimulation();
+                  renderBody();
+                },
+              },
+              'Retry Demo GIF Gallery'
+            ),
+          ])
+        );
+        return;
+      }
+
+      const q = query.trim().toLowerCase();
+      const filtered = MOCK_GIFS.filter(
+        (g) => !q || g.title.toLowerCase().includes(q) || g.tags.some((t) => t.includes(q))
+      );
+
+      if (!filtered.length) {
+        bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'No GIF loops matched that query.'));
+        return;
+      }
+
+      const grid = el('div', { className: 'th-gif-grid' });
+      filtered.forEach((gif) => {
+        grid.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-gif-tile',
+              title: `${gif.title} — ${gif.attribution}`,
+              onClick: () => {
+                onSelectGif({ url: gif.url, alt: `${gif.title} GIF`, kind: 'gif', attribution: gif.attribution });
+                closeAllPopovers();
+              },
+            },
+            [
+              el('img', { src: gif.url, alt: gif.title, width: 320, height: 190 }),
+              el('span', { className: 'th-gif-caption' }, gif.title),
+            ]
+          )
+        );
+      });
+      bodyEl.appendChild(grid);
+    };
+
+    const searchInput = el('input', {
+      type: 'search',
+      className: 'th-picker-search',
+      placeholder: 'Search curated GIFs (craft, focus, applause)...',
+      'aria-label': 'Search GIFs',
+      onInput: (e) => {
+        query = e.target.value;
+        renderBody();
+      },
+    });
+
+    const gifChips = el(
+      'div',
+      { className: 'th-picker-chips', role: 'group', 'aria-label': 'Quick GIF filters' },
+      ['All', 'Tech', 'Craft', 'Coffee', 'Motion'].map((tag) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `th-picker-chip ${!query && tag === 'All' ? 'is-active' : ''}`,
+            onClick: (e) => {
+              query = tag === 'All' ? '' : tag.toLowerCase();
+              searchInput.value = query;
+              gifChips.querySelectorAll('.th-picker-chip').forEach((c) => c.classList.remove('is-active'));
+              e.currentTarget.classList.add('is-active');
+              renderBody();
+            },
+          },
+          tag
+        )
+      )
+    );
+
+    pop.append(
+      el('div', { className: 'th-picker-head' }, [
+        searchInput,
+        offlineBtn,
+      ]),
+      gifChips,
+      el('div', { className: 'th-picker-body' }),
+      el('div', { className: 'th-picker-foot' }, 'Curated offline-safe loops · Supports simulated offline recovery')
+    );
+
+    getPopoverMountHost(anchorEl).appendChild(pop);
+    activePopovers.add(pop);
+    renderBody();
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 356 });
+    searchInput.focus();
+  }
+
+  // =========================================================
+  // 4. Emoji Picker Popover
+  // =========================================================
+  function openEmojiPicker(anchorEl, onPickEmoji) {
+    closeAllPopovers();
+    const pop = el('div', { className: 'th-picker-popover th-emoji-popover', role: 'dialog', 'aria-label': 'Insert emoji' });
+
+    EMOJI_GROUPS.forEach((group) => {
+      pop.appendChild(el('div', { className: 'th-emoji-group-label' }, group.label));
+      const row = el('div', { className: 'th-emoji-grid' });
+      group.items.forEach((emoji) => {
+        row.appendChild(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-emoji-btn',
+              'aria-label': `Insert ${emoji}`,
+              onClick: () => {
+                onPickEmoji(emoji);
+                closeAllPopovers();
+              },
+            },
+            emoji
+          )
+        );
+      });
+      pop.appendChild(row);
+    });
+
+    getPopoverMountHost(anchorEl).appendChild(pop);
+    activePopovers.add(pop);
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 300 });
+  }
+
+  // =========================================================
+  // 5. Global Search Command Palette (Ctrl+K / Linear + Raycast craft)
+  // =========================================================
+  function openCommandPalette(initialQuery = '') {
+    closeAllPopovers();
+    closeHovercard();
+    const existing = layer.querySelector('.th-cmd-dialog');
+    if (existing) existing.remove();
+
+    const dialog = el('dialog', { className: 'th-dialog th-cmd-dialog', 'aria-label': 'Global Command Search' });
+    let query = initialQuery;
+    let activeIdx = 0;
+    let flatActions = [];
+
+    const input = el('input', {
+      type: 'search',
+      className: 'th-cmd-input',
+      value: query,
+      placeholder: 'Search discussions, @members, #categories, or jump...',
+      'aria-label': 'Search discussions, members, categories, or commands',
+    });
+
+    const listEl = el('div', { className: 'th-cmd-results', role: 'listbox' });
+
+    const closeModal = () => {
+      dialog.close();
+      dialog.remove();
+    };
+
+    const renderList = () => {
+      listEl.innerHTML = '';
+      flatActions = [];
+      const res = store.searchGlobal(query);
+      const qLower = query.trim().toLowerCase();
+
+      const addSection = (title, items) => {
+        if (!items.length) return;
+        listEl.appendChild(el('div', { className: 'th-cmd-group-label' }, title));
+        items.forEach((item) => {
+          const idx = flatActions.length;
+          flatActions.push(item);
+          const row = el(
+            'button',
+            {
+              type: 'button',
+              role: 'option',
+              'aria-selected': String(idx === activeIdx),
+              className: `th-cmd-row ${idx === activeIdx ? 'is-active' : ''}`,
+              onMouseEnter: () => {
+                activeIdx = idx;
+                listEl.querySelectorAll('.th-cmd-row').forEach((n, ni) => {
+                  n.classList.toggle('is-active', ni === idx);
+                  n.setAttribute('aria-selected', String(ni === idx));
+                });
+              },
+              onClick: () => {
+                closeModal();
+                item.run();
+              },
+            },
+            [
+              item.leading,
+              el('div', { className: 'th-cmd-row-copy' }, [
+                el('div', { className: 'th-cmd-row-title' }, item.label),
+                item.sub ? el('div', { className: 'th-cmd-row-sub' }, item.sub) : null,
+              ]),
+              item.badge ? el('span', { className: 'th-cmd-row-badge' }, item.badge) : null,
+            ]
+          );
+          listEl.appendChild(row);
+        });
+      };
+
+      // Discussions
+      addSection(
+        'Discussions',
+        res.threads.map((t) => {
+          const author = store.getUserById(t.userId);
+          const cat = store.getCategory(t.categoryId);
+          const replyCnt = store.getReplyCount(t.id);
+          return {
+            leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.reply, { size: 15 })),
+            label: t.title,
+            sub: `${cat.name} · @${author?.handle || 'member'} · ${formatRelativeTime(t.createdAt)}`,
+            badge: t.isSolved ? 'Solved' : `${replyCnt} ${replyCnt === 1 ? 'reply' : 'replies'}`,
+            run: () => store.selectThread(t.id),
+          };
+        })
+      );
+
+      // Members (@)
+      addSection(
+        'Members',
+        res.members.map((u) => {
+          const colorHex = store.getUserColorHex(u);
+          return {
+            leading: el('img', { src: u.avatar, alt: u.displayName, className: 'th-cmd-av', width: 24, height: 24 }),
+            label: `${u.displayName}`,
+            sub: `${u.specialty || 'Community Member'}`,
+            badge: el('span', { style: { color: colorHex } }, `@${u.handle}`),
+            run: () => store.openProfile(u.id),
+          };
+        })
+      );
+
+      // Categories (#)
+      addSection(
+        'Categories',
+        res.categories.map((c) => ({
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.hash, { size: 15 })),
+          label: c.name,
+          sub: c.shortDesc,
+          badge: `#${c.slug}`,
+          run: () => store.setCategoryFilter(c.id),
+        }))
+      );
+
+      // Quick Actions
+      const quickCommands = [
+        {
+          match: ['featured', 'solved', 'best'],
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.sparkles, { size: 15 })),
+          label: 'View Featured & Solved Threads',
+          sub: 'Jump straight to showcased and answered topics',
+          badge: 'View',
+          run: () => store.setView('featured'),
+        },
+        {
+          match: ['rules', 'faq', 'handbook', 'code', 'conduct'],
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.book, { size: 15 })),
+          label: 'Open Community Handbook (Rules & FAQ)',
+          sub: 'Guidelines, XP 50/20 rules, and FAQ',
+          badge: 'Guide',
+          run: () => store.setView('rules'),
+        },
+        {
+          match: ['new', 'create', 'post', 'thread', 'compose'],
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.plus, { size: 15 })),
+          label: 'Start a New Discussion',
+          sub: store.getCurrentUser() ? 'Open composer dialog' : 'Sign in to compose',
+          badge: 'Compose',
+          run: () => (store.getCurrentUser() ? openNewThreadModal() : openAuthModal('login')),
+        },
+        {
+          match: ['auth', 'login', 'sign in', 'register', 'password'],
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.user, { size: 15 })),
+          label: 'Open Signature Auth Showcase',
+          sub: 'Sign in, register (12-char password), or reset access',
+          badge: 'Auth',
+          run: () => openAuthModal('login'),
+        },
+        {
+          match: ['left', 'right', 'sidebar', 'collapse'],
+          leading: el('span', { className: 'th-cmd-icon' }, svgIcon(ICONS.sidebarLeft, { size: 15 })),
+          label: 'Toggle Left Navigation Rail',
+          sub: store.getState().leftSidebarCollapsed ? 'Reopen left rail' : 'Collapse left rail',
+          badge: 'Layout',
+          run: () => store.toggleLeftSidebar(),
+        },
+      ].filter((cmd) => !qLower || cmd.match.some((k) => k.includes(qLower)) || cmd.label.toLowerCase().includes(qLower));
+
+      addSection('Commands', quickCommands);
+
+      if (!flatActions.length) {
+        listEl.appendChild(
+          el('div', { className: 'th-cmd-empty' }, 'No matching discussions, @members, or #categories found.')
+        );
+      } else {
+        activeIdx = Math.min(activeIdx, flatActions.length - 1);
+      }
+    };
+
+    input.addEventListener('input', (e) => {
+      query = e.target.value;
+      activeIdx = 0;
+      renderList();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (isImeComposing(e)) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (flatActions.length) {
+          activeIdx = (activeIdx + 1) % flatActions.length;
+          renderList();
+          listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (flatActions.length) {
+          activeIdx = (activeIdx - 1 + flatActions.length) % flatActions.length;
+          renderList();
+          listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' });
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const chosen = flatActions[activeIdx];
+        if (chosen) {
+          closeModal();
+          chosen.run();
+        }
+      }
+    });
+
+    dialog.append(
+      el('div', { className: 'th-cmd-shell' }, [
+        el('div', { className: 'th-cmd-top' }, [
+          svgIcon(ICONS.search, { size: 17, className: 'th-cmd-search-icon' }),
+          input,
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-icon-close',
+              'aria-label': 'Close search',
+              onClick: closeModal,
+            },
+            svgIcon(ICONS.close, { size: 17 })
+          ),
+        ]),
+        el('div', { className: 'th-cmd-tips' }, [
+          el('button', { type: 'button', className: 'th-cmd-chip', onClick: () => { input.value = '@'; query = '@'; activeIdx = 0; renderList(); input.focus(); } }, '@members'),
+          el('button', { type: 'button', className: 'th-cmd-chip', onClick: () => { input.value = '#'; query = '#'; activeIdx = 0; renderList(); input.focus(); } }, '#categories'),
+          el('button', { type: 'button', className: 'th-cmd-chip', onClick: () => { input.value = 'burgundy'; query = 'burgundy'; activeIdx = 0; renderList(); input.focus(); } }, 'burgundy'),
+          el('button', { type: 'button', className: 'th-cmd-chip', onClick: () => { input.value = 'oled'; query = 'oled'; activeIdx = 0; renderList(); input.focus(); } }, 'oled'),
+        ]),
+        listEl,
+        el('div', { className: 'th-cmd-foot' }, [
+          el('span', {}, 'ThreadHub Instant Navigation'),
+          el('span', { className: 'th-cmd-kbd-legend' }, '↑↓ Navigate · ↵ Open · Esc Close'),
+        ]),
+      ])
+    );
+
+    layer.appendChild(dialog);
+    enhanceModalLightDismiss(dialog, closeModal);
+    renderList();
+    dialog.showModal();
+    input.focus();
+  }
+
+  // =========================================================
+  // 6. Signature Interactive Auth & Recovery Showcase Modal
+  // =========================================================
+  function openAuthModal(initialArg = 'login') {
+    const rawTab = typeof initialArg === 'object' && initialArg !== null ? initialArg.tab : initialArg;
+    const initialTab = rawTab === 'register' ? 'signup' : rawTab;
+    closeAllPopovers();
+    closeHovercard();
+    const existing = layer.querySelector('.th-auth-showcase-dialog');
+    if (existing) existing.remove();
+
+    const dialog = el('dialog', { className: 'th-dialog th-auth-showcase-dialog', 'aria-label': 'ThreadHub Authentication' });
+    let activeTab = ['login', 'signup', 'forgot', 'reset'].includes(initialTab) ? initialTab : 'login';
+    let signupColorId = 'velvet-rose';
+    let showPassword = false;
+    let resetIdentifier = '';
+    let resetCodeIssued = '';
+    let isSubmitting = false;
+
+    const closeModal = () => {
+      dialog.close();
+      dialog.remove();
+    };
+
+    // Sculptural Obsidian & Bordeaux conversation topology showcase
+    const networkWrap = el('div', { className: 'th-auth-visual' });
+    networkWrap.innerHTML = `
+      <div class="th-auth-gradient-orb" aria-hidden="true"></div>
+      <div class="th-auth-brand-row"></div>
+      <svg class="th-auth-network-svg" viewBox="0 0 360 250" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="th-net-line" x1="20" y1="24" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f2ecee" stop-opacity="0.82"/>
+            <stop offset="50%" stop-color="#a82643" stop-opacity="0.64"/>
+            <stop offset="100%" stop-color="#4e0b1a" stop-opacity="0.22"/>
+          </linearGradient>
+          <linearGradient id="th-net-sub" x1="80" y1="140" x2="310" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#891c35" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#e6c692" stop-opacity="0.58"/>
+          </linearGradient>
+        </defs>
+        <path class="th-net-curve th-net-curve--1" d="M56 54 V120 Q56 144 82 144 H178" stroke="url(#th-net-line)" stroke-width="2" stroke-linecap="round"/>
+        <path class="th-net-curve th-net-curve--2" d="M56 96 Q56 116 88 116 H148 Q170 116 170 140 V192 Q170 212 198 212 H298" stroke="url(#th-net-line)" stroke-width="1.75" stroke-linecap="round"/>
+        <path class="th-net-curve th-net-curve--3" d="M178 144 Q212 144 212 108 V72 Q212 52 242 52 H302" stroke="url(#th-net-sub)" stroke-width="1.6" stroke-linecap="round"/>
+        <circle class="th-net-node th-net-node--1" cx="56" cy="54" r="9" fill="#f7f4f5" stroke="#891c35" stroke-width="2.5"/>
+        <circle class="th-net-node th-net-node--2" cx="178" cy="144" r="7.5" fill="#891c35" stroke="#eae3e5" stroke-width="1.6"/>
+        <circle class="th-net-node th-net-node--3" cx="302" cy="52" r="6.5" fill="#e6c692" stroke="#2c0810" stroke-width="1.6"/>
+        <circle class="th-net-node th-net-node--4" cx="298" cy="212" r="8.5" fill="#590e1d" stroke="#eae3e5" stroke-width="1.8"/>
+      </svg>
+      <div class="th-auth-visual-copy">
+        <div class="th-auth-visual-kicker">Community Atelier</div>
+        <h2 class="th-auth-visual-h2">Obsidian craft for conversations worth finishing.</h2>
+        <p class="th-auth-visual-p">Explore seven curated spaces spanning Everyday craft, Gaming, Anime, Web Novels, Fitness, Comics, and Tech.</p>
+      </div>
+      <div class="th-auth-sim-badge">Simulated local session — account changes remain in your browser.</div>
+    `;
+    const brandSlot = networkWrap.querySelector('.th-auth-brand-row');
+    brandSlot.append(
+      createAnimatedEmblem({ size: 30 }),
+      createAnimatedWordmark({ label: 'ThreadHub', variant: 'serif', className: 'th-auth-wm' })
+    );
+
+    // Subtle pointer parallax inside dialog (respects reduced motion via CSS & guard)
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReduced) {
+      dialog.addEventListener('pointermove', (e) => {
+        const rect = networkWrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
+        networkWrap.style.setProperty('--auth-px', `${nx.toFixed(1)}px`);
+        networkWrap.style.setProperty('--auth-py', `${ny.toFixed(1)}px`);
+      });
+    }
+
+    const panelWrap = el('div', { className: 'th-auth-panel' });
+
+    const renderPanel = () => {
+      panelWrap.innerHTML = '';
+
+      const closeBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'th-icon-close th-auth-close',
+          'aria-label': 'Close authentication modal',
+          onClick: closeModal,
+        },
+        svgIcon(ICONS.close, { size: 18 })
+      );
+
+      const topTabs = el(
+        'div',
+        { className: 'th-auth-tabs', role: 'tablist', 'aria-label': 'Account access mode' },
+        [
+          { id: 'login', label: 'Sign In' },
+          { id: 'signup', label: 'Create Account' },
+          { id: 'forgot', label: 'Recover' },
+        ].map((tab) => {
+          const isAct = activeTab === tab.id || (activeTab === 'reset' && tab.id === 'forgot');
+          return el(
+            'button',
+            {
+              type: 'button',
+              role: 'tab',
+              'aria-selected': String(isAct),
+              className: `th-auth-tab ${isAct ? 'is-active' : ''}`,
+              onClick: () => {
+                activeTab = tab.id;
+                renderPanel();
+              },
+            },
+            tab.label
+          );
+        })
+      );
+
+      const headerRow = el('div', { className: 'th-auth-panel-head' }, [topTabs, closeBtn]);
+      const formBody = el('div', { className: 'th-auth-form-stage is-swapping' });
+      const errBox = el('div', { className: 'th-form-error', hidden: true });
+
+      const showError = (msg) => {
+        errBox.textContent = msg;
+        errBox.hidden = false;
+      };
+      formBody.addEventListener('input', () => {
+        if (!errBox.hidden) errBox.hidden = true;
+      });
+
+      const buildPasswordField = ({ labelText, placeholder, onInputCb, showStrength = false, initialVal = '' }) => {
+        const pwInput = el('input', {
+          type: showPassword ? 'text' : 'password',
+          className: 'th-input th-input--pw',
+          placeholder,
+          value: initialVal,
+          autocomplete: activeTab === 'login' ? 'current-password' : 'new-password',
+        });
+
+        const eyeBtn = el(
+          'button',
+          {
+            type: 'button',
+            className: 'th-pw-eye',
+            'aria-pressed': String(showPassword),
+            'aria-label': showPassword ? 'Hide password' : 'Show password',
+            onClick: () => {
+              showPassword = !showPassword;
+              pwInput.type = showPassword ? 'text' : 'password';
+              eyeBtn.innerHTML = '';
+              eyeBtn.appendChild(svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 16 }));
+              eyeBtn.setAttribute('aria-pressed', String(showPassword));
+              eyeBtn.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+            },
+          },
+          svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 16 })
+        );
+
+        const meter = showStrength
+          ? el('div', { className: 'th-pw-meter' }, [
+              el('div', { className: 'th-pw-bars' }, [
+                el('span', { className: 'th-pw-bar' }),
+                el('span', { className: 'th-pw-bar' }),
+                el('span', { className: 'th-pw-bar' }),
+                el('span', { className: 'th-pw-bar' }),
+              ]),
+              el('div', { className: 'th-pw-label' }, '12-character minimum (SRS NFR-02)'),
+            ])
+          : null;
+
+        const updateMeter = (val) => {
+          if (!meter) return;
+          const st = evaluatePasswordStrength(val);
+          meter.dataset.score = String(st.score);
+          meter.querySelector('.th-pw-label').textContent = st.label;
+        };
+
+        pwInput.addEventListener('input', (e) => {
+          onInputCb?.(e.target.value);
+          updateMeter(e.target.value);
+        });
+        updateMeter(initialVal);
+
+        return {
+          wrap: el('div', { className: 'th-field-stack' }, [
+            el('label', { className: 'th-field-label' }, [
+              el('span', {}, labelText),
+              el('div', { className: 'th-pw-wrap' }, [pwInput, eyeBtn]),
+            ]),
+            meter,
+          ]),
+          input: pwInput,
+        };
+      };
+
+      if (activeTab === 'login') {
+        let identVal = 'riley';
+        let pwVal = 'threadhub-demo-12';
+        const identInput = el('input', {
+          type: 'text',
+          className: 'th-input',
+          value: identVal,
+          autocomplete: 'username',
+          placeholder: 'Username (e.g. riley, alex) or email',
+          onInput: (e) => { identVal = e.target.value; },
+        });
+        const pwField = buildPasswordField({
+          labelText: 'Password',
+          placeholder: '12+ characters',
+          initialVal: pwVal,
+          onInputCb: (v) => { pwVal = v; },
+        });
+
+        const submitBtn = el(
+          'button',
+          {
+            type: 'submit',
+            className: 'th-accent-btn th-btn-full',
+          },
+          isSubmitting ? 'Signing in...' : 'Sign In to ThreadHub'
+        );
+
+        const form = el(
+          'form',
+          {
+            className: 'th-auth-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              errBox.hidden = true;
+              if (!identVal.trim()) {
+                showError('Enter your username or email.');
+                return;
+              }
+              if (pwVal.length < 1) {
+                showError('Enter your demo password to continue.');
+                return;
+              }
+              isSubmitting = true;
+              submitBtn.textContent = 'Signing in...';
+              submitBtn.disabled = true;
+              setTimeout(() => {
+                isSubmitting = false;
+                store.loginDemo({ identifier: identVal });
+                closeModal();
+              }, 200);
+            },
+          },
+          [
+            el('h3', { className: 'th-auth-h3' }, 'Welcome back'),
+            el('p', { className: 'th-auth-sub' }, 'Sign in with a community handle or pick an instant demo persona.'),
+            el('label', { className: 'th-field-label' }, ['Username or Email', identInput]),
+            pwField.wrap,
+            el('div', { className: 'th-auth-aux-row' }, [
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'th-link-btn',
+                  onClick: () => {
+                    activeTab = 'forgot';
+                    renderPanel();
+                  },
+                },
+                'Forgot password?'
+              ),
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'th-link-btn',
+                  onClick: () => {
+                    identVal = 'alex';
+                    identInput.value = 'alex';
+                  },
+                },
+                'Prefill @alex (Owner)'
+              ),
+            ]),
+            errBox,
+            submitBtn,
+          ]
+        );
+
+        const guestRow = el('div', { className: 'th-auth-guest-divider' }, [
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-ghost-btn th-btn-full',
+              onClick: () => {
+                store.setRole('guest');
+                store.showToast('Continuing as Guest (Read-only preview)');
+                closeModal();
+              },
+            },
+            'Continue as Guest'
+          ),
+        ]);
+
+        formBody.append(form, guestRow);
+      } else if (activeTab === 'signup') {
+        let dnVal = '';
+        let handleVal = '';
+        let emailVal = '';
+        let pwVal = '';
+
+        const dnInput = el('input', {
+          type: 'text',
+          className: 'th-input',
+          autocomplete: 'name',
+          placeholder: 'e.g. Jordan Mercer',
+          onInput: (e) => { dnVal = e.target.value; },
+        });
+        const handleInput = el('input', {
+          type: 'text',
+          className: 'th-input',
+          autocomplete: 'username',
+          placeholder: 'e.g. noir_reader',
+          onInput: (e) => { handleVal = e.target.value; },
+        });
+        const emailInput = el('input', {
+          type: 'email',
+          className: 'th-input',
+          autocomplete: 'email',
+          placeholder: 'you@example.com (simulated locally)',
+          onInput: (e) => { emailVal = e.target.value; },
+        });
+        const pwField = buildPasswordField({
+          labelText: 'Password (12 characters minimum)',
+          placeholder: 'At least 12 characters',
+          showStrength: true,
+          onInputCb: (v) => { pwVal = v; },
+        });
+
+        const colorPicker = el('div', { className: 'th-auth-swatch-row' });
+        USERNAME_COLOR_PRESETS.slice(0, 6).forEach((preset) => {
+          colorPicker.appendChild(
+            el(
+              'button',
+              {
+                type: 'button',
+                className: `th-mini-swatch ${signupColorId === preset.id ? 'is-selected' : ''}`,
+                title: preset.name,
+                style: { '--swatch-hex': preset.hex },
+                onClick: () => {
+                  signupColorId = preset.id;
+                  renderPanel();
+                },
+              },
+              el('span', { className: 'th-mini-swatch-dot', style: { backgroundColor: preset.hex } })
+            )
+          );
+        });
+
+        const submitBtn = el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Create Demo Account');
+
+        const form = el(
+          'form',
+          {
+            className: 'th-auth-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              errBox.hidden = true;
+              const check = evaluatePasswordStrength(pwVal);
+              if (!check.valid) {
+                showError('Password must be at least 12 characters per ThreadHub SRS.');
+                return;
+              }
+              submitBtn.textContent = 'Creating profile...';
+              submitBtn.disabled = true;
+              setTimeout(() => {
+                const res = store.registerDemoAccount({
+                  handle: handleVal,
+                  displayName: dnVal,
+                  email: emailVal,
+                  password: pwVal,
+                  nameColorId: signupColorId,
+                });
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Demo Account';
+                if (!res.ok) {
+                  showError(res.error);
+                  return;
+                }
+                closeModal();
+              }, 200);
+            },
+          },
+          [
+            el('h3', { className: 'th-auth-h3' }, 'Join the conversation'),
+            el('div', { className: 'th-field-row' }, [
+              el('label', { className: 'th-field-label' }, ['Display Name', dnInput]),
+              el('label', { className: 'th-field-label' }, ['Unique @Handle', handleInput]),
+            ]),
+            el('label', { className: 'th-field-label' }, ['Email Address', emailInput]),
+            pwField.wrap,
+            el('div', { className: 'th-field-label' }, [
+              el('span', {}, 'Handle Tint Preset'),
+              colorPicker,
+            ]),
+            errBox,
+            submitBtn,
+          ]
+        );
+        formBody.appendChild(form);
+      } else if (activeTab === 'forgot') {
+        const idInput = el('input', {
+          type: 'text',
+          className: 'th-input',
+          value: resetIdentifier,
+          placeholder: 'Enter @username or simulated email',
+          onInput: (e) => { resetIdentifier = e.target.value; },
+        });
+        const form = el(
+          'form',
+          {
+            className: 'th-auth-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              errBox.hidden = true;
+              const res = store.requestPasswordReset(resetIdentifier);
+              if (!res.ok) {
+                showError(res.error);
+                return;
+              }
+              resetCodeIssued = res.simulatedCode;
+              activeTab = 'reset';
+              renderPanel();
+            },
+          },
+          [
+            el('h3', { className: 'th-auth-h3' }, 'Recover account access'),
+            el(
+              'p',
+              { className: 'th-auth-sub' },
+              'Prototype note: No real email leaves your browser. Submitting generates a simulated one-time reset token right in the next step.'
+            ),
+            el('label', { className: 'th-field-label' }, ['Username or Email', idInput]),
+            errBox,
+            el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Generate Simulated Reset Code'),
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-ghost-btn th-btn-full',
+                onClick: () => {
+                  activeTab = 'login';
+                  renderPanel();
+                },
+              },
+              'Back to Sign In'
+            ),
+          ]
+        );
+        formBody.appendChild(form);
+      } else {
+        // activeTab === 'reset'
+        let codeVal = resetCodeIssued || 'TH-9482';
+        let newPwVal = '';
+        const codeInput = el('input', {
+          type: 'text',
+          className: 'th-input',
+          value: codeVal,
+          onInput: (e) => { codeVal = e.target.value; },
+        });
+        const pwField = buildPasswordField({
+          labelText: 'New Password (12+ characters)',
+          placeholder: 'Choose a new 12+ character passphrase',
+          showStrength: true,
+          onInputCb: (v) => { newPwVal = v; },
+        });
+
+        const form = el(
+          'form',
+          {
+            className: 'th-auth-form',
+            onSubmit: (e) => {
+              e.preventDefault();
+              errBox.hidden = true;
+              const res = store.completePasswordReset({
+                handleOrEmail: resetIdentifier,
+                code: codeVal,
+                newPassword: newPwVal,
+              });
+              if (!res.ok) {
+                showError(res.error);
+                return;
+              }
+              store.showToast('Simulated password updated — sign in anytime');
+              activeTab = 'login';
+              renderPanel();
+            },
+          },
+          [
+            el('h3', { className: 'th-auth-h3' }, 'Set new password'),
+            el(
+              'div',
+              { className: 'th-sim-code-banner' },
+              `Simulated reset code: ${resetCodeIssued || 'TH-9482'} (prototype local reset — no real email delivered)`
+            ),
+            el('label', { className: 'th-field-label' }, ['Reset Token', codeInput]),
+            pwField.wrap,
+            errBox,
+            el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Complete Simulated Reset'),
+          ]
+        );
+        formBody.appendChild(form);
+      }
+
+      panelWrap.append(headerRow, formBody);
+    };
+
+    dialog.append(el('div', { className: 'th-auth-split' }, [networkWrap, panelWrap]));
+    layer.appendChild(dialog);
+    enhanceModalLightDismiss(dialog, closeModal);
+    renderPanel();
+    dialog.showModal();
+  }
+
+  // =========================================================
+  // 7. New Thread Composer Modal (Title, Category, Tags, Ctrl+V Paste, GIF, Loading Feedback)
+  // =========================================================
+  function openNewThreadModal(editThread = null) {
+    closeAllPopovers();
+    closeHovercard();
+    if (!store.getCurrentUser()) {
+      openAuthModal('login');
+      return;
+    }
+
+    const existing = layer.querySelector('.th-compose-dialog');
+    if (existing) existing.remove();
+
+    const dialog = el('dialog', { className: 'th-dialog th-compose-dialog', 'aria-label': editThread ? 'Edit discussion' : 'New discussion' });
+    const draftKey = editThread ? `edit-thread:${editThread.id}` : 'new-thread';
+    const savedDraft = store.getDraft(draftKey);
+    const s = store.getState();
+
+    const defaultCat = editThread?.categoryId || (s.categoryFilter !== 'all' ? s.categoryFilter : 'general');
+    const categoriesList = store.getCategories().filter((c) => c.id !== 'all');
+
+    let attachment = editThread?.mediaPath
+      ? {
+          url: editThread.mediaPath,
+          kind: editThread.mediaKind || 'image',
+          alt: editThread.mediaAlt || '',
+          attribution: editThread.mediaAttribution || null,
+        }
+      : savedDraft?.media || null;
+
+    const titleInput = el('input', {
+      type: 'text',
+      className: 'th-input',
+      value: editThread?.title || savedDraft?.title || '',
+      placeholder: 'Clear, specific title summarizing your question, build, or topic...',
+      maxLength: 160,
+    });
+
+    const catSelect = el(
+      'select',
+      { className: 'th-select', 'aria-label': 'Discussion category' },
+      categoriesList.map((c) =>
+        el('option', { value: c.id, selected: c.id === defaultCat }, c.name)
+      )
+    );
+
+    const tagsInput = el('input', {
+      type: 'text',
+      className: 'th-input',
+      value: editThread?.tags?.join(', ') || savedDraft?.tags || '',
+      placeholder: 'Optional tags (comma-separated, e.g. question, hardware)',
+    });
+
+    const bodyArea = el('textarea', {
+      className: 'th-textarea th-compose-body-area',
+      rows: 6,
+      placeholder: 'Write with specifics. Press Ctrl+V anytime to paste an image directly from your clipboard...',
+    });
+    bodyArea.value = editThread?.content || savedDraft?.text || '';
+
+    const mediaPreviewEl = el('div', { className: 'th-media-preview', hidden: !attachment });
+    const errBox = el('div', { className: 'th-form-error', hidden: true });
+    const draftBadge = el('span', { className: 'th-draft-status' }, savedDraft ? 'Draft restored' : 'Draft auto-saved');
+
+    const saveDraftNow = () => {
+      if (editThread) return;
+      store.setDraft(draftKey, {
+        title: titleInput.value,
+        text: bodyArea.value,
+        tags: tagsInput.value,
+        media: attachment,
+      });
+      draftBadge.textContent = 'Draft saved locally';
+    };
+
+    const renderMediaPreview = () => {
+      mediaPreviewEl.innerHTML = '';
+      if (!attachment) {
+        mediaPreviewEl.hidden = true;
+        return;
+      }
+      mediaPreviewEl.hidden = false;
+      mediaPreviewEl.append(
+        el('img', {
+          src: attachment.url,
+          alt: attachment.alt || 'Attached media',
+          width: 320,
+          height: 190,
+        }),
+        el('div', { className: 'th-media-preview-bar' }, [
+          el('span', { className: 'th-media-badge' }, attachment.attribution || (attachment.kind === 'gif' ? 'GIF' : 'Image')),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-ghost-btn-sm',
+              onClick: () => {
+                attachment = null;
+                renderMediaPreview();
+                saveDraftNow();
+              },
+            },
+            'Remove'
+          ),
+        ])
+      );
+    };
+    renderMediaPreview();
+
+    const fileInput = el('input', {
+      type: 'file',
+      accept: 'image/jpeg,image/png,image/webp,image/gif',
+      className: 'visually-hidden',
+      onChange: async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await readClipboardOrFileImage(file);
+          attachment = { url: dataUrl, kind: file.type === 'image/gif' ? 'gif' : 'image', alt: file.name };
+          errBox.hidden = true;
+          renderMediaPreview();
+          saveDraftNow();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.hidden = false;
+        }
+      },
+    });
+
+    // Ctrl+V clipboard paste support on textarea & dialog!
+    const handlePaste = async (e) => {
+      const items = [...(e.clipboardData?.items || [])];
+      const imgItem = items.find((item) => item.type.startsWith('image/'));
+      if (!imgItem) return;
+      e.preventDefault();
+      try {
+        const file = imgItem.getAsFile();
+        const dataUrl = await readClipboardOrFileImage(file);
+        attachment = { url: dataUrl, kind: 'image', alt: 'Pasted clipboard image' };
+        errBox.hidden = true;
+        renderMediaPreview();
+        saveDraftNow();
+        store.showToast('Clipboard image attached');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.hidden = false;
+      }
+    };
+    bodyArea.addEventListener('paste', handlePaste);
+    dialog.addEventListener('paste', (e) => {
+      if (e.target !== bodyArea) handlePaste(e);
+    });
+
+    titleInput.addEventListener('input', () => {
+      errBox.hidden = true;
+      saveDraftNow();
+    });
+    tagsInput.addEventListener('input', saveDraftNow);
+    bodyArea.addEventListener('input', () => {
+      errBox.hidden = true;
+      saveDraftNow();
+    });
+
+    const closeModal = () => {
+      closeAllPopovers();
+      dialog.close();
+      dialog.remove();
+    };
+
+    const submitBtn = el('button', { type: 'submit', className: 'th-accent-btn' }, editThread ? 'Save Changes' : 'Publish Discussion');
+
+    const imgBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tool-btn',
+        onClick: () => fileInput.click(),
+      },
+      [svgIcon(ICONS.image, { size: 15 }), el('span', {}, 'Image')]
+    );
+
+    const gifBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tool-btn',
+        dataset: { popoverTrigger: 'true' },
+        onClick: () => {
+          openGifPicker(gifBtn, (picked) => {
+            attachment = picked;
+            renderMediaPreview();
+            saveDraftNow();
+          });
+        },
+      },
+      [svgIcon(ICONS.gif, { size: 15 }), el('span', {}, 'GIF')]
+    );
+
+    const emojiBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tool-btn',
+        dataset: { popoverTrigger: 'true' },
+        onClick: () => {
+          openEmojiPicker(emojiBtn, (em) => {
+            const start = bodyArea.selectionStart ?? bodyArea.value.length;
+            const before = bodyArea.value.slice(0, start);
+            const after = bodyArea.value.slice(start);
+            bodyArea.value = `${before}${em}${after}`;
+            bodyArea.focus();
+            saveDraftNow();
+          });
+        },
+      },
+      [svgIcon(ICONS.smile, { size: 15 }), el('span', {}, 'Emoji')]
+    );
+
+    const form = el(
+      'form',
+      {
+        className: 'th-compose-form',
+        onSubmit: (e) => {
+          e.preventDefault();
+          errBox.hidden = true;
+          const cleanTitle = titleInput.value.trim();
+          const cleanBody = bodyArea.value.trim();
+          if (cleanTitle.length < 3 || cleanBody.length < 3) {
+            errBox.textContent = 'Title and discussion body must each be at least 3 characters.';
+            errBox.hidden = false;
+            return;
+          }
+          const parsedTags = tagsInput.value
+            .split(',')
+            .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
+            .filter(Boolean)
+            .slice(0, 5);
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = editThread ? 'Saving...' : 'Publishing...';
+
+          setTimeout(() => {
+            const payload = {
+              title: cleanTitle,
+              categoryId: catSelect.value,
+              content: cleanBody,
+              tags: parsedTags,
+              mediaPath: attachment?.url || null,
+              mediaKind: attachment?.kind || null,
+              mediaAlt: attachment?.alt || null,
+              mediaAttribution: attachment?.attribution || null,
+            };
+            const res = editThread
+              ? store.updateThread(editThread.id, payload)
+              : store.createThread(payload);
+            submitBtn.disabled = false;
+            submitBtn.textContent = editThread ? 'Save Changes' : 'Publish Discussion';
+            if (!res.ok) {
+              errBox.textContent = res.error || 'Could not publish discussion.';
+              errBox.hidden = false;
+              return;
+            }
+            if (!editThread) store.setDraft(draftKey, null);
+            closeModal();
+          }, 220);
+        },
+      },
+      [
+        el('div', { className: 'th-dialog-head' }, [
+          el('div', {}, [
+            el('h2', { className: 'th-dialog-title' }, editThread ? 'Edit Discussion' : 'New Discussion'),
+            el('div', { className: 'th-dialog-subtitle' }, 'Supports JPEG/PNG/WebP/GIF uploads, GIF loops, emoji & Ctrl+V clipboard paste.'),
+          ]),
+          el(
+            'button',
+            { type: 'button', className: 'th-icon-close', 'aria-label': 'Close composer', onClick: closeModal },
+            svgIcon(ICONS.close, { size: 18 })
+          ),
+        ]),
+        el('div', { className: 'th-field-row' }, [
+          el('label', { className: 'th-field-label th-field-label--grow' }, ['Title', titleInput]),
+          el('label', { className: 'th-field-label' }, ['Category', catSelect]),
+        ]),
+        el('label', { className: 'th-field-label' }, ['Tags', tagsInput]),
+        el('label', { className: 'th-field-label' }, ['Discussion Body', bodyArea]),
+        mediaPreviewEl,
+        errBox,
+        el('div', { className: 'th-compose-toolbar' }, [
+          el('div', { className: 'th-tool-group' }, [fileInput, imgBtn, gifBtn, emojiBtn]),
+          el('div', { className: 'th-compose-submit-group' }, [
+            draftBadge,
+            el('button', { type: 'button', className: 'th-ghost-btn', onClick: closeModal }, 'Cancel'),
+            submitBtn,
+          ]),
+        ]),
+      ]
+    );
+
+    dialog.appendChild(form);
+    layer.appendChild(dialog);
+    enhanceModalLightDismiss(dialog, closeModal);
+    dialog.showModal();
+    titleInput.focus();
+  }
+
+  // =========================================================
+  // 8. Confirmation & Lightbox Modals
+  // =========================================================
+  function openConfirmDialog({ title, message, confirmLabel = 'Confirm', danger = true, onConfirm }) {
+    const existing = layer.querySelector('.th-confirm-dialog');
+    if (existing) existing.remove();
+    const dialog = el('dialog', { className: 'th-dialog th-confirm-dialog', 'aria-label': title });
+    const closeModal = () => {
+      dialog.close();
+      dialog.remove();
+    };
+    dialog.appendChild(
+      el('div', { className: 'th-confirm-box' }, [
+        el('h3', { className: 'th-dialog-title' }, title),
+        el('p', { className: 'th-confirm-msg' }, message),
+        el('div', { className: 'th-confirm-actions' }, [
+          el('button', { type: 'button', className: 'th-ghost-btn', onClick: closeModal }, 'Cancel'),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: danger ? 'th-danger-btn' : 'th-accent-btn',
+              onClick: () => {
+                closeModal();
+                onConfirm?.();
+              },
+            },
+            confirmLabel
+          ),
+        ]),
+      ])
+    );
+    layer.appendChild(dialog);
+    enhanceModalLightDismiss(dialog, closeModal);
+    dialog.showModal();
+  }
+
+  function openLightbox({ src, alt = '', attribution = '' }) {
+    const existing = layer.querySelector('.th-lightbox-dialog');
+    if (existing) existing.remove();
+    const dialog = el('dialog', { className: 'th-dialog th-lightbox-dialog', 'aria-label': 'Media viewer' });
+    const closeModal = () => {
+      dialog.close();
+      dialog.remove();
+    };
+    dialog.appendChild(
+      el('div', { className: 'th-lightbox-frame' }, [
+        el(
+          'button',
+          { type: 'button', className: 'th-lightbox-close', 'aria-label': 'Close image viewer', onClick: closeModal },
+          svgIcon(ICONS.close, { size: 20 })
+        ),
+        el('img', { src, alt, className: 'th-lightbox-img' }),
+        attribution || alt
+          ? el('div', { className: 'th-lightbox-cap' }, [alt, attribution ? ` · ${attribution}` : ''].filter(Boolean).join(''))
+          : null,
+      ])
+    );
+    layer.appendChild(dialog);
+    enhanceModalLightDismiss(dialog, closeModal);
+    dialog.showModal();
+  }
+
+  // =========================================================
+  // 9. Reusable Inline Reply / Edit Composer (with Ctrl+V Paste + Contextual Target + Loading Feedback)
+  // =========================================================
+  function buildInlineComposer(opts = {}) {
+    const {
+      editReply = null,
+      threadId = null,
+      parentId = null,
+      draftKey = editReply ? `edit-reply:${editReply.id}` : parentId ? `reply:${parentId}` : `thread:${threadId || store.getState().selectedThreadId}`,
+      placeholder = 'Write a thoughtful reply... (Ctrl+V pastes image)',
+      submitLabel = editReply ? 'Save' : 'Post reply',
+      replyingToLabel = '',
+      initialText = editReply?.content || '',
+      initialMedia = editReply?.mediaPath ? { url: editReply.mediaPath, kind: editReply.mediaKind || 'image', alt: editReply.mediaAlt || '', attribution: editReply.mediaAttribution || null } : null,
+      onCancel = editReply || parentId ? () => store.closeComposer() : null,
+      onSubmit = (payload) =>
+        editReply
+          ? store.updateReply(editReply.id, payload)
+          : store.createReply({ threadId: threadId || store.getState().selectedThreadId, parentId: parentId ?? null, ...payload }),
+    } = opts;
+    const saved = store.getDraft(draftKey);
+    let media = initialMedia || saved?.media || null;
+
+    const textarea = el('textarea', {
+      className: 'composer-textarea th-inline-textarea',
+      placeholder,
+      rows: 2,
+      'aria-label': placeholder,
+    });
+    textarea.value = initialText || saved?.text || '';
+
+    const mediaPreviewEl = el('div', { className: 'th-media-preview th-media-preview--inline', hidden: !media });
+    const errLine = el('div', { className: 'th-form-error', hidden: true });
+
+    const syncDraft = () => {
+      store.setDraft(draftKey, { text: textarea.value, media });
+    };
+
+    const renderPreview = () => {
+      mediaPreviewEl.innerHTML = '';
+      if (!media) {
+        mediaPreviewEl.hidden = true;
+        return;
+      }
+      mediaPreviewEl.hidden = false;
+      mediaPreviewEl.append(
+        el('img', { src: media.url, alt: media.alt || 'Reply attachment', width: 320, height: 190 }),
+        el('div', { className: 'th-media-preview-bar' }, [
+          el('span', { className: 'th-media-badge' }, media.attribution || (media.kind === 'gif' ? 'GIF' : 'Image')),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-ghost-btn-sm',
+              onClick: () => {
+                media = null;
+                renderPreview();
+                syncDraft();
+              },
+            },
+            'Remove'
+          ),
+        ])
+      );
+    };
+    renderPreview();
+
+    const fileInput = el('input', {
+      type: 'file',
+      accept: 'image/jpeg,image/png,image/webp,image/gif',
+      className: 'visually-hidden',
+      onChange: async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const url = await readClipboardOrFileImage(f);
+          media = { url, kind: f.type === 'image/gif' ? 'gif' : 'image', alt: f.name };
+          errLine.hidden = true;
+          renderPreview();
+          syncDraft();
+        } catch (err) {
+          errLine.textContent = err.message;
+          errLine.hidden = false;
+        }
+      },
+    });
+
+    textarea.addEventListener('paste', async (e) => {
+      const items = [...(e.clipboardData?.items || [])];
+      const imgItem = items.find((item) => item.type.startsWith('image/'));
+      if (!imgItem) return;
+      e.preventDefault();
+      try {
+        const url = await readClipboardOrFileImage(imgItem.getAsFile());
+        media = { url, kind: 'image', alt: 'Pasted clipboard image' };
+        errLine.hidden = true;
+        renderPreview();
+        syncDraft();
+        store.showToast('Clipboard image attached');
+      } catch (err) {
+        errLine.textContent = err.message;
+        errLine.hidden = false;
+      }
+    });
+
+    textarea.addEventListener('input', syncDraft);
+
+    const imgBtn = el(
+      'button',
+      { type: 'button', className: 'th-tool-btn', title: 'Attach photo', onClick: () => fileInput.click() },
+      [svgIcon(ICONS.image, { size: 15 }), el('span', { className: 'th-tool-label' }, 'Photo')]
+    );
+    const gifBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tool-btn',
+        title: 'Attach GIF',
+        dataset: { popoverTrigger: 'true' },
+        onClick: () => {
+          openGifPicker(gifBtn, (picked) => {
+            media = picked;
+            renderPreview();
+            syncDraft();
+          });
+        },
+      },
+      [svgIcon(ICONS.gif, { size: 15 }), el('span', { className: 'th-tool-label' }, 'GIF')]
+    );
+    const emojiBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tool-btn',
+        title: 'Insert emoji',
+        dataset: { popoverTrigger: 'true' },
+        onClick: () => {
+          openEmojiPicker(emojiBtn, (em) => {
+            const pos = textarea.selectionStart ?? textarea.value.length;
+            textarea.value = `${textarea.value.slice(0, pos)}${em}${textarea.value.slice(pos)}`;
+            textarea.focus();
+            syncDraft();
+          });
+        },
+      },
+      [svgIcon(ICONS.smile, { size: 15 }), el('span', { className: 'th-tool-label' }, 'Emoji')]
+    );
+
+    const submitBtn = el('button', { type: 'button', className: 'th-accent-btn-sm' }, submitLabel);
+
+    const triggerSubmit = () => {
+      errLine.hidden = true;
+      const clean = textarea.value.trim();
+      if (!clean && !media) {
+        errLine.textContent = 'Write a reply or attach an image before posting.';
+        errLine.hidden = false;
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Posting...';
+      setTimeout(() => {
+        const res = onSubmit?.({
+          content: clean,
+          mediaPath: media?.url || null,
+          mediaKind: media?.kind || null,
+          mediaAlt: media?.alt || null,
+          mediaAttribution: media?.attribution || null,
+        });
+        submitBtn.disabled = false;
+        submitBtn.textContent = submitLabel;
+        if (res && res.ok) {
+          textarea.value = '';
+          media = null;
+          store.setDraft(draftKey, null);
+          renderPreview();
+        } else if (res && res.error) {
+          errLine.textContent = res.error;
+          errLine.hidden = false;
+        }
+      }, 180);
+    };
+
+    submitBtn.addEventListener('click', triggerSubmit);
+    textarea.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isImeComposing(e)) {
+        e.preventDefault();
+        triggerSubmit();
+      }
+    });
+
+    return el(
+      'div',
+      {
+        className: 'th-inline-composer',
+        onDragover: (e) => {
+          if (e.dataTransfer?.types?.includes('Files')) {
+            e.preventDefault();
+            e.currentTarget.classList.add('is-dragover');
+          }
+        },
+        onDragleave: (e) => {
+          e.currentTarget.classList.remove('is-dragover');
+        },
+        onDrop: async (e) => {
+          e.currentTarget.classList.remove('is-dragover');
+          const file = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith('image/'));
+          if (!file) return;
+          e.preventDefault();
+          try {
+            const url = await readClipboardOrFileImage(file);
+            media = { url, kind: file.type === 'image/gif' ? 'gif' : 'image', alt: file.name || 'Dropped image' };
+            errLine.hidden = true;
+            renderPreview();
+            syncDraft();
+            store.showToast('Image dropped into reply');
+          } catch (err) {
+            errLine.textContent = err.message;
+            errLine.hidden = false;
+          }
+        },
+      },
+      [
+        replyingToLabel
+          ? el('div', { className: 'th-composer-target-pill' }, [
+              el('span', {}, replyingToLabel),
+              onCancel
+                ? el(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'th-composer-target-clear',
+                      'aria-label': 'Cancel reply',
+                      onClick: onCancel,
+                    },
+                    '×'
+                  )
+                : null,
+            ])
+          : null,
+        textarea,
+        mediaPreviewEl,
+        errLine,
+        el('div', { className: 'th-inline-composer-bar' }, [
+          el('div', { className: 'th-tool-group' }, [
+            fileInput,
+            imgBtn,
+            gifBtn,
+            emojiBtn,
+            el('span', { className: 'th-composer-spec-hint' }, 'Ctrl+V / Drop · ≤5 MB'),
+          ]),
+          el('div', { className: 'th-inline-actions' }, [
+            onCancel
+              ? el('button', { type: 'button', className: 'th-ghost-btn-sm', onClick: onCancel }, 'Cancel')
+              : null,
+            submitBtn,
+          ]),
+        ]),
+      ]
+    );
+  }
+
+  let sharedToastEl = null;
+  function syncToast(snap) {
+    if (!sharedToastEl) {
+      sharedToastEl = el('div', { className: 'th-shared-toast', 'aria-live': 'polite', hidden: true });
+      layer.appendChild(sharedToastEl);
+    }
+    if (snap?.toastMessage) {
+      sharedToastEl.textContent = snap.toastMessage;
+      sharedToastEl.hidden = false;
+    } else {
+      sharedToastEl.hidden = true;
+    }
+  }
+
+  return {
+    showGuestTooltip,
+    showMoreMenu,
+    openGifPicker,
+    openEmojiPicker,
+    openCommandPalette,
+    openAuthModal,
+    openNewThreadModal,
+    openConfirmDialog,
+    openLightbox,
+    buildInlineComposer,
+    closeAllPopovers,
+    closeHovercard,
+    syncToast,
+  };
+}

@@ -1,0 +1,408 @@
+// Shared ThreadHub DOM Helpers, Typography Formatters, Brand Wordmark/Emblem,
+// Clickable Card Controller, and Member Link Builders.
+
+export function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'className') {
+      node.className = v;
+    } else if (k === 'style' && typeof v === 'object') {
+      Object.assign(node.style, v);
+    } else if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (k === 'dataset' && typeof v === 'object') {
+      for (const [dk, dv] of Object.entries(v)) {
+        if (dv !== undefined && dv !== null) node.dataset[dk] = String(dv);
+      }
+    } else if (v === true) {
+      node.setAttribute(k, '');
+    } else {
+      node.setAttribute(k, String(v));
+    }
+  }
+  const arr = Array.isArray(children) ? children : [children];
+  for (const c of arr) {
+    if (c === null || c === undefined || c === false) continue;
+    if (typeof c === 'string' || typeof c === 'number') {
+      node.appendChild(document.createTextNode(String(c)));
+    } else if (c instanceof Node) {
+      node.appendChild(c);
+    }
+  }
+  return node;
+}
+
+export function svgIcon(paths, opts = {}) {
+  const { size = 18, viewBox = '0 0 24 24', className = '', strokeWidth = 1.8 } = opts;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', String(strokeWidth));
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  if (className) svg.setAttribute('class', className);
+  const pathList = Array.isArray(paths) ? paths : [paths];
+  for (const d of pathList) {
+    if (typeof d === 'string') {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    } else if (d && typeof d === 'object') {
+      const shape = document.createElementNS(ns, d.tag || 'path');
+      for (const [ak, av] of Object.entries(d)) {
+        if (ak !== 'tag') shape.setAttribute(ak, String(av));
+      }
+      svg.appendChild(shape);
+    }
+  }
+  return svg;
+}
+
+export function pluralize(count, singular, plural = `${singular}s`) {
+  const n = Number(count) || 0;
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+// Bespoke animated multi-node ThreadHub emblem representing interconnected conversations
+export function createAnimatedEmblem({ size = 28, className = '' } = {}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 36 36');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `th-emblem ${className}`.trim());
+
+  const uid = Math.random().toString(36).slice(2, 7);
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="th-em-grad-${uid}" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#f2eaec"/>
+        <stop offset="46%" stop-color="#a82643"/>
+        <stop offset="100%" stop-color="#4e0b1a"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="32" height="32" rx="9" fill="rgba(22, 6, 10, 0.85)" stroke="rgba(163, 38, 66, 0.48)" stroke-width="1.2"/>
+    <path class="th-emblem-arc th-emblem-arc--a" d="M11 10 V20 Q11 25 16 25 H24" stroke="url(#th-em-grad-${uid})" stroke-width="2.1" stroke-linecap="round"/>
+    <path class="th-emblem-arc th-emblem-arc--b" d="M11 15 Q11 18 16 18 H24" stroke="#9d243b" stroke-opacity="0.82" stroke-width="1.75" stroke-linecap="round"/>
+    <circle class="th-emblem-node th-emblem-node--root" cx="11" cy="10" r="2.8" fill="#f7f4f5"/>
+    <circle class="th-emblem-node th-emblem-node--mid" cx="24" cy="18" r="2.4" fill="#c23650"/>
+    <circle class="th-emblem-node th-emblem-node--leaf" cx="24" cy="25" r="2.7" fill="#891c35" stroke="#eae3e5" stroke-width="0.9"/>
+  `;
+  return svg;
+}
+
+export function createAnimatedWordmark({ label = 'ThreadHub', variant = 'serif', className = '' } = {}) {
+  return el('span', { className: `th-wordmark th-wordmark--${variant} ${className}`.trim() }, label);
+}
+
+// Inline markdown formatter supporting @member profile links, *italics*, `code`, and URL-safe text
+function renderInlineRuns(parent, text, opts = {}) {
+  const {
+    onMentionClick = null,
+    getUserByHandle = null,
+    getProfileHref = null,
+    excerptOnly = false,
+  } = opts;
+
+  const tokenRegex = /(@[a-zA-Z0-9_]{2,24})|(`[^`\n]{1,120}`)|(\*[^*\n]{1,120}\*)/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    const token = match[0];
+    if (token.startsWith('@')) {
+      const handle = token.slice(1);
+      const user = typeof getUserByHandle === 'function' ? getUserByHandle(handle) : null;
+      if (user && !excerptOnly) {
+        const href = typeof getProfileHref === 'function' ? getProfileHref(user.id) : `?view=profile&user=${encodeURIComponent(handle)}`;
+        const a = el(
+          'a',
+          {
+            href,
+            className: 'mention-token',
+            dataset: { hoverUser: user.id, navStop: 'true', memberHandle: handle },
+            onClick: (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              if (onMentionClick) {
+                e.preventDefault();
+                e.stopPropagation();
+                document.dispatchEvent(new CustomEvent('th-navigate'));
+                onMentionClick(handle, user);
+              }
+            },
+          },
+          token
+        );
+        parent.appendChild(a);
+      } else {
+        parent.appendChild(el('span', { className: 'mention-token mention-token--static' }, token));
+      }
+    } else if (token.startsWith('`')) {
+      const codeStr = token.slice(1, -1);
+      parent.appendChild(el('code', { className: 'inline-code' }, codeStr));
+    } else if (token.startsWith('*')) {
+      parent.appendChild(el('em', {}, token.slice(1, -1)));
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+export function renderFormattedText(container, text, opts = {}) {
+  container.innerHTML = '';
+  const raw = String(text || '');
+  const { excerptOnly = false } = opts;
+
+  if (excerptOnly) {
+    // Strip fenced ``` code blocks cleanly into a brief readable indicator so feed excerpts never leak raw backticks
+    const normalized = raw
+      .replace(/```[a-z0-9_-]*\n[\s\S]*?```/gi, ' [code snippet] ')
+      .replace(/`([^`\n]+)`/g, '$1')
+      .replace(/\*([^*\n]+)\*/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+    container.appendChild(document.createTextNode(normalized));
+    return container;
+  }
+
+  // Split by fenced code blocks ```lang ... ```
+  const fenceRegex = /```([a-z0-9_-]*)\n([\s\S]*?)```/gi;
+  let lastIdx = 0;
+  let m;
+
+  const appendProseSegment = (segment) => {
+    const paragraphs = segment.split(/\n{2,}/);
+    paragraphs.forEach((para) => {
+      const clean = para.trim();
+      if (!clean) return;
+      const p = el('p');
+      const lines = clean.split('\n');
+      lines.forEach((ln, li) => {
+        if (li > 0) p.appendChild(document.createElement('br'));
+        renderInlineRuns(p, ln, opts);
+      });
+      container.appendChild(p);
+    });
+  };
+
+  while ((m = fenceRegex.exec(raw)) !== null) {
+    if (m.index > lastIdx) {
+      appendProseSegment(raw.slice(lastIdx, m.index));
+    }
+    const lang = (m[1] || 'code').toUpperCase();
+    const codeBody = m[2].replace(/\n$/, '');
+    const preWrap = el('div', { className: 'th-code-block' }, [
+      el('div', { className: 'th-code-head' }, [
+        el('span', { className: 'th-code-lang' }, lang),
+      ]),
+      el('pre', { className: 'th-code-pre' }, el('code', {}, codeBody)),
+    ]);
+    container.appendChild(preWrap);
+    lastIdx = m.index + m[0].length;
+  }
+
+  if (lastIdx < raw.length) {
+    appendProseSegment(raw.slice(lastIdx));
+  }
+
+  return container;
+}
+
+// Accessible, hovercard-enabled clickable member link
+export function createMemberLink(store, user, opts = {}) {
+  if (!user) return el('span', { className: 'th-muted-author' }, 'Removed member');
+  const {
+    className = '',
+    showAvatar = false,
+    showDisplayName = true,
+    showHandle = false,
+    avatarSize = 26,
+    labelPrefix = '',
+  } = opts;
+
+  const href = store.getProfileHref(user.id);
+  const colorHex = store.getUserColorHex(user);
+  const link = el('a', {
+    href,
+    className: `th-member-link ${className}`.trim(),
+    dataset: { hoverUser: user.id, navStop: 'true' },
+    'aria-label': `View profile of ${user.displayName} (@${user.handle})`,
+    onClick: (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      document.dispatchEvent(new CustomEvent('th-navigate'));
+      store.openProfile(user.id);
+    },
+  });
+
+  if (labelPrefix) {
+    link.appendChild(el('span', { className: 'th-member-prefix' }, labelPrefix));
+  }
+  if (showAvatar) {
+    link.appendChild(
+      el('img', {
+        src: user.avatar,
+        alt: user.displayName,
+        className: 'th-member-avatar',
+        width: avatarSize,
+        height: avatarSize,
+        style: { width: `${avatarSize}px`, height: `${avatarSize}px` },
+      })
+    );
+  }
+  if (showDisplayName) {
+    link.appendChild(el('span', { className: 'th-member-name' }, user.displayName));
+  }
+  if (showHandle) {
+    link.appendChild(
+      el(
+        'span',
+        {
+          className: 'th-member-handle',
+          style: { color: colorHex },
+        },
+        `@${user.handle}`
+      )
+    );
+  }
+  return link;
+}
+
+// Whole-card navigation controller preserving text selection and independent child controls
+export function attachCardNavigation(cardEl, { href, onOpen }) {
+  if (!cardEl || !onOpen) return;
+  let downX = 0;
+  let downY = 0;
+
+  cardEl.classList.add('th-navigable-card');
+
+  const isInteractiveTarget = (target) => {
+    if (!target || !(target instanceof Element)) return false;
+    return Boolean(
+      target.closest('a, button, input, textarea, select, label, summary, [role="button"], [data-nav-stop="true"]')
+    );
+  };
+
+  cardEl.addEventListener('pointerdown', (e) => {
+    downX = e.clientX;
+    downY = e.clientY;
+  });
+
+  cardEl.addEventListener('click', (e) => {
+    if (isInteractiveTarget(e.target)) return;
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (dist > 5) return; // Dragging / text selection gesture
+    const sel = window.getSelection()?.toString()?.trim();
+    if (sel && sel.length > 0) return; // Preserve deliberate text selection!
+
+    if ((e.metaKey || e.ctrlKey || e.shiftKey) && href) {
+      window.open(href, '_blank', 'noopener');
+      return;
+    }
+    e.preventDefault();
+    onOpen();
+  });
+
+  cardEl.addEventListener('auxclick', (e) => {
+    if (e.button === 1 && !isInteractiveTarget(e.target) && href) {
+      e.preventDefault();
+      window.open(href, '_blank', 'noopener');
+    }
+  });
+}
+
+// Anchored floating popover positioning
+export function showAnchoredPopover(popoverEl, triggerEl, opts = {}) {
+  const { align = 'right', offset = 6, maxWidth = 340 } = opts;
+  if (!popoverEl || !triggerEl) return;
+
+  popoverEl.hidden = false;
+  popoverEl.dataset.open = 'true';
+  popoverEl.style.position = 'fixed';
+  popoverEl.style.maxWidth = `${maxWidth}px`;
+  popoverEl.style.zIndex = '1600';
+
+  const rect = triggerEl.getBoundingClientRect();
+  const popRect = popoverEl.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  let left = align === 'left' ? rect.left : rect.right - popRect.width;
+  if (left + popRect.width > vw - 12) left = vw - popRect.width - 12;
+  if (left < 12) left = 12;
+
+  let top = rect.bottom + offset;
+  if (top + popRect.height > vh - 12) {
+    const aboveTop = rect.top - popRect.height - offset;
+    if (aboveTop >= 12) top = aboveTop;
+    else top = Math.max(12, vh - popRect.height - 12);
+  }
+
+  popoverEl.style.left = `${Math.round(left)}px`;
+  popoverEl.style.top = `${Math.round(top)}px`;
+}
+
+export function hideAnchoredPopover(popoverEl) {
+  if (!popoverEl) return;
+  delete popoverEl.dataset.open;
+  popoverEl.hidden = true;
+}
+
+export function enhanceModalLightDismiss(dialog, onClose) {
+  if (!dialog) return;
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) {
+      if (onClose) onClose();
+      else dialog.close();
+    }
+  });
+  dialog.addEventListener('cancel', (e) => {
+    const innerPop = dialog.querySelector('.th-picker-popover[data-open="true"], .th-menu-popover[data-open="true"], .th-guest-popover[data-open="true"]');
+    if (innerPop) {
+      e.preventDefault();
+      dialog.dispatchEvent(new CustomEvent('th-close-inner-popovers', { bubbles: true }));
+      return;
+    }
+    if (onClose) {
+      e.preventDefault();
+      onClose();
+    }
+  });
+}
+
+export function isImeComposing(event) {
+  return Boolean(event?.isComposing || event?.keyCode === 229);
+}
+
+export function readClipboardOrFileImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error('No file provided'));
+      return;
+    }
+    const maxBytes = 5 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      reject(new Error('Image exceeds the 5 MB demo upload limit.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.readAsDataURL(file);
+  });
+}

@@ -1,0 +1,39 @@
+// Obsidian Bordeaux — Reuses Shared ThreadHub 7-Category 112-Thread Dataset
+// See ../../shared/mock-data.js and ../../RESEARCH-CONTENT-SOURCES.md for provenance.
+
+import {
+  CATEGORIES,
+  INITIAL_USERS,
+  INITIAL_THREADS,
+  INITIAL_REPLIES,
+  INITIAL_VOTES_BY_USER,
+  INITIAL_SAVES_BY_USER,
+  MOCK_GIFS,
+  EMOJI_GROUPS,
+  REFERENCE_NOW,
+  USERNAME_COLOR_PRESETS,
+  BADGE_DEFINITIONS,
+} from '../../shared/mock-data.js';
+
+export {
+  CATEGORIES,
+  INITIAL_USERS,
+  INITIAL_THREADS,
+  INITIAL_REPLIES,
+  INITIAL_VOTES_BY_USER,
+  INITIAL_SAVES_BY_USER,
+  MOCK_GIFS,
+  EMOJI_GROUPS,
+  REFERENCE_NOW,
+  USERNAME_COLOR_PRESETS,
+  BADGE_DEFINITIONS,
+};
+
+export const BORDEAUX_DATASET = {
+  categories: CATEGORIES,
+  users: INITIAL_USERS,
+  threads: INITIAL_THREADS,
+  replies: INITIAL_REPLIES,
+  votesByUser: INITIAL_VOTES_BY_USER,
+  savesByUser: INITIAL_SAVES_BY_USER,
+};
