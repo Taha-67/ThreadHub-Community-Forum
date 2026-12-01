@@ -12,7 +12,8 @@ This document is the authoritative backend specification for **ThreadHub Neon v2
   1. `config/app.php` (committed defaults)
   2. `.env` (optional gitignored key-value environment file; see `.env.example`)
   3. `config/local.php` (gitignored local PHP overrides)
-  4. Constructor `$overrides` passed to `Config` / `App::boot()` (used by test harnesses)
+  4. Recognized environment variables from the PHP process
+  5. Constructor `$overrides` passed to `Config` and `App::boot()` (used by test harnesses)
 - **Least-Privilege Database User:**
   - Runtime connections and `.env.example` MUST use the dedicated `threadhub_app` account (`SELECT, INSERT, UPDATE, DELETE` only on `threadhub_v2.*` and `threadhub_v2_test.*`), **never** `root`.
   - Administrative DDL (`CREATE DATABASE`, `CREATE TABLE`, `GRANT`) is restricted to local provisioning / `database/init.php`.
@@ -122,8 +123,9 @@ Rules:
 ### Password Reset (`PasswordResetService` & `Mailer`)
 - **Anti-enumeration:** `requestReset()` always returns the same generic success message regardless of email existence.
 - **Token storage:** Generates 32 random bytes (64-char hex), hashes with `hash('sha256', $rawToken)`, and stores ONLY `token_hash` in `password_reset_tokens` with a **30-minute** UTC TTL.
+- **Browser delivery:** Mailpit or TLS SMTP delivers a link containing the credential in its fragment. The browser clears the fragment and submits the credential with the new password in a CSRF-protected POST. Apache receives the reset page path without the fragment.
 - **No token leakage:**
-  - `MAIL_DRIVER=log` is allowed **only** in `local` / `demo` environments (throws if used in production) and writes exclusively to `storage/logs/mail.log`.
+  - The local-only `MAIL_DRIVER=log` redacts recovery links. Use Mailpit for a usable local reset link.
   - Raw reset tokens, SMTP passwords, and email bodies MUST NEVER be written to `app.log` or HTTP responses.
   - `Mailer` enforces `SMTPDebug = 0` on PHPMailer and catches/sanitizes transport errors without exposing credentials or message payloads.
 - **Atomic consumption & session invalidation:**
@@ -136,6 +138,7 @@ Rules:
 
 - Allowed uploads: JPEG, PNG, WebP, GIF up to **5 MiB** (`5242880` bytes), validated via `finfo` MIME detection, `getimagesize()`, magic-byte header verification, and `10000x10000` / `40MP` dimension bounds.
 - Remote GIFs require `https://` URLs matching `gif.allowed_hosts` (GIF search defaults to `provider = 'none'` / `'disabled'`).
+- The integrated picker uses the existing 730-asset local GIF library. A submission supplies a catalog ID, which the backend resolves to a packaged GIF under the approved asset directory. This is the approved variation from the SRS external-provider option. [Asset credits](../frontend/prototype/shared/ASSET_LICENSING.md).
 - **GD Extension Gate:** XAMPP PHP 8.3 ships with `;extension=gd` disabled by default. Re-encoding JPEG/PNG/WebP images to strip EXIF metadata and polyglot payloads MUST be gated behind `extension_loaded('gd')`:
   - When `extension_loaded('gd')` is `true`, re-encode JPEG/PNG/WebP via GD before writing to `storage/uploads/`.
   - When `extension_loaded('gd')` is `false`, skip GD re-encoding without fatal error while still enforcing strict MIME, magic-byte, and dimension validation.
@@ -173,10 +176,18 @@ Six seeded badges evaluated idempotently via `INSERT IGNORE INTO user_badges`:
 
 ### Initialize (`database/init.php`)
 - CLI-only (`php database/init.php [--db=threadhub_v2]`).
-- Creates the target database if missing, imports `database/schema_v2.sql` if empty, and verifies `schema_meta` (`2.0.0`) + all 14 tables idempotently.
+- Creates the target database if missing. An empty database receives `schema_v2.sql` and `migrations/001_forum.sql`. The initializer verifies the schema version and all 16 tables.
+- On an existing v2.0.0 install, back up the database first and apply `database/migrations/001_forum.sql` as the maintenance account. The migration adds member roles, theme preferences, thread tags, notifications and an import receipt table. The XAMPP migration was verified against MariaDB.
 - Refuses to modify legacy databases lacking `schema_meta` (e.g., `threadhub_db`, `threadhub_test`, `forum_db`) and exits non-zero.
 
 ### Seed (`database/seed.php`)
 - CLI-only (`php database/seed.php [--db=threadhub_v2] [--dataset=...] [--benchmark]`).
 - Reads `database/datasets/hydrogen_dataset.json` (or `--dataset=<path>`); aborts non-zero if the dataset file is absent without fabricating incompatible rows.
-- Refuses destructive `--fresh` resets and aborts if `users` or `threads` already contain rows, regardless of any `environment_marker`.
+- The exact same dataset is a successful no-op after its first import. A different dataset is refused on a nonempty database. The isolated `--dry-run` performs the import transaction and rolls it back.
+- `database/prepare-community.mjs` matches the supplied export to the approved prototype by title, carries across the tags, and strips credential fields. Imported accounts have no usable password hash and cannot use password recovery.
+
+### Moderation and notification events
+
+Register an ordinary account, then run `php database/promote-admin.php <username>` from an authorized shell. Promotion invalidates existing sessions for that account. The moderation API reads the role from the database and shares the existing thread and reply deletion paths.
+
+Notification events are written alongside replies, original post mentions, upvotes and badge awards. A unique recipient and event key prevents repeated delivery. Read queries and updates include the signed-in recipient ID. The inbox shows up to 100 recent events and reports the full unread count.

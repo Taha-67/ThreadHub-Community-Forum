@@ -92,8 +92,9 @@ $appOverrides = [
         'storage_dir' => $tmpStorage . '/uploads',
     ],
     'mail' => [
-        'driver' => 'log',
-        'log_path' => $tmpStorage . '/logs/mail.log',
+        'driver' => 'mailpit',
+        'host' => '127.0.0.1',
+        'port' => 1025,
     ],
     'security' => [
         'rate_limits' => [
@@ -138,6 +139,8 @@ function resetV2TestTables(PDO $pdo): void
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
     foreach ([
         'rate_limits',
+        'notifications',
+        'community_imports',
         'user_badges',
         'reputation_events',
         'password_reset_tokens',
@@ -152,6 +155,17 @@ function resetV2TestTables(PDO $pdo): void
         $pdo->exec("DELETE FROM `{$tbl}`");
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+}
+
+function unusedLoopbackPort(): int
+{
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    if ($socket === false) {
+        throw new RuntimeException('Could not reserve a local test port.');
+    }
+    $address = stream_socket_get_name($socket, false);
+    fclose($socket);
+    return (int) substr(strrchr($address, ':'), 1);
 }
 
 resetV2TestTables($pdo);
@@ -737,28 +751,45 @@ v2Check('T-14: All 6 achievement badges, idempotent user_badges, accurate Profil
     assertEq(1, $prof['stats']['total_score']);
 });
 
-// T-15: PasswordResetService + MAIL_DRIVER=log isolation + live php -S /reset-password.php?token=... 303
+// T-15: Recovery through Mailpit, with an isolated account and reset credential.
+function recoveryMailToken(string $email, ?string $previous = null): string
+{
+    for ($attempt = 0; $attempt < 30; $attempt++) {
+        $messages = @file_get_contents('http://127.0.0.1:8025/api/v1/messages');
+        foreach (json_decode($messages ?: '{}', true)['messages'] ?? [] as $message) {
+            if (!in_array($email, array_column($message['To'] ?? [], 'Address'), true)) {
+                continue;
+            }
+            $raw = @file_get_contents('http://127.0.0.1:8025/api/v1/message/' . rawurlencode($message['ID']));
+            $text = json_decode($raw ?: '{}', true)['Text'] ?? '';
+            if (preg_match('/reset-password\.php#token=([a-f0-9]{64})/', $text, $match) === 1 && $match[1] !== $previous) {
+                return $match[1];
+            }
+        }
+        usleep(100000);
+    }
+    throw new RuntimeException('Mailpit did not capture a recovery link.');
+}
+
 v2Check('T-15: PasswordResetService anti-enumeration, SHA-256 hash, no app.log leak, single-use, session_version bump, live 303', function () use ($auth, $passwordReset, $pdo, $tmpStorage, $phpExe, $rootDir): void {
-    $u = $auth->register('reset_user', 'reset_user@example.test', 'InitialPass123!', 'InitialPass123!');
+    $handle = 'reset_' . bin2hex(random_bytes(4));
+    $email = $handle . '@example.test';
+    $u = $auth->register($handle, $email, 'InitialPass123!', 'InitialPass123!');
     $uid = (int) $u['id'];
 
     // Simulate active authenticated session before reset
     $_SESSION = [];
-    $auth->login('reset_user', 'InitialPass123!', '10.0.0.55', true);
+    $auth->login($handle, 'InitialPass123!', '10.0.0.55', true);
     assertEq($uid, Session::userId());
 
-    $mailLog = $tmpStorage . '/logs/mail.log';
     $appLog = $rootDir . '/storage/logs/app.log';
     $appLogBeforeLen = is_file($appLog) ? filesize($appLog) : 0;
 
     $rUnknown = $passwordReset->requestReset('does_not_exist@example.test', '10.0.0.55');
-    $rKnown = $passwordReset->requestReset('reset_user@example.test', '10.0.0.55');
+    $rKnown = $passwordReset->requestReset($email, '10.0.0.55');
     assertEq($rUnknown, $rKnown, 'Anti-enumeration requires identical responses');
 
-    assertCond(is_file($mailLog), 'mail.log created by MAIL_DRIVER=log');
-    $mailContent = (string) file_get_contents($mailLog);
-    assertCond(preg_match('/reset-password\.php\?token=([a-f0-9]{64})/', $mailContent, $m) === 1, 'Raw 64-hex reset token written to mail.log');
-    $rawToken = $m[1];
+    $rawToken = recoveryMailToken($email);
 
     // Confirm raw token NOT stored in DB (only SHA-256 hash)
     $dbRow = $pdo->prepare('SELECT token_hash, used_at FROM password_reset_tokens WHERE user_id = ? ORDER BY id DESC LIMIT 1');
@@ -779,10 +810,8 @@ v2Check('T-15: PasswordResetService anti-enumeration, SHA-256 hash, no app.log l
     assertThrows(ValidationException::class, fn () => $passwordReset->consumeReset($rawToken, 'BrandNewPass123!', 'BrandNewPass123!'));
 
     // Request fresh token, verify valid, consume atomically
-    $passwordReset->requestReset('reset_user@example.test', '10.0.0.56');
-    $mailContent2 = (string) file_get_contents($mailLog);
-    preg_match_all('/reset-password\.php\?token=([a-f0-9]{64})/', $mailContent2, $matchesAll);
-    $freshToken = end($matchesAll[1]);
+    $passwordReset->requestReset($email, '10.0.0.56');
+    $freshToken = recoveryMailToken($email, $rawToken);
     assertCond(is_string($freshToken) && $freshToken !== $rawToken, 'Fresh token issued');
     assertEq(true, $passwordReset->verifyToken($freshToken));
 
@@ -804,12 +833,13 @@ v2Check('T-15: PasswordResetService anti-enumeration, SHA-256 hash, no app.log l
     assertThrows(ValidationException::class, fn () => $passwordReset->consumeReset($freshToken, 'AnotherNewPass123!', 'AnotherNewPass123!'));
 
     // New password works
-    $logged = $auth->login('reset_user', 'BrandNewPass123!', '10.0.0.57', false);
+    assertThrows(AuthenticationException::class, fn () => $auth->login($handle, 'InitialPass123!', '10.0.0.57', false));
+    $logged = $auth->login($handle, 'BrandNewPass123!', '10.0.0.57', false);
     assertEq($uid, $logged['id']);
 
     // Live php -S HTTP test on /reset-password.php?token=...
-    $port = 18926;
-    $srvCmd = '"' . $phpExe . '" -S 127.0.0.1:' . $port . ' -t "' . $rootDir . DIRECTORY_SEPARATOR . 'public"';
+    $port = unusedLoopbackPort();
+    $srvCmd = [$phpExe, '-S', '127.0.0.1:' . $port, '-t', $rootDir . DIRECTORY_SEPARATOR . 'public'];
     $srvProc = proc_open($srvCmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $srvPipes, $rootDir);
     assertCond(is_resource($srvProc), 'Spawn php -S for reset-password 303 check');
     try {
@@ -887,7 +917,7 @@ v2Check('T-17: RateLimiter rateLimitPdo() commits independently of rolled-back p
     assertCond($rlEx->getRetryAfter() > 0, 'Retry-After positive');
 
     // Verify HTTP 429 + Retry-After via bootstrap exception handler
-    $port = 18927;
+    $port = unusedLoopbackPort();
     $tmpRouter = $tmpStorage . '/rl_429_endpoint.php';
     file_put_contents($tmpRouter, sprintf(
         '<?php require %s; $_SERVER["HTTP_ACCEPT"] = "application/json"; $app = ThreadHub\App::boot(%s, false); $app->rateLimiter()->assertAllowed("login", %s, %s);',
@@ -896,7 +926,7 @@ v2Check('T-17: RateLimiter rateLimitPdo() commits independently of rolled-back p
         var_export($ident, true),
         var_export($ip, true)
     ));
-    $srvCmd = '"' . $phpExe . '" -S 127.0.0.1:' . $port . ' "' . $tmpRouter . '"';
+    $srvCmd = [$phpExe, '-S', '127.0.0.1:' . $port, $tmpRouter];
     $srvProc = proc_open($srvCmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $srvPipes, $rootDir);
     assertCond(is_resource($srvProc), 'Spawn php -S for 429 check');
     try {
@@ -1010,14 +1040,14 @@ v2Check('T-19: Clipboard data-URI PNG paste, media.php streaming headers, >5MB &
     assertThrows(NotFoundException::class, fn () => $media->streamStoredFile('../config/local.php'));
 
     // Live HTTP streaming check with nosniff & CSP: default-src 'none'
-    $port = 18928;
+    $port = unusedLoopbackPort();
     $tmpStream = $tmpStorage . '/stream_media.php';
     file_put_contents($tmpStream, sprintf(
         '<?php require %s; $app = ThreadHub\App::boot(%s, false); $app->media()->streamStoredFile((string) ($_GET["file"] ?? ""));',
         var_export($rootDir . '/src/bootstrap.php', true),
         var_export($appOverrides, true)
     ));
-    $srvCmd = '"' . $phpExe . '" -S 127.0.0.1:' . $port . ' "' . $tmpStream . '"';
+    $srvCmd = [$phpExe, '-S', '127.0.0.1:' . $port, $tmpStream];
     $srvProc = proc_open($srvCmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $srvPipes, $rootDir);
     assertCond(is_resource($srvProc), 'Spawn php -S for media streaming');
     try {
@@ -1414,9 +1444,9 @@ JS
     $seededUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     $seededThreads = (int) $pdo->query('SELECT COUNT(*) FROM threads')->fetchColumn();
     $seededReplies = (int) $pdo->query('SELECT COUNT(*) FROM replies')->fetchColumn();
-    assertEq(12, $seededUsers, 'Concepts seed users count');
+    assertEq(20, $seededUsers, 'Concepts seed users count');
     assertEq(112, $seededThreads, 'Concepts seed threads count');
-    assertEq(95, $seededReplies, 'Concepts seed replies count');
+    assertEq(103, $seededReplies, 'Concepts seed replies count');
 
     $t101 = $threads->getThread(101, 1, false);
     assertEq(true, $t101['is_featured']);

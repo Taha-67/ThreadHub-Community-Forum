@@ -39,6 +39,7 @@ if ($args['help']) {
     echo "  --db=<name>        Target database name (defaults to .env DB_NAME, config/local.php, or threadhub_v2)\n";
     echo "  --dataset=<path>   Dataset JSON path (default: database/datasets/hydrogen_dataset.json)\n";
     echo "  --benchmark        Include optional benchmark fixtures from dataset if present\n";
+    echo "  --dry-run          Validate and roll back an import in the isolated test database\n";
     echo "  --host=<host>      MariaDB/MySQL host\n";
     echo "  --port=<port>      MariaDB/MySQL port\n";
     echo "  --user=<user>      Database username\n";
@@ -91,6 +92,12 @@ if (in_array(strtolower($dbName), SEED_PROTECTED_DBS, true)) {
     fwrite(STDERR, "[ERROR] Refusing to seed protected or legacy database '{$dbName}'.\n");
     exit(1);
 }
+if ($args['dry_run'] && $dbName !== 'threadhub_v2_test') {
+    fwrite(STDERR, "[ABORT] Dry runs must target threadhub_v2_test.\n");
+    exit(1);
+}
+
+require_once $rootDir . '/src/bootstrap.php';
 
 $host = trim((string) ($args['host']
     ?? ($envConfig['DB_HOST'] ?? null)
@@ -130,6 +137,13 @@ try {
     $pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
 
     assertSeedSchemaCompatible($pdo);
+    $sourceHash = hash('sha256', $rawJson . ($args['benchmark'] ? ':benchmark' : ''));
+    $imported = $pdo->prepare('SELECT 1 FROM community_imports WHERE source_hash = ?');
+    $imported->execute([$sourceHash]);
+    if ($imported->fetchColumn() !== false) {
+        echo "[OK] This dataset is already imported into '{$dbName}'.\n";
+        exit(0);
+    }
 
     // Guard: refuse to seed if users or threads already have rows, regardless of environment_marker.
     $userCount = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
@@ -187,17 +201,15 @@ try {
             continue;
         }
         $username = (string) ($u['username'] ?? '');
-        $passwordHash = (string) ($u['password_hash'] ?? '');
-        if ($passwordHash === '' && isset($u['password']) && is_string($u['password'])) {
-            $passwordHash = hashSeedPassword($u['password']);
-        }
+        // Imported profiles are content authors. They have no login credential.
+        $passwordHash = '!imported';
         $insUser->execute([
             ':id' => (int) $u['id'],
             ':username' => $username,
             ':display_name' => (string) ($u['display_name'] ?? $username),
             ':email' => (string) $u['email'],
             ':password_hash' => $passwordHash,
-            ':avatar_path' => $u['avatar_path'] ?? null,
+            ':avatar_path' => bundledAsset($u['avatar_path'] ?? null),
             ':bio' => $u['bio'] ?? null,
             ':username_color' => (string) ($u['username_color'] ?? '#F3ECEE'),
             ':reputation_xp' => max(0, (int) ($u['reputation_xp'] ?? 0)),
@@ -226,8 +238,8 @@ try {
     }
 
     $insThread = $pdo->prepare(
-        'INSERT INTO threads (id, user_id, category_id, title, content, media_path, media_kind, views, is_solved, is_featured, vote_score, reply_count, created_at, updated_at)
-         VALUES (:id, :user_id, :category_id, :title, :content, :media_path, :media_kind, :views, :is_solved, :is_featured, :vote_score, :reply_count, :created_at, :updated_at)'
+        'INSERT INTO threads (id, user_id, category_id, title, content, media_path, media_kind, views, is_solved, is_featured, vote_score, reply_count, created_at, updated_at, tags)
+         VALUES (:id, :user_id, :category_id, :title, :content, :media_path, :media_kind, :views, :is_solved, :is_featured, :vote_score, :reply_count, :created_at, :updated_at, :tags)'
     );
 
     foreach ($threads as $t) {
@@ -240,7 +252,7 @@ try {
             ':category_id' => (int) $t['category_id'],
             ':title' => (string) $t['title'],
             ':content' => (string) $t['content'],
-            ':media_path' => $t['media_path'] ?? null,
+            ':media_path' => bundledAsset($t['media_path'] ?? null),
             ':media_kind' => $t['media_kind'] ?? null,
             ':views' => max(0, (int) ($t['views'] ?? 0)),
             ':is_solved' => !empty($t['is_solved']) ? 1 : 0,
@@ -249,6 +261,7 @@ try {
             ':reply_count' => max(0, (int) ($t['reply_count'] ?? 0)),
             ':created_at' => (string) ($t['created_at'] ?? gmdate('Y-m-d H:i:s')),
             ':updated_at' => $t['updated_at'] ?? null,
+            ':tags' => json_encode($t['tags'] ?? [], JSON_THROW_ON_ERROR),
         ]);
     }
 
@@ -266,7 +279,7 @@ try {
             ':user_id' => (int) $r['user_id'],
             ':parent_id' => isset($r['parent_id']) && $r['parent_id'] !== null ? (int) $r['parent_id'] : null,
             ':content' => $r['content'] ?? null,
-            ':media_path' => $r['media_path'] ?? null,
+            ':media_path' => bundledAsset($r['media_path'] ?? null),
             ':media_kind' => $r['media_kind'] ?? null,
             ':vote_score' => (int) ($r['vote_score'] ?? 0),
             ':deleted_at' => $r['deleted_at'] ?? null,
@@ -375,10 +388,17 @@ try {
          SET r.vote_score = COALESCE((SELECT SUM(rv.value) FROM reply_votes rv WHERE rv.reply_id = r.id), 0)'
     );
 
-    $pdo->commit();
+    if ($args['dry_run']) {
+        $pdo->rollBack();
+    } else {
+        $recordImport = $pdo->prepare('INSERT INTO community_imports (source_hash) VALUES (?)');
+        $recordImport->execute([$sourceHash]);
+        $pdo->commit();
+    }
 
     echo sprintf(
-        "[OK] Seeded '%s' from %s (users=%d, threads=%d, replies=%d%s).\n",
+        "[OK] %s '%s' from %s (users=%d, threads=%d, replies=%d%s).\n",
+        $args['dry_run'] ? 'Validated and rolled back' : 'Seeded',
         $dbName,
         basename($datasetPath),
         count($users),
@@ -406,6 +426,7 @@ function parseSeedArgs(array $argv): array
         'dataset' => null,
         'benchmark' => false,
         'fresh' => false,
+        'dry_run' => false,
         'host' => null,
         'port' => null,
         'user' => null,
@@ -418,6 +439,8 @@ function parseSeedArgs(array $argv): array
             $out['help'] = true;
         } elseif ($arg === '--benchmark') {
             $out['benchmark'] = true;
+        } elseif ($arg === '--dry-run') {
+            $out['dry_run'] = true;
         } elseif ($arg === '--fresh') {
             $out['fresh'] = true;
         } elseif (str_starts_with($arg, '--db=')) {
@@ -439,6 +462,18 @@ function parseSeedArgs(array $argv): array
     }
 
     return $out;
+}
+
+function bundledAsset(?string $path): ?string
+{
+    if ($path === null || $path === '') {
+        return null;
+    }
+    $asset = str_replace('frontend/prototype/', '', $path);
+    if (!\ThreadHub\Http\ForumAssets::packagedMedia($asset)) {
+        throw new RuntimeException('Dataset references an unavailable bundled asset.');
+    }
+    return 'bundled:' . $asset;
 }
 
 /**
@@ -505,23 +540,6 @@ function assertSeedSchemaCompatible(PDO $pdo): void
             SEED_EXPECTED_SCHEMA_VERSION
         ));
     }
-}
-
-function hashSeedPassword(string $plain): string
-{
-    if (defined('PASSWORD_ARGON2ID')) {
-        $hash = password_hash($plain, PASSWORD_ARGON2ID, [
-            'memory_cost' => 65536,
-            'time_cost' => 3,
-            'threads' => 1,
-        ]);
-        if (is_string($hash)) {
-            return $hash;
-        }
-    }
-    $prehash = base64_encode(hash('sha256', $plain, true));
-    $bcrypt = password_hash($prehash, PASSWORD_BCRYPT, ['cost' => 12]);
-    return 'b64sha256$' . $bcrypt;
 }
 
 /**
