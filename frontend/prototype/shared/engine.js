@@ -11,6 +11,7 @@ import {
   INITIAL_SAVES_BY_USER,
   USERNAME_COLOR_PRESETS,
   BADGE_DEFINITIONS,
+  DEMO_ADMIN_USER,
 } from './mock-data.js';
 
 function clone(obj) {
@@ -75,12 +76,21 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   const initialTagParam = params.get('tag');
   const initialUserParam = params.get('user');
 
-  const initialRole = ['guest', 'member', 'owner'].includes(initialRoleParam)
+  const initialRole = ['guest', 'member', 'owner', 'admin'].includes(initialRoleParam)
     ? initialRoleParam
     : 'guest';
 
-  const validViews = ['feed', 'featured', 'thread', 'saved', 'my-posts', 'profile', 'rules'];
+  const validViews = ['feed', 'featured', 'solved', 'thread', 'saved', 'my-posts', 'profile', 'rules', 'moderation'];
   const initialView = validViews.includes(initialViewParam) ? initialViewParam : 'feed';
+
+  function readThemePref() {
+    try {
+      const t = localStorage.getItem(`${storagePrefix}:theme`);
+      return ['oled', 'dark', 'light', 'system'].includes(t) ? t : 'oled';
+    } catch {
+      return 'oled';
+    }
+  }
 
   const initialCollapsed = replies
     .filter((r) => r.defaultCollapsed)
@@ -99,9 +109,10 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   const state = {
     conceptName,
     conceptSlug: conceptSlug || makeSlugPrefix(conceptName),
-    role: initialRole, // 'guest' | 'member' | 'owner'
+    role: initialRole, // 'guest' | 'member' | 'owner' | 'admin'
     customUserId: null,
-    view: initialView, // 'feed' | 'featured' | 'thread' | 'saved' | 'my-posts' | 'profile' | 'rules'
+    theme: readThemePref(), // 'oled' | 'dark' | 'light' | 'system'
+    view: initialView, // 'feed' | 'featured' | 'solved' | 'thread' | 'saved' | 'my-posts' | 'profile' | 'rules' | 'moderation'
     selectedThreadId:
       Number.isFinite(initialThreadParam) && initialThreadParam > 0
         ? initialThreadParam
@@ -118,6 +129,8 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     page: 1,
     leftSidebarCollapsed: readSidebarPref('leftCollapsed', false),
     rightSidebarCollapsed: readSidebarPref('rightCollapsed', false),
+    theme: readThemePref(),
+    pendingAuthAction: null,
     collapsedBranches: new Set(initialCollapsed),
     expandedMoreBranches: new Set(),
     viewedInSession: new Set(),
@@ -141,7 +154,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   function enrichUser(u) {
     if (!u) return null;
-    return { ...u, username: u.handle };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ...u, username: u.handle };
   }
 
   function buildLegacyReplyTree(threadId, sortMode = state.commentSort) {
@@ -155,7 +179,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       const hiddenSiblingCount = expanded ? 0 : Math.max(0, n.children.length - 3);
       const isCollapsed = state.collapsedBranches.has(n.id);
 
-      return {
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
         ...n,
         author: enrichUser(getUserById(n.userId)),
         actualDepth: depth,
@@ -176,7 +211,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       };
     };
 
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       totalCount: getReplyCount(threadId),
       nodes: rawRoots.map((r, ri) => convertNode(r, 0, ri === rawRoots.length - 1)),
     };
@@ -206,11 +252,33 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
           .filter((r) => r.userId === cu.id && !r.isDeletedPlaceholder)
           .map((r) => {
             const pt = threads.find((t) => t.id === r.threadId);
-            return { ...r, threadTitle: pt?.title || 'Discussion', author: cu };
+            function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ...r, threadTitle: pt?.title || 'Discussion', author: cu };
           })
       : [];
 
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       ...state,
       categories,
       categoryCounts: cStats.categoryCounts,
@@ -268,7 +336,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   }
 
   function snapshotCurrentHistoryState() {
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       view: state.view,
       selectedThreadId: state.selectedThreadId,
       viewedProfileUserId: state.viewedProfileUserId,
@@ -364,11 +443,15 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (state.role === 'owner') {
       return users.find((u) => u.id === 'u_alex') || users[0];
     }
+    if (state.role === 'admin') {
+      return DEMO_ADMIN_USER;
+    }
     return users.find((u) => u.id === 'u_riley') || users[5] || users[0];
   }
 
   function getUserById(id) {
     if (!id) return null;
+    if (id === DEMO_ADMIN_USER.id) return DEMO_ADMIN_USER;
     return users.find((u) => u.id === id) || null;
   }
 
@@ -410,7 +493,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   function getUserStats(userId) {
     const user = getUserById(userId);
     if (!user) {
-      return {
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
         threadCount: 0,
         replyCount: 0,
         netScore: 0,
@@ -459,7 +553,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     else if (xp >= 500) tierLabel = 'Senior Chronicler';
     else if (xp >= 300) tierLabel = 'Regular Builder';
 
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       threadCount,
       replyCount,
       netScore,
@@ -545,7 +650,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         const replyTotal = replies.filter(
           (r) => r.threadId === threadId && r.userId === uid && !r.isDeletedPlaceholder
         ).length;
-        return { user, replyTotal, isOp: uid === t.userId, weight };
+        function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { user, replyTotal, isOp: uid === t.userId, weight };
       })
       .filter(Boolean);
   }
@@ -556,6 +672,7 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     const solvedThreads = activeThreads.filter((t) => t.isSolved).length;
     const featuredThreads = activeThreads.filter((t) => t.isFeatured).length;
     const featuredOrSolvedCount = activeThreads.filter((t) => t.isFeatured || t.isSolved).length;
+    const totalViews = activeThreads.reduce((sum, t) => sum + (Number(t.views) || 0), 0);
     const categoryCounts = {};
     categories.forEach((c) => {
       categoryCounts[c.id] =
@@ -563,12 +680,24 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
           ? activeThreads.length
           : activeThreads.filter((t) => t.categoryId === c.id).length;
     });
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       totalThreads: activeThreads.length,
       totalReplies: activeReplies.length,
       solvedThreads,
       featuredThreads,
       featuredOrSolvedCount,
+      totalViews,
       memberCount: users.length,
       categoryCounts,
     };
@@ -584,13 +713,9 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     } else if (state.view === 'my-posts') {
       list = currentUser ? list.filter((t) => t.userId === currentUser.id) : [];
     } else if (state.view === 'featured') {
-      if (state.featuredFilter === 'solved') {
-        list = list.filter((t) => t.isSolved);
-      } else if (state.featuredFilter === 'featured') {
-        list = list.filter((t) => t.isFeatured);
-      } else {
-        list = list.filter((t) => t.isFeatured || t.isSolved);
-      }
+      list = list.filter((t) => t.isFeatured);
+    } else if (state.view === 'solved') {
+      list = list.filter((t) => t.isSolved);
     } else if (state.categoryFilter !== 'all') {
       list = list.filter((t) => t.categoryId === state.categoryFilter);
     }
@@ -652,7 +777,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     const totalPages = Math.max(1, Math.ceil(all.length / perPage));
     const safePage = Math.min(Math.max(1, state.page), totalPages);
     const start = (safePage - 1) * perPage;
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       items: all.slice(start, start + perPage),
       totalCount: all.length,
       page: safePage,
@@ -781,7 +917,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         .slice(0, 8);
     }
 
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       categories: matchedCategories,
       members: matchedMembers,
       threads: matchedThreads,
@@ -815,14 +962,86 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   // ---- Actions ----
   function setRole(role) {
-    if (!['guest', 'member', 'owner'].includes(role)) return;
+    if (!['guest', 'member', 'owner', 'admin'].includes(role)) return;
     state.role = role;
     state.customUserId = null;
     state.activeComposer = null;
-    if (role === 'guest' && ['saved', 'my-posts'].includes(state.view)) {
+    if (role === 'guest' && ['saved', 'my-posts', 'moderation'].includes(state.view)) {
+      state.view = 'feed';
+    }
+    if (role !== 'admin' && state.view === 'moderation') {
       state.view = 'feed';
     }
     notify();
+  }
+
+  function setTheme(theme) {
+    if (!['oled', 'dark', 'light', 'system'].includes(theme)) return;
+    state.theme = theme;
+    try {
+      localStorage.setItem(`${storagePrefix}:theme`, theme);
+    } catch {
+      // Ignore storage errors
+    }
+    notify();
+  }
+
+  function setPendingAuthAction(fn) {
+    state.pendingAuthAction = typeof fn === 'function' ? fn : null;
+  }
+
+  function consumePendingAuthAction() {
+    const fn = state.pendingAuthAction;
+    state.pendingAuthAction = null;
+    if (typeof fn === 'function') {
+      setTimeout(() => fn(), 40);
+    }
+  }
+
+  function toggleFeaturedThread(threadId) {
+    if (state.role !== 'admin') return { ok: false };
+    const t = threads.find((x) => x.id === threadId);
+    if (!t) return { ok: false };
+    t.isFeatured = !t.isFeatured;
+    notify();
+    showToast(t.isFeatured ? 'Discussion featured by admin' : 'Removed from Featured');
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, isFeatured: t.isFeatured };
+  }
+
+  function moderateRemoveThread(threadId) {
+    if (state.role !== 'admin') return { ok: false };
+    const t = threads.find((x) => x.id === threadId);
+    if (!t) return { ok: false };
+    t.isDeleted = true;
+    if (state.selectedThreadId === threadId && state.view === 'thread') {
+      state.view = 'feed';
+      pushBrowserHistory();
+    }
+    notify();
+    showToast('Discussion removed by moderator');
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function loginDemo({ identifier = '', role = 'member' } = {}) {
@@ -846,7 +1065,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     state.activeComposer = null;
     notify();
-    return { ok: true, user: getCurrentUser() };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, user: getCurrentUser() };
   }
 
   function registerDemoAccount({ handle, displayName, email = '', password, nameColorId = 'velvet-rose' }) {
@@ -856,16 +1086,60 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       .toLowerCase()
       .replace(/[^a-z0-9_]/g, '');
     if (cleanHandle.length < 3) {
-      return { ok: false, error: 'Username must be at least 3 letters, numbers, or underscores.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Username must be at least 3 letters, numbers, or underscores.' };
     }
     if (users.some((u) => u.handle.toLowerCase() === cleanHandle)) {
-      return { ok: false, error: `@${cleanHandle} is already taken in this community.` };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: `@${cleanHandle} is already taken in this community.` };
     }
     if (!String(displayName || '').trim()) {
-      return { ok: false, error: 'Please add a display name for your profile.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Please add a display name for your profile.' };
     }
     if (!password || String(password).length < 12) {
-      return { ok: false, error: 'Password must be at least 12 characters per ThreadHub SRS.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Password must be at least 12 characters per ThreadHub SRS.' };
     }
 
     const avatarPool = [
@@ -895,18 +1169,51 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.viewedProfileUserId = newId;
     notify();
     showToast(`Welcome to ThreadHub, @${cleanHandle}`);
-    return { ok: true, user: newUser };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, user: newUser };
   }
 
   function requestPasswordReset(identifier) {
     const clean = String(identifier || '').trim().replace(/^@/, '').toLowerCase();
     if (!clean) {
-      return { ok: false, error: 'Enter your username or simulated email address.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Enter your username or simulated email address.' };
     }
     const matched = users.find(
       (u) => u.handle.toLowerCase() === clean || `${u.handle}@threadhub.demo` === clean
     );
-    return {
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return {
       ok: true,
       simulatedCode: 'TH-9482',
       matchedHandle: matched?.handle || clean.split('@')[0] || 'member',
@@ -915,14 +1222,47 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   function completePasswordReset({ handleOrEmail, code, newPassword }) {
     if (String(code || '').trim().toUpperCase() !== 'TH-9482') {
-      return { ok: false, error: 'Enter the simulated reset code TH-9482 shown above.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Enter the simulated reset code TH-9482 shown above.' };
     }
     if (!newPassword || String(newPassword).length < 12) {
-      return { ok: false, error: 'New password must be at least 12 characters.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'New password must be at least 12 characters.' };
     }
     const clean = String(handleOrEmail || '').trim().replace(/^@/, '').toLowerCase().split('@')[0];
     state.simulatedPasswords.set(clean || 'member', String(newPassword).length);
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function logout() {
@@ -956,7 +1296,7 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
   }
 
-  function openProfile(userIdOrHandle) {
+  function openProfile(userIdOrHandle, opts = {}) {
     const user =
       typeof userIdOrHandle === 'string'
         ? getUserById(userIdOrHandle) || getUserByHandle(userIdOrHandle)
@@ -966,6 +1306,7 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       captureCurrentFeedSnapshot();
     }
     state.viewedProfileUserId = user.id;
+    state.profileStudioAutoOpen = Boolean(opts.openStudio);
     state.view = 'profile';
     state.activeComposer = null;
     pushBrowserHistory();
@@ -1131,7 +1472,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
 
     notify();
-    return { ok: true, value: next };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, value: next };
   }
 
   function toggleSave(threadId) {
@@ -1149,7 +1501,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       showToast('Saved to your library');
     }
     notify();
-    return { ok: true, saved: savedNow };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, saved: savedNow };
   }
 
   function markThreadSolved(threadId, solved) {
@@ -1159,7 +1522,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     t.isSolved = Boolean(solved);
     notify();
     showToast(t.isSolved ? 'Thread marked Solved' : 'Solved badge cleared');
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function createThread({ title, categoryId, content, tags = [], mediaPath = null, mediaKind = null, mediaAlt = null, mediaAttribution = null }) {
@@ -1168,7 +1542,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     const cleanTitle = (title || '').trim();
     const cleanContent = (content || '').trim();
     if (cleanTitle.length < 3 || cleanContent.length < 3) {
-      return { ok: false, error: 'Title and discussion body must each be at least 3 characters.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Title and discussion body must each be at least 3 characters.' };
     }
     const newId = nextThreadNum++;
     const newThread = {
@@ -1198,7 +1583,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     pushBrowserHistory();
     notify();
     showToast('Discussion published · +50 XP awarded');
-    return { ok: true, thread: newThread };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, thread: newThread };
   }
 
   function updateThread(threadId, { title, categoryId, content, tags, mediaPath, mediaKind, mediaAlt, mediaAttribution }) {
@@ -1219,7 +1615,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.activeComposer = null;
     notify();
     showToast('Thread updated');
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function deleteThread(threadId) {
@@ -1233,7 +1640,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     notify();
     showToast('Discussion deleted');
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function createReply({ threadId, parentId = null, content, mediaPath = null, mediaKind = null, mediaAlt = null, mediaAttribution = null }) {
@@ -1241,7 +1659,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (!user) return { requiresAuth: true };
     const clean = (content || '').trim();
     if (!clean && !mediaPath) {
-      return { ok: false, error: 'Add a message or attachment before posting your reply.' };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Add a message or attachment before posting your reply.' };
     }
     const id = `r_new_${nextReplyNum++}`;
     const reply = {
@@ -1271,7 +1700,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.highlightedReplyId = id;
     notify();
     showToast('Reply posted · +20 XP awarded');
-    return { ok: true, reply };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, reply };
   }
 
   function updateReply(replyId, { content, mediaPath, mediaKind, mediaAlt, mediaAttribution }) {
@@ -1289,7 +1729,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.activeComposer = null;
     notify();
     showToast('Reply updated');
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function deleteReply(replyId) {
@@ -1310,7 +1761,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     notify();
     showToast('Reply removed');
-    return { ok: true };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
   }
 
   function openInlineComposer(mode, targetId, parentReplyId = null) {
@@ -1378,7 +1840,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (avatar !== undefined) user.avatar = avatar;
     notify();
     showToast('Profile appearance saved');
-    return { ok: true, user };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true, user };
   }
 
   function subscribe(fn) {
@@ -1389,6 +1862,17 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       console.error(e);
     }
     return () => listeners.delete(fn);
+  }
+
+  function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
   }
 
   return {
@@ -1418,7 +1902,13 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     getProfileHref,
     getCategoryHref,
     getViewHref,
+    getResolvedTheme,
+    setTheme,
+    setPendingAuthAction,
+    consumePendingAuthAction,
     setRole,
+    toggleFeaturedThread,
+    moderateRemoveThread,
     loginDemo,
     registerDemoAccount,
     requestPasswordReset,
@@ -1477,7 +1967,18 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         parentId: cfg.parentId || cfg.parentReplyId || null,
       };
       notify();
-      return { ok: true };
+      function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: true };
     },
     closeComposer,
     setDraft,
@@ -1522,10 +2023,43 @@ const ALLOWED_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'i
 export function validateMediaFile(file) {
   if (!file) return { ok: false, error: 'No image file provided.' };
   if (!ALLOWED_MEDIA_TYPES.has(file.type)) {
-    return { ok: false, error: 'Unsupported format. Use JPEG, PNG, WebP, or GIF.' };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
+  return { ok: false, error: 'Unsupported format. Use JPEG, PNG, WebP, or GIF.' };
   }
   if (file.size > 5 * 1024 * 1024) {
-    return { ok: false, error: 'File exceeds the 5 MB attachment cap.' };
+    function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
   }
+
+  return { ok: false, error: 'File exceeds the 5 MB attachment cap.' };
+  }
+  function getResolvedTheme() {
+    if (state.theme === 'system') {
+      return typeof window !== 'undefined' &&
+        window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'oled';
+    }
+    return state.theme || 'oled';
+  }
+
   return { ok: true };
 }

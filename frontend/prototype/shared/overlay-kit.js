@@ -4,6 +4,7 @@
 // Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
 
 import { MOCK_GIFS, EMOJI_GROUPS, USERNAME_COLOR_PRESETS } from './mock-data.js';
+import { mountAuthNetwork3D } from './auth-3d-canvas.js';
 import {
   el,
   svgIcon,
@@ -82,6 +83,11 @@ export const ICONS = {
   eye: ['M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z', { tag: 'circle', cx: '12', cy: '12', r: '3' }],
   eyeOff: ['M9.88 9.88a3 3 0 1 0 4.24 4.24', 'M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68', 'M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61', 'm2 2 20 20'],
   hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18',
+  sun: [{ tag: 'circle', cx: '12', cy: '12', r: '4' }, 'M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 6.36 1.41-1.41M17.66 6.34l1.41-1.41'],
+  moon: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z',
+  monitor: [{ tag: 'rect', width: '20', height: '14', x: '2', y: '3', rx: '2' }, 'M8 21h8M12 17v4'],
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
+  logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
 };
 
 function evaluatePasswordStrength(pw) {
@@ -865,60 +871,31 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     let isSubmitting = false;
 
     const closeModal = () => {
+      net3d?.destroy?.();
       dialog.close();
       dialog.remove();
     };
 
-    // Sculptural Obsidian & Bordeaux conversation topology showcase
+    // Procedural WebGL 3D conversation-network sculpture
     const networkWrap = el('div', { className: 'th-auth-visual' });
     networkWrap.innerHTML = `
-      <div class="th-auth-gradient-orb" aria-hidden="true"></div>
       <div class="th-auth-brand-row"></div>
-      <svg class="th-auth-network-svg" viewBox="0 0 360 250" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="th-net-line" x1="20" y1="24" x2="320" y2="220" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#f2ecee" stop-opacity="0.82"/>
-            <stop offset="50%" stop-color="#a82643" stop-opacity="0.64"/>
-            <stop offset="100%" stop-color="#4e0b1a" stop-opacity="0.22"/>
-          </linearGradient>
-          <linearGradient id="th-net-sub" x1="80" y1="140" x2="310" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#891c35" stop-opacity="0.65"/>
-            <stop offset="100%" stop-color="#e6c692" stop-opacity="0.58"/>
-          </linearGradient>
-        </defs>
-        <path class="th-net-curve th-net-curve--1" d="M56 54 V120 Q56 144 82 144 H178" stroke="url(#th-net-line)" stroke-width="2" stroke-linecap="round"/>
-        <path class="th-net-curve th-net-curve--2" d="M56 96 Q56 116 88 116 H148 Q170 116 170 140 V192 Q170 212 198 212 H298" stroke="url(#th-net-line)" stroke-width="1.75" stroke-linecap="round"/>
-        <path class="th-net-curve th-net-curve--3" d="M178 144 Q212 144 212 108 V72 Q212 52 242 52 H302" stroke="url(#th-net-sub)" stroke-width="1.6" stroke-linecap="round"/>
-        <circle class="th-net-node th-net-node--1" cx="56" cy="54" r="9" fill="#f7f4f5" stroke="#891c35" stroke-width="2.5"/>
-        <circle class="th-net-node th-net-node--2" cx="178" cy="144" r="7.5" fill="#891c35" stroke="#eae3e5" stroke-width="1.6"/>
-        <circle class="th-net-node th-net-node--3" cx="302" cy="52" r="6.5" fill="#e6c692" stroke="#2c0810" stroke-width="1.6"/>
-        <circle class="th-net-node th-net-node--4" cx="298" cy="212" r="8.5" fill="#590e1d" stroke="#eae3e5" stroke-width="1.8"/>
-      </svg>
-      <div class="th-auth-visual-copy">
-        <div class="th-auth-visual-kicker">Community Atelier</div>
-        <h2 class="th-auth-visual-h2">Obsidian craft for conversations worth finishing.</h2>
-        <p class="th-auth-visual-p">Explore seven curated spaces spanning Everyday craft, Gaming, Anime, Web Novels, Fitness, Comics, and Tech.</p>
+      <div class="th-auth-canvas-stage">
+        <canvas class="th-auth-3d-canvas" aria-hidden="true"></canvas>
       </div>
-      <div class="th-auth-sim-badge">Simulated local session — account changes remain in your browser.</div>
+      <div class="th-auth-visual-copy">
+        <h2 class="th-auth-visual-h2">Thoughtful conversations, structured cleanly.</h2>
+        <p class="th-auth-visual-p">Join discussions across seven communities with nested replies, saved threads, and member profiles.</p>
+      </div>
+      <div class="th-auth-sim-badge">Local prototype session — accounts and resets run in browser memory.</div>
     `;
     const brandSlot = networkWrap.querySelector('.th-auth-brand-row');
     brandSlot.append(
-      createAnimatedEmblem({ size: 30 }),
-      createAnimatedWordmark({ label: 'ThreadHub', variant: 'serif', className: 'th-auth-wm' })
+      createAnimatedEmblem({ size: 28 }),
+      createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'th-auth-wm' })
     );
-
-    // Subtle pointer parallax inside dialog (respects reduced motion via CSS & guard)
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReduced) {
-      dialog.addEventListener('pointermove', (e) => {
-        const rect = networkWrap.getBoundingClientRect();
-        if (!rect.width) return;
-        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
-        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
-        networkWrap.style.setProperty('--auth-px', `${nx.toFixed(1)}px`);
-        networkWrap.style.setProperty('--auth-py', `${ny.toFixed(1)}px`);
-      });
-    }
+    const canvasEl = networkWrap.querySelector('.th-auth-3d-canvas');
+    let net3d = null;
 
     const panelWrap = el('div', { className: 'th-auth-panel' });
 
@@ -954,6 +931,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               className: `th-auth-tab ${isAct ? 'is-active' : ''}`,
               onClick: () => {
                 activeTab = tab.id;
+                net3d?.setMode(activeTab);
                 renderPanel();
               },
             },
@@ -1040,20 +1018,20 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       };
 
       if (activeTab === 'login') {
-        let identVal = 'riley';
-        let pwVal = 'threadhub-demo-12';
+        let identVal = '';
+        let pwVal = '';
         const identInput = el('input', {
           type: 'text',
           className: 'th-input',
-          value: identVal,
+          value: '',
           autocomplete: 'username',
-          placeholder: 'Username (e.g. riley, alex) or email',
+          placeholder: 'Enter your username or email',
           onInput: (e) => { identVal = e.target.value; },
         });
         const pwField = buildPasswordField({
           labelText: 'Password',
-          placeholder: '12+ characters',
-          initialVal: pwVal,
+          placeholder: 'Enter password (12+ chars)',
+          initialVal: '',
           onInputCb: (v) => { pwVal = v; },
         });
 
@@ -1063,7 +1041,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             type: 'submit',
             className: 'th-accent-btn th-btn-full',
           },
-          isSubmitting ? 'Signing in...' : 'Sign In to ThreadHub'
+          isSubmitting ? 'Signing in...' : 'Log in'
         );
 
         const form = el(
@@ -1078,7 +1056,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 return;
               }
               if (pwVal.length < 1) {
-                showError('Enter your demo password to continue.');
+                showError('Enter your password to continue.');
                 return;
               }
               isSubmitting = true;
@@ -1088,12 +1066,13 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 isSubmitting = false;
                 store.loginDemo({ identifier: identVal });
                 closeModal();
-              }, 200);
+                store.consumePendingAuthAction();
+              }, 180);
             },
           },
           [
             el('h3', { className: 'th-auth-h3' }, 'Welcome back'),
-            el('p', { className: 'th-auth-sub' }, 'Sign in with a community handle or pick an instant demo persona.'),
+            el('p', { className: 'th-auth-sub' }, 'Log in to your ThreadHub account to vote, reply, and save threads.'),
             el('label', { className: 'th-field-label' }, ['Username or Email', identInput]),
             pwField.wrap,
             el('div', { className: 'th-auth-aux-row' }, [
@@ -1104,22 +1083,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                   className: 'th-link-btn',
                   onClick: () => {
                     activeTab = 'forgot';
+                    net3d?.setMode('forgot');
                     renderPanel();
                   },
                 },
                 'Forgot password?'
-              ),
-              el(
-                'button',
-                {
-                  type: 'button',
-                  className: 'th-link-btn',
-                  onClick: () => {
-                    identVal = 'alex';
-                    identInput.value = 'alex';
-                  },
-                },
-                'Prefill @alex (Owner)'
               ),
             ]),
             errBox,
@@ -1361,6 +1329,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     enhanceModalLightDismiss(dialog, closeModal);
     renderPanel();
     dialog.showModal();
+    net3d = mountAuthNetwork3D(canvasEl, { initialMode: activeTab });
   }
 
   // =========================================================
@@ -1993,6 +1962,90 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     );
   }
 
+  // =========================================================
+  // 10. Theme Selector & Authenticated Account Dropdown Popovers
+  // =========================================================
+  function openThemePopover(anchorEl) {
+    closeAllPopovers();
+    const s = store.getState();
+    const pop = el('div', { className: 'th-menu-popover th-theme-popover', role: 'menu', 'aria-label': 'Select theme' });
+    const themes = [
+      { id: 'oled', label: 'OLED Black', icon: ICONS.moon },
+      { id: 'dark', label: 'Restrained Dark', icon: ICONS.sparkles },
+      { id: 'light', label: 'Light', icon: ICONS.sun },
+      { id: 'system', label: 'System', icon: ICONS.monitor },
+    ];
+    themes.forEach((t) => {
+      const isSelected = s.theme === t.id;
+      pop.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            role: 'menuitemradio',
+            'aria-checked': String(isSelected),
+            className: `th-menu-item ${isSelected ? 'is-active' : ''}`,
+            onClick: (e) => {
+              e.stopPropagation();
+              store.setTheme(t.id);
+              closeAllPopovers();
+              store.showToast(`Theme switched to ${t.label}`);
+            },
+          },
+          [
+            svgIcon(t.icon, { size: 15 }),
+            el('span', { className: 'th-menu-item-label' }, t.label),
+            isSelected ? svgIcon(ICONS.check, { size: 14, className: 'th-menu-check' }) : null,
+          ]
+        )
+      );
+    });
+    layer.appendChild(pop);
+    activePopovers.add(pop);
+    showAnchoredPopover(pop, anchorEl, { align: 'right', maxWidth: 220 });
+  }
+
+  function openAccountMenu(anchorEl) {
+    closeAllPopovers();
+    const user = store.getCurrentUser();
+    if (!user) return;
+    const s = store.getState();
+    const menu = el('div', { className: 'th-menu-popover th-account-popover', role: 'menu', 'aria-label': 'Account menu' });
+
+    const addItem = (label, iconPaths, onClick, { danger = false } = {}) => {
+      menu.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            role: 'menuitem',
+            className: `th-menu-item ${danger ? 'is-danger' : ''}`,
+            onClick: (e) => {
+              e.stopPropagation();
+              closeAllPopovers();
+              onClick?.();
+            },
+          },
+          [svgIcon(iconPaths, { size: 15 }), el('span', {}, label)]
+        )
+      );
+    };
+
+    addItem('My Profile', ICONS.user, () => store.openProfile(user.id));
+    addItem('Edit Profile', ICONS.edit, () => store.openProfile(user.id, { openStudio: true }));
+    addItem('My Posts', ICONS.reply, () => store.setView('my-posts'));
+    addItem('Saved', ICONS.bookmark, () => store.setView('saved'));
+    if (s.role === 'admin') {
+      addItem('Moderation Queue', ICONS.shield, () => store.setView('moderation'));
+    }
+    menu.appendChild(el('div', { className: 'th-menu-divider', role: 'separator' }));
+    addItem('Log Out', ICONS.logout, () => store.logout(), { danger: true });
+
+    layer.appendChild(menu);
+    activePopovers.add(menu);
+    showAnchoredPopover(menu, anchorEl, { align: 'right', maxWidth: 230 });
+  }
+
   let sharedToastEl = null;
   function syncToast(snap) {
     if (!sharedToastEl) {
@@ -2020,6 +2073,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     buildInlineComposer,
     closeAllPopovers,
     closeHovercard,
+    openThemePopover,
+    openAccountMenu,
     syncToast,
   };
 }

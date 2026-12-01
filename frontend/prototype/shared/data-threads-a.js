@@ -90,6 +90,22 @@ export function makeGifSvg({ title, subtitle, bg, fg, accent, mode }) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+export function makeAvatarSvg({ initials, bg = '#150d11', accent = '#c96a7c' }) {
+  const safeInit = escapeXml(String(initials || 'TH').slice(0, 2).toUpperCase());
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+    <defs>
+      <linearGradient id="av" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="${bg}"/>
+        <stop offset="100%" stop-color="#090607"/>
+      </linearGradient>
+    </defs>
+    <rect width="96" height="96" rx="48" fill="url(#av)"/>
+    <circle cx="48" cy="48" r="45" fill="none" stroke="${accent}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="48" y="56" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="31" font-weight="700" fill="#f3ecee" letter-spacing="-0.02em">${safeInit}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 export const THREADS_PART_A = [
   // =========================================================
   // GENERAL (16 discussions)
@@ -109,7 +125,7 @@ export const THREADS_PART_A = [
     score: 58,
     isSolved: false,
     isFeatured: true,
-    createdAt: hoursAgo(1.5),
+    createdAt: daysAgo(2.4),
     updatedAt: null,
   },
   {
@@ -150,7 +166,7 @@ export const THREADS_PART_A = [
   },
   {
     id: 113,
-    userId: 'u_elena',
+    userId: 'u_chloe',
     categoryId: 'general',
     tags: ['casual', 'discussion', 'lifestyle'],
     title: 'Taking a weekday off solely to stay home, read, and do zero errands is massively underrated',
@@ -390,23 +406,23 @@ export const THREADS_PART_A = [
     id: 201,
     userId: 'u_tomas',
     categoryId: 'gaming',
-    tags: ['debate', 'hardware', 'recommendation'],
-    title: '1440p OLED build dilemma: spend extra on an X3D CPU or step up a GPU tier instead?',
+    tags: ['discussion', 'weekly', 'recommendations'],
+    title: 'What are you playing this week, and is anything actually holding your attention?',
     content:
-      'Helping a cousin put together a 1440p 240Hz build this month and memory/storage prices already chewed up $160 more than last spring. At 1440p mixed single-player RPGs and tactical shooters, would you pair a Ryzen 5 9600X with an RX 9070 XT / RTX 5070 Ti, or squeeze in a 7800X3D and drop down a GPU tier?\n\nMy instinct says GPU every day of the week above 1080p, unless they live inside CPU-bound grand strategy or extraction shooters.',
+      'Finally wrapped up a 45-hour tactical RPG run over the weekend and now my library feels weirdly empty. Between big open-world releases and smaller indie roguelikes, what has genuinely kept you coming back after work this week?',
     mediaPath: '../../shared/assets/media/gaming-rig.jpg',
     mediaKind: 'image',
     mediaAlt: 'Frameless OLED gaming monitor running a dark fantasy RPG beside a matte dark controller and wine-red bias lighting',
     views: 590,
     score: 52,
-    isSolved: true,
+    isSolved: false,
     isFeatured: true,
-    createdAt: hoursAgo(3.2),
+    createdAt: hoursAgo(1.2),
     updatedAt: null,
   },
   {
     id: 202,
-    userId: 'u_devon',
+    userId: 'u_leo',
     categoryId: 'gaming',
     tags: ['discussion', 'design', 'rpg'],
     title: 'Turning off the minimap in open-world RPGs makes exploration twice as memorable',
@@ -594,20 +610,20 @@ export const THREADS_PART_A = [
   },
   {
     id: 212,
-    userId: 'u_mira',
+    userId: 'u_maya',
     categoryId: 'gaming',
-    tags: ['recommendation', 'strategy', 'cozy'],
-    title: 'Slow-burn logistics & city builders where you optimize gracefully without constant disaster alarms',
+    tags: ['casual', 'weekly', 'rpg'],
+    title: 'What are you playing this week, and is anything actually holding your attention?',
     content:
-      'Sometimes after debugging distributed queues all day I still want belt ratios and train signaling — just without random meteor strikes wiping out three hours of layout work. Favorites that nail relaxed complexity?',
+      'Bounced off three massive open-world games this month before finally clicking with a 15-hour tactical indie I grabbed on sale.\n\nCurious what everyone has on their weekend rotation right now — new releases, comfort replays, or anything unexpectedly good.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
-    views: 238,
-    score: 29,
-    isSolved: true,
+    views: 318,
+    score: 44,
+    isSolved: false,
     isFeatured: false,
-    createdAt: daysAgo(13.4),
+    createdAt: hoursAgo(0.6),
     updatedAt: null,
   },
   {
@@ -690,18 +706,18 @@ export const THREADS_PART_A = [
     id: 301,
     userId: 'u_yuki',
     categoryId: 'anime',
-    tags: ['discussion', 'craft', 'seasonal'],
-    title: 'Character acting vs explosive sakuga: why quiet 12-second pencil cuts stick longer than laser beams',
+    tags: ['recommendations', 'discussion', 'endings'],
+    title: 'Anime with an actually good ending that does not rush the final two episodes?',
     content:
-      'Don’t get me wrong, I love a wild impact-frame climax as much as anyone — but the scenes I replay all year are usually subtle weight shifts: someone hesitating before setting down a teacup, hair catching wind across a bus window, or a slight shoulder drop during bad news.\n\nFinished sketching a practice keyframe breakdown on peg-bar paper last night to study how Studio SHAFT and Kyoto Animation time those micro-pauses on 3s and 2s.',
+      'Too many great 12- or 24-episode series build incredible momentum only to cram three arcs into a slideshow finale. Looking for completed shows—any genre—where the final episode genuinely lands the emotional payoff.',
     mediaPath: '../../shared/assets/media/anime-desk.jpg',
     mediaKind: 'image',
     mediaAlt: 'Hand-drawn anime character layout sketch on translucent animation paper over a warm illuminated tracing pad',
     views: 518,
     score: 67,
-    isSolved: false,
+    isSolved: true,
     isFeatured: true,
-    createdAt: hoursAgo(4.5),
+    createdAt: hoursAgo(2.8),
     updatedAt: null,
   },
   {
@@ -930,20 +946,20 @@ export const THREADS_PART_A = [
   },
   {
     id: 314,
-    userId: 'u_tomas',
+    userId: 'u_ren',
     categoryId: 'anime',
-    tags: ['recommendation', 'sci-fi'],
-    title: 'Harder sci-fi anime from the last decade that feels closer to classic 90s cyberpunk?',
+    tags: ['recommendation', 'discussion'],
+    title: 'Anime with an actually good ending that did not stall for a sequel hook?',
     content:
-      'Just wrapped *Ghost in the Shell: Stand Alone Complex* for the third time and craving grounded cybernetics, corporate espionage, or orbital-mechanics sci-fi (*Planetes* vibes) without magic-tech handwaving.',
+      'Tired of getting invested in 12 episodes only to hit a "read the manga" cliffhanger. Looking for shows that wrap up their own story cleanly — any genre works, from *Odd Taxi* and *Mob Psycho* to shorter OVAs.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
-    views: 245,
-    score: 32,
-    isSolved: true,
+    views: 385,
+    score: 57,
+    isSolved: false,
     isFeatured: false,
-    createdAt: daysAgo(17.5),
+    createdAt: hoursAgo(1.4),
     updatedAt: null,
   },
   {
@@ -1168,20 +1184,20 @@ export const THREADS_PART_A = [
   },
   {
     id: 411,
-    userId: 'u_kael',
+    userId: 'u_noah',
     categoryId: 'web-novels',
     tags: ['question', 'reading-habits'],
-    title: 'Do you track 10+ ongoing serials weekly, or strictly binge completed arcs every six months?',
+    title: 'Do you track 10+ ongoing serials weekly, or strictly binge completed arcs every few months?',
     content:
       'Following six active serials chapter-by-chapter leaves me mixing up secondary guild captains by Thursday. Waiting 3 months for a 60-chapter arc lets the pacing breathe properly.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
-    views: 215,
-    score: 24,
+    views: 295,
+    score: 36,
     isSolved: false,
     isFeatured: false,
-    createdAt: daysAgo(12.8),
+    createdAt: hoursAgo(3.1),
     updatedAt: null,
   },
   {

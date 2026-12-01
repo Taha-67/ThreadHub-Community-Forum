@@ -1,7 +1,7 @@
 // ThreadHub — Shared Community Dataset (112 Discussions across 7 Categories)
 // Clearly designated demonstration data inspired by public community discussion patterns (see RESEARCH-CONTENT-SOURCES.md).
 
-import { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg, THREADS_PART_A } from './data-threads-a.js';
+import { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg, makeAvatarSvg, THREADS_PART_A } from './data-threads-a.js';
 import { THREADS_PART_B } from './data-threads-b.js';
 import { INITIAL_REPLIES } from './data-replies.js';
 
@@ -236,7 +236,109 @@ export const INITIAL_USERS = [
     joinedAt: '2025-03-11',
     earnedBadges: ['catalyst', 'scribe', 'curator'],
   },
+  {
+    id: 'u_maya',
+    handle: 'maya_k',
+    displayName: 'Maya Kapoor',
+    nameColorId: 'champagne',
+    avatar: makeAvatarSvg({ initials: 'MK', bg: '#211419', accent: '#e6c692' }),
+    bio: 'Tactical RPG player, weekend trail hiker, and sucker for games under 20 hours.',
+    specialty: 'Indie & Tactical RPGs',
+    joinedAt: '2025-04-04',
+    earnedBadges: ['curator'],
+  },
+  {
+    id: 'u_ren',
+    handle: 'ren_t',
+    displayName: 'Ren Takahashi',
+    nameColorId: 'mist-violet',
+    avatar: makeAvatarSvg({ initials: 'RT', bg: '#16111e', accent: '#c6a8f4' }),
+    bio: 'Late-night mecha and mystery anime fan hunting shows that actually finish cleanly.',
+    specialty: 'Seasonal Anime & OVAs',
+    joinedAt: '2025-04-19',
+    earnedBadges: ['scribe'],
+  },
+  {
+    id: 'u_claire',
+    handle: 'claire_w',
+    displayName: 'Claire Wu',
+    nameColorId: 'mineral-sage',
+    avatar: makeAvatarSvg({ initials: 'CW', bg: '#101a16', accent: '#90d4b0' }),
+    bio: 'Half-marathon runner learning hypertrophy basics and simple meal prep.',
+    specialty: 'Running & Gym Basics',
+    joinedAt: '2025-05-02',
+    earnedBadges: ['helper'],
+  },
+  {
+    id: 'u_hana',
+    handle: 'hana_b',
+    displayName: 'Hana Baek',
+    nameColorId: 'silk-ember',
+    avatar: makeAvatarSvg({ initials: 'HB', bg: '#221216', accent: '#f48a8e' }),
+    bio: 'Action manhwa reader, amateur ink sketcher, and collector of clean panel layouts.',
+    specialty: 'Manhwa & Fight Panels',
+    joinedAt: '2025-05-14',
+    earnedBadges: ['curator'],
+  },
+  {
+    id: 'u_darius',
+    handle: 'darius_m',
+    displayName: 'Darius Brooks',
+    nameColorId: 'frost-slate',
+    avatar: makeAvatarSvg({ initials: 'DB', bg: '#101720', accent: '#93c6f6' }),
+    bio: 'Practical desk builder proving you do not need a $2,000 setup to stay comfortable.',
+    specialty: 'Budget Setups & Audio',
+    joinedAt: '2025-06-08',
+    earnedBadges: ['helper'],
+  },
+  {
+    id: 'u_leo',
+    handle: 'leo_f',
+    displayName: 'Leo Fernandez',
+    nameColorId: 'soft-ochre',
+    avatar: makeAvatarSvg({ initials: 'LF', bg: '#201610', accent: '#eca87c' }),
+    bio: 'Hudless RPG explorer and weekend street photographer.',
+    specialty: 'Open Worlds & Cameras',
+    joinedAt: '2025-06-22',
+    earnedBadges: ['curator'],
+  },
+  {
+    id: 'u_noah',
+    handle: 'noah_g',
+    displayName: 'Noah Gallagher',
+    nameColorId: 'velvet-rose',
+    avatar: makeAvatarSvg({ initials: 'NG', bg: '#221017', accent: '#ee7d95' }),
+    bio: 'Audiobook and web-serial binge reader who refuses to juggle 12 weekly chapters.',
+    specialty: 'Serials & Audiobooks',
+    joinedAt: '2025-07-11',
+    earnedBadges: ['scribe'],
+  },
+  {
+    id: 'u_chloe',
+    handle: 'chloe_r',
+    displayName: 'Chloe Rivera',
+    nameColorId: 'default',
+    avatar: makeAvatarSvg({ initials: 'CR', bg: '#181416', accent: '#eae2e5' }),
+    bio: 'Slow-Thursday cook, thrift-store lamp restorer, and casual reader.',
+    specialty: 'Everyday Life & Cooking',
+    joinedAt: '2025-08-03',
+    earnedBadges: ['curator'],
+  },
 ];
+
+// Development-only simulated moderator/administrator persona (never exposed in public signup)
+export const DEMO_ADMIN_USER = {
+  id: 'u_admin_demo',
+  handle: 'staff_mod',
+  displayName: 'Morgan Hale (Staff)',
+  nameColorId: 'velvet-rose',
+  avatar: makeAvatarSvg({ initials: 'MH', bg: '#2a0d16', accent: '#ee7d95' }),
+  bio: 'Simulated administrator review state for testing feature/unfeature and moderation queue controls.',
+  specialty: 'Community Stewardship (Demo)',
+  joinedAt: '2024-02-01',
+  earnedBadges: ['chronicler', 'curator'],
+  isAdminDemo: true,
+};
 
 export const INITIAL_THREADS = [...THREADS_PART_A, ...THREADS_PART_B];
 
@@ -390,3 +492,71 @@ export const INITIAL_SAVES_BY_USER = {
   u_riley: [101, 201, 301, 401, 601, 704],
   u_alex: [201, 501, 602, 701, 703],
 };
+
+// Export helper mapping prototype dataset to the production database/seed.php JSON contract.
+export function buildHydrogenSeedExport({ users = INITIAL_USERS, threads = INITIAL_THREADS, replies = INITIAL_REPLIES } = {}) {
+  const catIdMap = {
+    general: 1,
+    gaming: 2,
+    anime: 3,
+    'web-novels': 4,
+    fitness: 5,
+    comics: 6,
+    'tech-setup': 7,
+  };
+  const userIdMap = new Map();
+  users.forEach((u, idx) => userIdMap.set(u.id, idx + 1));
+
+  const replyIdMap = new Map();
+  replies.forEach((r, idx) => replyIdMap.set(r.id, idx + 1));
+
+  const toMysqlDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 19).replace('T', ' ') : null);
+
+  return {
+    schema_version: '2.0.0',
+    users: users.map((u, idx) => ({
+      id: idx + 1,
+      username: u.handle,
+      display_name: u.displayName,
+      email: `${u.handle}@example.test`,
+      password_hash: '$2y$12$demoPlaceholderHashNotForProductionUse00000000000000000',
+      avatar_path: u.avatar,
+      bio: u.bio,
+      username_color: '#F3ECEE',
+      reputation_xp: 0,
+      session_version: 1,
+      created_at: `${u.joinedAt || '2025-01-01'} 12:00:00`,
+    })),
+    threads: threads
+      .filter((t) => !t.isDeleted)
+      .map((t) => ({
+        id: Number(t.id),
+        user_id: userIdMap.get(t.userId) || 1,
+        category_id: catIdMap[t.categoryId] || 1,
+        title: t.title,
+        content: t.content,
+        media_path: t.mediaPath || null,
+        media_kind: t.mediaKind || null,
+        views: t.views || 0,
+        is_solved: t.isSolved ? 1 : 0,
+        is_featured: t.isFeatured ? 1 : 0,
+        vote_score: t.score || 0,
+        reply_count: replies.filter((r) => r.threadId === t.id && !r.isDeletedPlaceholder).length,
+        created_at: toMysqlDate(t.createdAt),
+        updated_at: toMysqlDate(t.updatedAt),
+      })),
+    replies: replies.map((r) => ({
+      id: replyIdMap.get(r.id),
+      thread_id: Number(r.threadId),
+      user_id: userIdMap.get(r.userId) || 1,
+      parent_id: r.parentId ? replyIdMap.get(r.parentId) || null : null,
+      content: r.isDeletedPlaceholder ? null : r.content,
+      media_path: r.mediaPath || null,
+      media_kind: r.mediaKind || null,
+      vote_score: r.score || 0,
+      deleted_at: r.isDeletedPlaceholder ? toMysqlDate(r.createdAt) : null,
+      created_at: toMysqlDate(r.createdAt),
+      updated_at: toMysqlDate(r.updatedAt),
+    })),
+  };
+}

@@ -751,3 +751,82 @@ export function buildRulesHandbookView(store, { showBackButton = true, showEyebr
   root.append(backBar, header, guidelineGrid, categoryGuide, faqSection);
   return root;
 }
+
+
+export function buildModerationView(store) {
+  const s = store.getState();
+  const root = el('section', { className: 'th-handbook-view', 'aria-label': 'Moderation Queue' });
+
+  if (s.role !== 'admin') {
+    root.appendChild(
+      el('div', { className: 'th-handbook-hero' }, [
+        el('h1', { className: 'th-handbook-title' }, 'Administrator Access Required'),
+        el('p', { className: 'th-handbook-lead' }, 'Switch to Admin Demo inside Dev Review controls to inspect moderation tools.'),
+      ])
+    );
+    return root;
+  }
+
+  const allThreads = store.getVisibleThreads ? store.getVisibleThreads() : [];
+  const header = el('header', { className: 'th-handbook-hero' }, [
+    el('div', { className: 'th-handbook-eyebrow' }, [
+      svgIcon(V_ICONS.shield, { size: 15 }),
+      el('span', {}, 'SIMULATED MODERATION QUEUE · DEV REVIEW ONLY'),
+    ]),
+    el('h1', { className: 'th-handbook-title' }, 'Community Stewardship & Featuring'),
+    el(
+      'p',
+      { className: 'th-handbook-lead' },
+      'Administrator review state for curating Featured discussions and removing policy-violating posts. Production role enforcement, audit trails, and server authorization belong to the PHP/MySQL backend.'
+    ),
+  ]);
+
+  const list = el('div', { className: 'th-activity-list' });
+  allThreads.slice(0, 12).forEach((t) => {
+    const author = store.getUserById(t.userId);
+    const cat = store.getCategory(t.categoryId);
+    list.appendChild(
+      el('div', { className: 'th-activity-item' }, [
+        el('div', { className: 'th-activity-top' }, [
+          el('span', { className: 'th-cat-pill-link' }, cat.name),
+          t.isFeatured ? el('span', { className: 'th-kind-tag th-kind-tag--thread' }, 'Featured') : null,
+          el('span', { className: 'th-activity-time' }, `@${author?.handle || 'member'} · ${formatRelativeTime(t.createdAt)}`),
+        ]),
+        el('div', { className: 'th-activity-title' }, t.title),
+        el('div', { className: 'th-activity-foot' }, [
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-ghost-btn-sm',
+              onClick: () => store.toggleThreadFeatured(t.id),
+            },
+            t.isFeatured ? 'Unfeature' : 'Feature Discussion'
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-ghost-btn-sm',
+              onClick: () => store.selectThread(t.id),
+            },
+            'Inspect'
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'th-danger-btn',
+              style: { padding: '5px 10px', fontSize: '12px' },
+              onClick: () => store.removeThreadModeration(t.id),
+            },
+            'Remove Post'
+          ),
+        ]),
+      ])
+    );
+  });
+
+  root.append(header, list);
+  return root;
+}

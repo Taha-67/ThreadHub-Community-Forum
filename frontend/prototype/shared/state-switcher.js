@@ -65,7 +65,7 @@ export function mountDemoSwitcher(store, { activeSlug, currentSlug, onOpenAuth =
     ]);
 
     const roleGroup = el('div', { className: 'demo-group' }, [
-      el('div', { className: 'demo-label' }, 'Active Perspective'),
+      el('div', { className: 'demo-label' }, 'Dev Review States'),
       el(
         'div',
         { className: 'demo-role-pills' },
@@ -73,6 +73,7 @@ export function mountDemoSwitcher(store, { activeSlug, currentSlug, onOpenAuth =
           { id: 'guest', label: 'Guest' },
           { id: 'member', label: 'Member (@riley)' },
           { id: 'owner', label: 'Owner (@alex)' },
+          { id: 'admin', label: 'Admin (@mira)' },
         ].map((r) =>
           el(
             'button',
@@ -87,8 +88,8 @@ export function mountDemoSwitcher(store, { activeSlug, currentSlug, onOpenAuth =
         )
       ),
       user
-        ? el('div', { className: 'demo-note' }, `Signed in as ${user.displayName} (@${user.handle})`)
-        : el('div', { className: 'demo-note' }, 'Browsing public community in read-only mode.'),
+        ? el('div', { className: 'demo-note' }, `Dev persona: ${user.displayName} (@${user.handle})${s.role === 'admin' ? ' · Admin' : ''}`)
+        : el('div', { className: 'demo-note' }, 'Browsing as logged-out Guest.'),
     ]);
 
     const actionList = [];
