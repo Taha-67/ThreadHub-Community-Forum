@@ -9,8 +9,6 @@ use ThreadHub\Http\Request;
 
 final class Session
 {
-    private const MAX_VIEWED_CACHE = 500;
-
     public static function start(Config $config): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -265,9 +263,6 @@ final class Session
             return false;
         }
 
-        if (count($_SESSION['viewed_threads']) >= self::MAX_VIEWED_CACHE) {
-            array_shift($_SESSION['viewed_threads']);
-        }
         $_SESSION['viewed_threads'][$threadId] = true;
 
         return true;
