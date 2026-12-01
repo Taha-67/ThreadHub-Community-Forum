@@ -851,6 +851,9 @@ function renderFeedView(snap) {
     headline = 'My Posts';
     subline = myPosts ? 'Your discussions and replies.' : currentUser ? `Started by ${currentUser.displayName} (@${currentUser.handle}).` : '';
   }
+  if (!production) {
+    subline = `${subline ? `${subline} · ` : ''}Static preview. Accounts and activity are simulated.`;
+  }
 
   const filterChips = [];
   if (snap.tagFilter) {
