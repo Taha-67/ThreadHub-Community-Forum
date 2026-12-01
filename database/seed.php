@@ -36,7 +36,7 @@ if ($args['help']) {
     echo "Usage:\n";
     echo "  php database/seed.php [--db=<name>] [--dataset=<path>] [--benchmark]\n\n";
     echo "Options:\n";
-    echo "  --db=<name>        Target database name (defaults to .env DB_NAME, config/local.php, or threadhub_v2)\n";
+    echo "  --db=<name>        Target database name (defaults to the application database configuration)\n";
     echo "  --dataset=<path>   Dataset JSON path (default: database/datasets/hydrogen_dataset.json)\n";
     echo "  --benchmark        Include optional benchmark fixtures from dataset if present\n";
     echo "  --dry-run          Validate and roll back an import in the isolated test database\n";
@@ -49,9 +49,8 @@ if ($args['help']) {
 }
 
 $rootDir = dirname(__DIR__);
-$envConfig = loadSeedDotEnv($rootDir . '/.env');
-$appConfig = loadSeedPhpConfig($rootDir . '/config/app.php');
-$localConfig = loadSeedPhpConfig($rootDir . '/config/local.php');
+require_once $rootDir . '/src/bootstrap.php';
+$config = new \ThreadHub\Config();
 
 $datasetPath = $args['dataset'] ?? ($rootDir . '/database/datasets/hydrogen_dataset.json');
 if (!preg_match('/^([a-zA-Z]:[\\\\\\/]|\\/)/', $datasetPath)) {
@@ -76,12 +75,7 @@ if (!is_array($dataset)) {
     exit(1);
 }
 
-$dbName = $args['db']
-    ?? ($envConfig['DB_NAME'] ?? null)
-    ?? ($localConfig['db']['database'] ?? null)
-    ?? ($appConfig['db']['database'] ?? null)
-    ?? 'threadhub_v2';
-$dbName = trim((string) $dbName);
+$dbName = trim((string) ($args['db'] ?? $config->get('db.database', 'threadhub_v2')));
 
 if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/', $dbName)) {
     fwrite(STDERR, "[ERROR] Invalid database name '{$dbName}'.\n");
@@ -97,27 +91,10 @@ if ($args['dry_run'] && $dbName !== 'threadhub_v2_test') {
     exit(1);
 }
 
-require_once $rootDir . '/src/bootstrap.php';
-
-$host = trim((string) ($args['host']
-    ?? ($envConfig['DB_HOST'] ?? null)
-    ?? ($localConfig['db']['host'] ?? null)
-    ?? ($appConfig['db']['host'] ?? '127.0.0.1')));
-
-$port = (int) ($args['port']
-    ?? ($envConfig['DB_PORT'] ?? null)
-    ?? ($localConfig['db']['port'] ?? null)
-    ?? ($appConfig['db']['port'] ?? 3306));
-
-$user = (string) ($args['user']
-    ?? ($envConfig['DB_USER'] ?? null)
-    ?? ($localConfig['db']['username'] ?? null)
-    ?? ($appConfig['db']['username'] ?? ''));
-
-$pass = (string) ($args['pass']
-    ?? ($envConfig['DB_PASS'] ?? null)
-    ?? ($localConfig['db']['password'] ?? null)
-    ?? ($appConfig['db']['password'] ?? ''));
+$host = trim((string) ($args['host'] ?? $config->get('db.host', '127.0.0.1')));
+$port = (int) ($args['port'] ?? $config->get('db.port', 3306));
+$user = (string) ($args['user'] ?? $config->get('db.username', ''));
+$pass = (string) ($args['pass'] ?? $config->get('db.password', ''));
 
 if ($user === '') {
     fwrite(STDERR, "[ERROR] Database username is not configured. Check .env or config/local.php.\n");
@@ -474,55 +451,6 @@ function bundledAsset(?string $path): ?string
         throw new RuntimeException('Dataset references an unavailable bundled asset.');
     }
     return 'bundled:' . $asset;
-}
-
-/**
- * @return array<string, string>
- */
-function loadSeedDotEnv(string $path): array
-{
-    if (!is_file($path)) {
-        return [];
-    }
-    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    if (!is_array($lines)) {
-        return [];
-    }
-    $vars = [];
-    foreach ($lines as $line) {
-        $trimmed = trim($line);
-        if ($trimmed === '' || str_starts_with($trimmed, '#')) {
-            continue;
-        }
-        $eqPos = strpos($trimmed, '=');
-        if ($eqPos === false) {
-            continue;
-        }
-        $key = trim(substr($trimmed, 0, $eqPos));
-        $val = trim(substr($trimmed, $eqPos + 1));
-        if (
-            (str_starts_with($val, '"') && str_ends_with($val, '"'))
-            || (str_starts_with($val, "'") && str_ends_with($val, "'"))
-        ) {
-            $val = substr($val, 1, -1);
-        }
-        if ($key !== '') {
-            $vars[$key] = $val;
-        }
-    }
-    return $vars;
-}
-
-/**
- * @return array<string, mixed>
- */
-function loadSeedPhpConfig(string $path): array
-{
-    if (!is_file($path)) {
-        return [];
-    }
-    $loaded = require $path;
-    return is_array($loaded) ? $loaded : [];
 }
 
 function assertSeedSchemaCompatible(PDO $pdo): void

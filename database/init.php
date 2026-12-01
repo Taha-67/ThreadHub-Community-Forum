@@ -45,7 +45,7 @@ if ($args['help']) {
     echo "Usage:\n";
     echo "  php database/init.php [--db=<name>] [--host=<host>] [--port=<port>] [--user=<user>] [--pass=<pass>]\n\n";
     echo "Options:\n";
-    echo "  --db=<name>      Target database name (defaults to .env DB_NAME, config/local.php, or threadhub_v2)\n";
+    echo "  --db=<name>      Target database name (defaults to the application database configuration)\n";
     echo "  --host=<host>    MariaDB/MySQL host (default: config/env or 127.0.0.1)\n";
     echo "  --port=<port>    MariaDB/MySQL port (default: config/env or 3306)\n";
     echo "  --user=<user>    Database username for connection/DDL\n";
@@ -55,16 +55,11 @@ if ($args['help']) {
 }
 
 $rootDir = dirname(__DIR__);
+require_once $rootDir . '/src/Config.php';
+$config = new \ThreadHub\Config();
 $envConfig = loadDotEnv($rootDir . '/.env');
-$appConfig = loadPhpConfig($rootDir . '/config/app.php');
-$localConfig = loadPhpConfig($rootDir . '/config/local.php');
 
-$dbName = $args['db']
-    ?? ($envConfig['DB_NAME'] ?? null)
-    ?? ($localConfig['db']['database'] ?? null)
-    ?? ($appConfig['db']['database'] ?? null)
-    ?? 'threadhub_v2';
-$dbName = trim((string) $dbName);
+$dbName = trim((string) ($args['db'] ?? $config->get('db.database', 'threadhub_v2')));
 
 if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/', $dbName)) {
     fwrite(STDERR, "[ERROR] Invalid database name '{$dbName}'. Allowed pattern: ^[a-zA-Z0-9_]{1,64}$.\n");
@@ -76,24 +71,10 @@ if (in_array(strtolower($dbName), SYSTEM_SCHEMAS, true)) {
     exit(1);
 }
 
-$host = trim((string) ($args['host']
-    ?? ($envConfig['DB_HOST'] ?? null)
-    ?? ($localConfig['db']['host'] ?? null)
-    ?? ($appConfig['db']['host'] ?? '127.0.0.1')));
-
-$port = (int) ($args['port']
-    ?? ($envConfig['DB_PORT'] ?? null)
-    ?? ($localConfig['db']['port'] ?? null)
-    ?? ($appConfig['db']['port'] ?? 3306));
-
-$runtimeUser = $args['user']
-    ?? ($envConfig['DB_USER'] ?? null)
-    ?? ($localConfig['db']['username'] ?? null)
-    ?? ($appConfig['db']['username'] ?? '');
-$runtimePass = $args['pass']
-    ?? ($envConfig['DB_PASS'] ?? null)
-    ?? ($localConfig['db']['password'] ?? null)
-    ?? ($appConfig['db']['password'] ?? '');
+$host = trim((string) ($args['host'] ?? $config->get('db.host', '127.0.0.1')));
+$port = (int) ($args['port'] ?? $config->get('db.port', 3306));
+$runtimeUser = $args['user'] ?? $config->get('db.username', '');
+$runtimePass = $args['pass'] ?? $config->get('db.password', '');
 
 $adminUser = $args['user']
     ?? (getenv('DB_ADMIN_USER') ?: ($envConfig['DB_ADMIN_USER'] ?? 'root'));
@@ -256,18 +237,6 @@ function loadDotEnv(string $path): array
     }
 
     return $vars;
-}
-
-/**
- * @return array<string, mixed>
- */
-function loadPhpConfig(string $path): array
-{
-    if (!is_file($path)) {
-        return [];
-    }
-    $loaded = require $path;
-    return is_array($loaded) ? $loaded : [];
 }
 
 function connectServer(string $host, int $port, string $user, string $pass): PDO

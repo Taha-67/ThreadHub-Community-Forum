@@ -1,7 +1,31 @@
 -- Apply to schema 2.0.0 with the database maintenance account.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS role ENUM('member', 'admin') NOT NULL DEFAULT 'member';
-ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS theme ENUM('oled', 'dark', 'light', 'system') NOT NULL DEFAULT 'oled';
-ALTER TABLE threads ADD COLUMN IF NOT EXISTS tags JSON DEFAULT NULL;
+-- Check each column so the migration can be reapplied in MySQL and MariaDB.
+SET @threadhub_forum_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'),
+    'SET @threadhub_forum_noop = 0',
+    'ALTER TABLE users ADD COLUMN role ENUM(''member'', ''admin'') NOT NULL DEFAULT ''member'''
+);
+PREPARE threadhub_forum_statement FROM @threadhub_forum_ddl;
+EXECUTE threadhub_forum_statement;
+DEALLOCATE PREPARE threadhub_forum_statement;
+
+SET @threadhub_forum_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_preferences' AND COLUMN_NAME = 'theme'),
+    'SET @threadhub_forum_noop = 0',
+    'ALTER TABLE user_preferences ADD COLUMN theme ENUM(''oled'', ''dark'', ''light'', ''system'') NOT NULL DEFAULT ''oled'''
+);
+PREPARE threadhub_forum_statement FROM @threadhub_forum_ddl;
+EXECUTE threadhub_forum_statement;
+DEALLOCATE PREPARE threadhub_forum_statement;
+
+SET @threadhub_forum_ddl = IF(
+    EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'threads' AND COLUMN_NAME = 'tags'),
+    'SET @threadhub_forum_noop = 0',
+    'ALTER TABLE threads ADD COLUMN tags JSON DEFAULT NULL'
+);
+PREPARE threadhub_forum_statement FROM @threadhub_forum_ddl;
+EXECUTE threadhub_forum_statement;
+DEALLOCATE PREPARE threadhub_forum_statement;
 
 CREATE TABLE IF NOT EXISTS notifications (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
