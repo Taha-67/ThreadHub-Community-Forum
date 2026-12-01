@@ -14,6 +14,7 @@ import {
   createAnimatedWordmark,
   createAnimatedEmblem,
   createMemberAvatar,
+  readableHandleColor,
   readClipboardOrFileImage,
   copyText,
 } from './ui-helpers.js';
@@ -235,7 +236,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         createMemberAvatar(user, { className: 'th-hc-avatar', size: 44 }),
         el('div', { className: 'th-hc-names' }, [
           el('div', { className: 'th-hc-dn' }, user.displayName),
-          el('div', { className: 'th-hc-handle', style: { color: colorHex } }, `@${user.handle}`),
+          el('div', { className: 'th-hc-handle', style: { color: readableHandleColor(colorHex) } }, `@${user.handle}`),
         ]),
         el('span', { className: 'th-hc-xp' }, `${stats.xp} XP`),
       ]),
@@ -1161,7 +1162,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             leading: createMemberAvatar(u, { className: 'th-cmd-av', size: 24 }),
             label: `${u.displayName}`,
             sub: `${u.specialty || 'Community Member'}`,
-            badge: el('span', { style: { color: colorHex } }, `@${u.handle}`),
+            badge: el('span', { style: { color: readableHandleColor(colorHex) } }, `@${u.handle}`),
             run: () => store.openProfile(u.id),
           };
         })

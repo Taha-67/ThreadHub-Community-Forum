@@ -388,6 +388,7 @@ dialog::backdrop {
 }
 
 [data-theme="light"] {
+  --th-handle-weight: 33%;
   --th-logo-primary: #1c1317;
   --th-logo-accent: #8e1f36;
 }
