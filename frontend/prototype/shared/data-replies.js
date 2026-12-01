@@ -1579,7 +1579,7 @@ export const INITIAL_REPLIES = [
     parentId: null,
     userId: 'u_leo',
     content:
-      'Finally started *Into the Breach* on Steam Deck before bed and somehow lost three hours to a single squad run. Tight 15-minute missions beat 90-hour map checklists right now.',
+      'Dropping GPU clock manually to 800 MHz alongside a 9W cap stabilized *Into the Breach* and *Slay the Spire* at dead-silent fan speeds — barely touches 18% battery per hour.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1595,7 +1595,7 @@ export const INITIAL_REPLIES = [
     parentId: 'r_212_1',
     userId: 'u_maya',
     content:
-      'That is the exact sweet spot, @leo_f — which tactical squad stuck for you? Still haven’t unlocked the frozen titans.',
+      'Good call on locking the GPU clock, @leo_f — keeping it off auto stopped the tiny frame-time spikes during heavy particle effects too.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1611,7 +1611,7 @@ export const INITIAL_REPLIES = [
     parentId: null,
     userId: 'u_darius',
     content:
-      'Replaying *Dishonored 2* completely non-lethal without quicksaving every corner. Making messy improvisation count makes every level feel fresh.',
+      'Half-rate shading + 40 Hz refresh lock on older AA titles gives nearly 5.5 hours without noticeably softening UI text.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1627,7 +1627,7 @@ export const INITIAL_REPLIES = [
     parentId: null,
     userId: 'u_yuki',
     content:
-      '*Ping Pong the Animation* (11 episodes, zero filler) and *Vivy: Fluorite Eye’s Song* (13 episodes, self-contained sci-fi) both stick their landings cleanly, @ren_t.',
+      'Yutaka Yamada’s acoustic guitar themes and Masaru Yokoyama’s strings in *Your Lie in April* are timeless, and Kevin Penkin’s *Made in Abyss* ambient cues hit hard too, @ren_t.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1643,7 +1643,7 @@ export const INITIAL_REPLIES = [
     parentId: 'r_314_1',
     userId: 'u_ren',
     content:
-      '*Ping Pong* is a classic! Adding *Vivy* to Friday’s watchlist — love when 1-cour originals actually write an ending.',
+      'Completely agree — acoustic instrumentation mixed slightly under room ambience always ages way better than heavy synth swells.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1659,7 +1659,7 @@ export const INITIAL_REPLIES = [
     parentId: null,
     userId: 'u_marcus',
     content:
-      'Totally normal, @claire_w — seated leg curls lock your hip at ~90° so the hamstrings are already stretched across the hip joint while working at the knee. Plus different pulley cam ratios between brands can make "50 kg" feel wildly different.',
+      'Give it about 3 weeks for circadian core temp to shift, @claire_w. Adding 500 ml lightly salted water + a banana 20 minutes before warming up plus two extra ramp-up sets brought my morning squat numbers right back.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1675,7 +1675,7 @@ export const INITIAL_REPLIES = [
     parentId: 'r_512_1_fresh',
     userId: 'u_claire',
     content:
-      'Good to know it is leverage and cam geometry rather than sudden weakness! Dropping ego weight and controlling the eccentric felt much cleaner today.',
+      'Tried extra electrolytes and an unhurried 8-minute ramp-up this morning and bar speed on bench jumped noticeably already.',
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,

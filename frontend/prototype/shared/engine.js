@@ -127,9 +127,8 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     feedSort: 'recent', // 'recent' | 'top' | 'discussed'
     commentSort: 'top', // 'top' | 'new' | 'old'
     page: 1,
-    leftSidebarCollapsed: readSidebarPref('leftCollapsed', false),
-    rightSidebarCollapsed: readSidebarPref('rightCollapsed', false),
-    theme: readThemePref(),
+    leftSidebarCollapsed: readSidebarPref('desktopLeftCollapsed', false),
+    rightSidebarCollapsed: readSidebarPref('desktopRightCollapsed', false),
     pendingAuthAction: null,
     collapsedBranches: new Set(initialCollapsed),
     expandedMoreBranches: new Set(),
@@ -154,17 +153,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   function enrichUser(u) {
     if (!u) return null;
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ...u, username: u.handle };
   }
 
@@ -178,17 +166,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       const visibleChildren = expanded ? n.children : n.children.slice(0, 3);
       const hiddenSiblingCount = expanded ? 0 : Math.max(0, n.children.length - 3);
       const isCollapsed = state.collapsedBranches.has(n.id);
-
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
 
   return {
         ...n,
@@ -210,17 +187,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         ),
       };
     };
-
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
 
   return {
       totalCount: getReplyCount(threadId),
@@ -252,31 +218,9 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
           .filter((r) => r.userId === cu.id && !r.isDeletedPlaceholder)
           .map((r) => {
             const pt = threads.find((t) => t.id === r.threadId);
-            function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ...r, threadTitle: pt?.title || 'Discussion', author: cu };
           })
       : [];
-
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
 
   return {
       ...state,
@@ -336,17 +280,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   }
 
   function snapshotCurrentHistoryState() {
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
       view: state.view,
       selectedThreadId: state.selectedThreadId,
@@ -493,17 +426,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
   function getUserStats(userId) {
     const user = getUserById(userId);
     if (!user) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
         threadCount: 0,
         replyCount: 0,
@@ -552,17 +474,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (xp >= 700) tierLabel = 'Luminance Steward';
     else if (xp >= 500) tierLabel = 'Senior Chronicler';
     else if (xp >= 300) tierLabel = 'Regular Builder';
-
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
 
   return {
       threadCount,
@@ -650,17 +561,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         const replyTotal = replies.filter(
           (r) => r.threadId === threadId && r.userId === uid && !r.isDeletedPlaceholder
         ).length;
-        function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { user, replyTotal, isOp: uid === t.userId, weight };
       })
       .filter(Boolean);
@@ -680,17 +580,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
           ? activeThreads.length
           : activeThreads.filter((t) => t.categoryId === c.id).length;
     });
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
       totalThreads: activeThreads.length,
       totalReplies: activeReplies.length,
@@ -777,17 +666,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     const totalPages = Math.max(1, Math.ceil(all.length / perPage));
     const safePage = Math.min(Math.max(1, state.page), totalPages);
     const start = (safePage - 1) * perPage;
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
       items: all.slice(start, start + perPage),
       totalCount: all.length,
@@ -917,17 +795,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         .slice(0, 8);
     }
 
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
       categories: matchedCategories,
       members: matchedMembers,
@@ -1005,17 +872,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     t.isFeatured = !t.isFeatured;
     notify();
     showToast(t.isFeatured ? 'Discussion featured by admin' : 'Removed from Featured');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, isFeatured: t.isFeatured };
   }
 
@@ -1030,17 +886,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     notify();
     showToast('Discussion removed by moderator');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1065,17 +910,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     state.activeComposer = null;
     notify();
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, user: getCurrentUser() };
   }
 
@@ -1086,59 +920,15 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       .toLowerCase()
       .replace(/[^a-z0-9_]/g, '');
     if (cleanHandle.length < 3) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Username must be at least 3 letters, numbers, or underscores.' };
     }
     if (users.some((u) => u.handle.toLowerCase() === cleanHandle)) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: `@${cleanHandle} is already taken in this community.` };
     }
     if (!String(displayName || '').trim()) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Please add a display name for your profile.' };
     }
     if (!password || String(password).length < 12) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Password must be at least 12 characters per ThreadHub SRS.' };
     }
 
@@ -1169,50 +959,17 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.viewedProfileUserId = newId;
     notify();
     showToast(`Welcome to ThreadHub, @${cleanHandle}`);
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, user: newUser };
   }
 
   function requestPasswordReset(identifier) {
     const clean = String(identifier || '').trim().replace(/^@/, '').toLowerCase();
     if (!clean) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Enter your username or simulated email address.' };
     }
     const matched = users.find(
       (u) => u.handle.toLowerCase() === clean || `${u.handle}@threadhub.demo` === clean
     );
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return {
       ok: true,
       simulatedCode: 'TH-9482',
@@ -1222,46 +979,13 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   function completePasswordReset({ handleOrEmail, code, newPassword }) {
     if (String(code || '').trim().toUpperCase() !== 'TH-9482') {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Enter the simulated reset code TH-9482 shown above.' };
     }
     if (!newPassword || String(newPassword).length < 12) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'New password must be at least 12 characters.' };
     }
     const clean = String(handleOrEmail || '').trim().replace(/^@/, '').toLowerCase().split('@')[0];
     state.simulatedPasswords.set(clean || 'member', String(newPassword).length);
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1419,13 +1143,13 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
   function toggleLeftSidebar(force) {
     state.leftSidebarCollapsed = typeof force === 'boolean' ? force : !state.leftSidebarCollapsed;
-    writeSidebarPref('leftCollapsed', state.leftSidebarCollapsed);
+    writeSidebarPref('desktopLeftCollapsed', state.leftSidebarCollapsed);
     notify();
   }
 
   function toggleRightSidebar(force) {
     state.rightSidebarCollapsed = typeof force === 'boolean' ? force : !state.rightSidebarCollapsed;
-    writeSidebarPref('rightCollapsed', state.rightSidebarCollapsed);
+    writeSidebarPref('desktopRightCollapsed', state.rightSidebarCollapsed);
     notify();
   }
 
@@ -1472,17 +1196,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
 
     notify();
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, value: next };
   }
 
@@ -1501,17 +1214,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
       showToast('Saved to your library');
     }
     notify();
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, saved: savedNow };
   }
 
@@ -1522,17 +1224,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     t.isSolved = Boolean(solved);
     notify();
     showToast(t.isSolved ? 'Thread marked Solved' : 'Solved badge cleared');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1542,17 +1233,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     const cleanTitle = (title || '').trim();
     const cleanContent = (content || '').trim();
     if (cleanTitle.length < 3 || cleanContent.length < 3) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Title and discussion body must each be at least 3 characters.' };
     }
     const newId = nextThreadNum++;
@@ -1583,17 +1263,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     pushBrowserHistory();
     notify();
     showToast('Discussion published · +50 XP awarded');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, thread: newThread };
   }
 
@@ -1615,17 +1284,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.activeComposer = null;
     notify();
     showToast('Thread updated');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1640,17 +1298,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     notify();
     showToast('Discussion deleted');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1659,17 +1306,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (!user) return { requiresAuth: true };
     const clean = (content || '').trim();
     if (!clean && !mediaPath) {
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Add a message or attachment before posting your reply.' };
     }
     const id = `r_new_${nextReplyNum++}`;
@@ -1700,17 +1336,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.highlightedReplyId = id;
     notify();
     showToast('Reply posted · +20 XP awarded');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, reply };
   }
 
@@ -1729,17 +1354,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     state.activeComposer = null;
     notify();
     showToast('Reply updated');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1761,17 +1375,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     }
     notify();
     showToast('Reply removed');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
   }
 
@@ -1840,17 +1443,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
     if (avatar !== undefined) user.avatar = avatar;
     notify();
     showToast('Profile appearance saved');
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true, user };
   }
 
@@ -1967,17 +1559,6 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
         parentId: cfg.parentId || cfg.parentReplyId || null,
       };
       notify();
-      function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
     },
     closeComposer,
@@ -2023,43 +1604,10 @@ const ALLOWED_MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'i
 export function validateMediaFile(file) {
   if (!file) return { ok: false, error: 'No image file provided.' };
   if (!ALLOWED_MEDIA_TYPES.has(file.type)) {
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'Unsupported format. Use JPEG, PNG, WebP, or GIF.' };
   }
   if (file.size > 5 * 1024 * 1024) {
-    function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: false, error: 'File exceeds the 5 MB attachment cap.' };
   }
-  function getResolvedTheme() {
-    if (state.theme === 'system') {
-      return typeof window !== 'undefined' &&
-        window.matchMedia &&
-        window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'oled';
-    }
-    return state.theme || 'oled';
-  }
-
   return { ok: true };
 }

@@ -89,6 +89,8 @@ let leftReopenBtn = null;
 let rightReopenBtn = null;
 let drawerDialog = null;
 let drawerScroller = null;
+let communityDrawerDialog = null;
+let communityDrawerScroller = null;
 let mobileDockEl = null;
 let lastRenderedViewSignature = '';
 let lastDockScrollY = window.scrollY;
@@ -262,11 +264,23 @@ function renderGlobalHeader(snap) {
     {
       type: 'button',
       className: 'gh-theme-btn',
-      'aria-label': 'Switch theme',
+      'aria-label': `Theme: ${snap.theme}`,
       dataset: { popoverTrigger: 'true', tooltip: 'Theme' },
       onClick: () => overlays.openThemePopover(themeBtn),
     },
     [svgIcon(themeIcon, { size: 15 }), el('span', { className: 'gh-btn-label' }, 'Theme')]
+  );
+
+  const communityDrawerBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: 'mobile-community-btn',
+      'aria-label': 'Open community panel',
+      dataset: { tooltip: 'Community' },
+      onClick: openCommunityDrawer,
+    },
+    svgIcon(ICONS.sidebarRight, { size: 16 })
   );
 
   const createPostBtn = el(
@@ -325,6 +339,7 @@ function renderGlobalHeader(snap) {
       ];
 
   const rightCluster = el('div', { className: 'gh-right' }, [
+    communityDrawerBtn,
     themeBtn,
     createPostBtn,
     ...authControls,
@@ -744,6 +759,27 @@ function buildFeedCard(thread, snap) {
   return card;
 }
 
+function buildMobileCategoryStrip(snap) {
+  const cats = store.getCategories();
+  return el(
+    'div',
+    { className: 'mobile-cat-strip', role: 'navigation', 'aria-label': 'Categories' },
+    cats.map((cat) => {
+      const isAct = snap.view === 'feed' && snap.categoryFilter === cat.id && !snap.tagFilter;
+      return el(
+        'button',
+        {
+          type: 'button',
+          className: `mobile-cat-chip ${isAct ? 'is-active' : ''}`,
+          'aria-pressed': String(isAct),
+          onClick: () => store.setCategoryFilter(cat.id),
+        },
+        [el('span', { className: 'mobile-cat-hash', 'aria-hidden': 'true' }, '#'), el('span', {}, cat.name)]
+      );
+    })
+  );
+}
+
 function renderFeedView(snap) {
   const { items, totalCount, page, totalPages } = store.getPaginatedThreads();
   const cat = store.getCategory(snap.categoryFilter);
@@ -793,6 +829,11 @@ function renderFeedView(snap) {
     );
   }
 
+  const mobileCategoryStrip =
+    snap.view === 'feed' || snap.view === 'featured' || snap.view === 'solved'
+      ? buildMobileCategoryStrip(snap)
+      : null;
+
   const introHeader = el('section', { className: 'feed-header-bar' }, [
     el('div', { className: 'feed-header-copy' }, [
       el('div', { className: 'feed-title-line' }, [
@@ -816,7 +857,7 @@ function renderFeedView(snap) {
     ]),
   ]);
 
-  const container = el('div', { className: 'feed-stack' }, [introHeader]);
+  const container = el('div', { className: 'feed-stack' }, [mobileCategoryStrip, introHeader]);
 
   if (!items.length) {
     container.appendChild(
@@ -929,9 +970,7 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
   const isReplyingHere =
     snap.activeComposer?.mode === 'reply' && snap.activeComposer?.parentReplyId === node.id;
 
-  const isMobileTight = window.innerWidth <= 639;
-  const visualDepth = Math.min(depth, 3);
-  const indentPx = visualDepth === 0 ? 0 : window.innerWidth <= 440 ? 14 : isMobileTight ? 20 : 40;
+  const visualDepth = Math.min(depth, 4);
 
   const nodeEl = el('div', {
     id: `comment-${node.id}`,
@@ -941,35 +980,15 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
     dataset: {
       replyId: node.id,
       parentReplyId: node.parentId || '',
+      depth: String(visualDepth),
     },
-    style: depth > 0 && depth <= 3 ? { marginInlineStart: `${indentPx}px` } : undefined,
   });
 
   if (depth > 0) {
-    nodeEl.appendChild(el('span', { className: 'branch-elbow', 'aria-hidden': 'true' }));
+    nodeEl.appendChild(el('span', { className: 'ob-branch-elbow', 'aria-hidden': 'true' }));
   }
 
   const hasChildren = node.children.length > 0;
-  if (hasChildren || hasNextSibling) {
-    if (hasChildren) {
-      const toggleBtn = el(
-        'button',
-        {
-          type: 'button',
-          className: 'spine-toggle hit-target',
-          'aria-expanded': String(!isCollapsed),
-          'aria-label': isCollapsed
-            ? `Expand branch (${pluralize(node.descendantCount, 'reply', 'replies')})`
-            : 'Collapse branch',
-          onMouseEnter: () => highlightAncestorChain(node.id, true),
-          onMouseLeave: () => highlightAncestorChain(node.id, false),
-          onClick: () => store.toggleCollapsedBranch(node.id),
-        },
-        el('span', { className: 'spine-dot' })
-      );
-      nodeEl.append(el('span', { className: 'spine-mask', 'aria-hidden': 'true' }), toggleBtn);
-    }
-  }
 
   const avatarNode = node.isDeletedPlaceholder
     ? el('span', { className: 'deleted-av', 'aria-hidden': 'true' }, '—')
@@ -1213,7 +1232,10 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
     const visibleKids = expandedAll ? node.children : node.children.slice(0, 3);
     const hiddenCount = node.children.length - visibleKids.length;
 
-    const kidsWrap = el('div', { className: 'comment-children' });
+    const kidsWrap = el('div', {
+      className: 'ob-comment-children',
+      dataset: { depth: String(Math.min(depth + 1, 4)) },
+    });
     visibleKids.forEach((child, idx) => {
       kidsWrap.appendChild(
         renderCommentNode(child, snap, thread, depth + 1, {
@@ -1229,7 +1251,6 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
           {
             type: 'button',
             className: 'show-more-btn',
-            style: { marginInlineStart: `${window.innerWidth <= 440 ? 14 : isMobileTight ? 20 : 40}px` },
             onClick: () => store.expandMoreBranch(parentKey),
           },
           `Show ${pluralize(hiddenCount, 'more reply', 'more replies')} →`
@@ -1539,28 +1560,47 @@ function renderThreadView(snap) {
 }
 
 // =========================================================
-// Right Sidebar: Active Discussions -> Top Contributors -> Community Pulse
+// Right Sidebar & Mobile Community Drawer
 // =========================================================
-function renderRightRail(snap) {
-  rightRailEl.innerHTML = '';
+function ensureCommunityDrawer() {
+  if (communityDrawerDialog) return;
+  communityDrawerDialog = el('dialog', {
+    className: 'community-drawer',
+    'aria-label': 'Community overview',
+  });
+  communityDrawerScroller = el('div', { className: 'community-drawer-scroller' });
+  const sheet = el('div', { className: 'community-drawer-sheet' });
+  communityDrawerScroller.appendChild(sheet);
+  communityDrawerDialog.appendChild(communityDrawerScroller);
+  document.body.appendChild(communityDrawerDialog);
+
+  communityDrawerDialog.addEventListener('click', (e) => {
+    if (e.target === communityDrawerDialog || e.target === communityDrawerScroller) {
+      closeCommunityDrawer();
+    }
+  });
+  communityDrawerDialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeCommunityDrawer();
+  });
+}
+
+function openCommunityDrawer() {
+  ensureCommunityDrawer();
+  renderCommunityDrawerContent(store.getState());
+  if (!communityDrawerDialog.open) communityDrawerDialog.showModal();
+}
+
+function closeCommunityDrawer() {
+  if (communityDrawerDialog?.open) communityDrawerDialog.close();
+}
+
+function populateCommunityCards(targetEl, snap, { onNavigate } = {}) {
   const cStats = store.getCommunityStats();
-
-  const header = el('div', { className: 'right-rail-top' }, [
-    el('span', { className: 'right-rail-eyebrow' }, 'COMMUNITY'),
-    el(
-      'button',
-      {
-        type: 'button',
-        className: 'rail-collapse-btn',
-        'aria-label': 'Collapse right sidebar',
-        dataset: { tooltip: 'Collapse sidebar' },
-        onClick: () => store.toggleRightSidebar(true),
-      },
-      svgIcon(ICONS.sidebarRight, { size: 15 })
-    ),
-  ]);
-
-  rightRailEl.appendChild(header);
+  const wrapClick = (fn) => () => {
+    onNavigate?.();
+    fn();
+  };
 
   if (snap.view === 'thread') {
     const thread =
@@ -1576,7 +1616,7 @@ function renderRightRail(snap) {
         .slice(0, 3);
 
       if (author && authorStats) {
-        rightRailEl.appendChild(
+        targetEl.appendChild(
           el('section', { className: 'right-card' }, [
             el('div', { className: 'right-card-eyebrow' }, 'ABOUT THE AUTHOR'),
             el('div', { className: 'rc-author-head' }, [
@@ -1597,7 +1637,7 @@ function renderRightRail(snap) {
         );
       }
 
-      rightRailEl.appendChild(
+      targetEl.appendChild(
         el('section', { className: 'right-card' }, [
           el('div', { className: 'right-card-eyebrow' }, `PARTICIPANTS (${contributors.length})`),
           el(
@@ -1619,7 +1659,7 @@ function renderRightRail(snap) {
       );
 
       if (related.length) {
-        rightRailEl.appendChild(
+        targetEl.appendChild(
           el('section', { className: 'right-card' }, [
             el('div', { className: 'right-card-eyebrow' }, `MORE IN ${store.getCategory(thread.categoryId).name.toUpperCase()}`),
             el(
@@ -1634,7 +1674,7 @@ function renderRightRail(snap) {
                     onClick: (e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                       e.preventDefault();
-                      store.selectThread(rt.id);
+                      wrapClick(() => store.selectThread(rt.id))();
                     },
                   },
                   [
@@ -1662,7 +1702,7 @@ function renderRightRail(snap) {
       .sort((a, b) => b.stats.xp - a.stats.xp)
       .slice(0, 10);
 
-    rightRailEl.append(
+    targetEl.append(
       el('section', { className: 'right-card' }, [
         el('div', { className: 'right-card-eyebrow' }, 'REPUTATION LEDGER'),
         el('div', { className: 'rc-xp-rule-row' }, [el('strong', {}, '+50 XP'), el('span', {}, 'Per eligible discussion')]),
@@ -1690,7 +1730,7 @@ function renderRightRail(snap) {
     return;
   }
 
-  // Feed Order (Fixed per IMPLEMENTATION.md): 1. Active Discussions, 2. Top Contributors, 3. Community Pulse
+  // Feed Order: 1. Active Discussions, 2. Top Contributors, 3. Community Pulse
   const activeList = BORDEAUX_DATASET.threads
     .filter((t) => !t.isDeleted && (snap.categoryFilter === 'all' || t.categoryId === snap.categoryFilter))
     .sort((a, b) => store.getReplyCount(b.id) + b.score * 0.1 - (store.getReplyCount(a.id) + a.score * 0.1))
@@ -1702,7 +1742,7 @@ function renderRightRail(snap) {
     .sort((a, b) => b.stats.xp - a.stats.xp)
     .slice(0, 5);
 
-  rightRailEl.append(
+  targetEl.append(
     el('section', { className: 'right-card' }, [
       el('div', { className: 'right-card-eyebrow' }, 'ACTIVE DISCUSSIONS'),
       el(
@@ -1717,7 +1757,7 @@ function renderRightRail(snap) {
               onClick: (e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                 e.preventDefault();
-                store.selectThread(t.id);
+                wrapClick(() => store.selectThread(t.id))();
               },
             },
             [
@@ -1762,34 +1802,93 @@ function renderRightRail(snap) {
   );
 }
 
+function renderCommunityDrawerContent(snap) {
+  ensureCommunityDrawer();
+  const sheet = communityDrawerScroller.querySelector('.community-drawer-sheet');
+  sheet.innerHTML = '';
+  sheet.appendChild(
+    el('div', { className: 'drawer-top-head' }, [
+      el('span', { className: 'right-rail-eyebrow' }, 'COMMUNITY OVERVIEW'),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'th-icon-close',
+          'aria-label': 'Close community panel',
+          onClick: closeCommunityDrawer,
+        },
+        svgIcon(ICONS.close, { size: 18 })
+      ),
+    ])
+  );
+  populateCommunityCards(sheet, snap, { onNavigate: closeCommunityDrawer });
+}
+
+function renderRightRail(snap) {
+  rightRailEl.innerHTML = '';
+
+  const header = el('div', { className: 'right-rail-top' }, [
+    el('span', { className: 'right-rail-eyebrow' }, 'COMMUNITY'),
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'rail-collapse-btn',
+        'aria-label': 'Collapse right sidebar',
+        dataset: { tooltip: 'Collapse sidebar' },
+        onClick: () => store.toggleRightSidebar(true),
+      },
+      svgIcon(ICONS.sidebarRight, { size: 15 })
+    ),
+  ]);
+
+  rightRailEl.appendChild(header);
+  populateCommunityCards(rightRailEl, snap);
+}
+
 // =========================================================
-// Scroll-Tucking Mobile Dock (< 768px)
+// Scroll-Tucking Mobile Bottom Navigation (< 768px)
 // =========================================================
 function renderMobileDock(snap) {
   mobileDockEl.innerHTML = '';
   const currentUser = store.getCurrentUser();
 
-  const mkDockBtn = (label, iconPaths, active, onClick) =>
+  const mkDockBtn = (label, iconPaths, active, onClick, { guestLocked = false } = {}) =>
     el(
       'button',
       {
         type: 'button',
-        className: `mobile-dock-btn ${active ? 'is-active' : ''}`,
+        className: `mobile-dock-btn ${active ? 'is-active' : ''} ${guestLocked ? 'is-guest-gated' : ''}`,
         onClick,
       },
-      [svgIcon(iconPaths, { size: 17 }), el('span', {}, label)]
+      [svgIcon(iconPaths, { size: 18 }), el('span', {}, label)]
     );
 
+  const isHomeActive = snap.view === 'feed' || snap.view === 'featured' || snap.view === 'solved';
+
   mobileDockEl.append(
-    mkDockBtn('Explore', getCategoryIcon('all'), snap.view === 'feed', () => store.setView('feed')),
+    mkDockBtn('Home', getCategoryIcon('all'), isHomeActive, () => store.setView('feed')),
     mkDockBtn('Search', ICONS.search, false, () => overlays.openCommandPalette()),
-    mkDockBtn('Post', ICONS.plus, false, () => requireAuthOrRun(() => overlays.openNewThreadModal())),
-    mkDockBtn('Rules', ICONS.book, snap.view === 'rules', () => store.setView('rules')),
+    mkDockBtn('Post', ICONS.plus, false, () => requireAuthOrRun(() => overlays.openNewThreadModal()), {
+      guestLocked: !currentUser,
+    }),
     mkDockBtn(
-      currentUser ? 'Profile' : 'Log in',
+      'Saved',
+      ICONS.bookmark,
+      snap.view === 'saved',
+      () => requireAuthOrRun(() => store.setView('saved')),
+      { guestLocked: !currentUser }
+    ),
+    mkDockBtn(
+      'Profile',
       ICONS.user,
-      snap.view === 'profile',
-      () => (currentUser ? store.openProfile(currentUser.id) : overlays.openAuthModal('login'))
+      snap.view === 'profile' && Boolean(currentUser && snap.viewedProfileUserId === currentUser.id),
+      () =>
+        requireAuthOrRun(() => {
+          const cu = store.getCurrentUser();
+          if (cu) store.openProfile(cu.id);
+        }),
+      { guestLocked: !currentUser }
     )
   );
 }
@@ -1839,14 +1938,17 @@ function ensureShell() {
     rightReopenBtn,
   ]);
 
+  const showDemoParam = new URLSearchParams(window.location.search).get('demo') === '1';
   appEl.append(
     globalHeaderEl,
     activeShell,
     mobileDockEl,
-    mountDemoSwitcher(store, {
-      activeSlug: 'obsidian-bordeaux',
-      onOpenAuth: (tab) => overlays.openAuthModal(tab),
-    })
+    showDemoParam
+      ? mountDemoSwitcher(store, {
+          activeSlug: 'obsidian-bordeaux',
+          onOpenAuth: (tab) => overlays.openAuthModal(tab),
+        })
+      : null
   );
 
   window.addEventListener(
@@ -1868,8 +1970,24 @@ function ensureShell() {
 const toastHost = el('div', { className: 'ob-toast', 'aria-live': 'polite', hidden: true });
 appEl.appendChild(toastHost);
 
+function applyResolvedTheme() {
+  const resolved = store.getResolvedTheme();
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
+}
+
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: light)');
+  const onSystemThemeChange = () => {
+    if (store.getState().theme === 'system') applyResolvedTheme();
+  };
+  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onSystemThemeChange);
+  else if (typeof mq.addListener === 'function') mq.addListener(onSystemThemeChange);
+}
+
 function render(snap) {
   ensureShell();
+  applyResolvedTheme();
   const leftClosed = Boolean(snap.leftSidebarCollapsed);
   const rightClosed = Boolean(snap.rightSidebarCollapsed);
 
@@ -1890,6 +2008,9 @@ function render(snap) {
   renderMobileDock(snap);
   if (drawerDialog?.open) {
     renderDrawerContent(snap);
+  }
+  if (communityDrawerDialog?.open) {
+    renderCommunityDrawerContent(snap);
   }
 
   centerInnerEl.innerHTML = '';
