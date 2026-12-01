@@ -197,7 +197,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       if (e.key === 'Escape' && activePopovers.size) {
         e.preventDefault();
         e.stopPropagation();
+        const trigger = activePopoverAnchor;
         closeAllPopovers();
+        if (trigger?.isConnected) trigger.focus();
       }
     },
     true
@@ -1920,7 +1922,16 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       'Mark all read'
     );
 
-    const filterRow = el('div', { className: 'th-notif-filters', role: 'tablist', 'aria-label': 'Notification filter' });
+    const filters = ['all', 'unread'].map((id) => el('button', {
+      type: 'button',
+      className: 'th-picker-chip',
+      dataset: { notificationFilter: id },
+      onClick: () => {
+        activeFilter = id;
+        renderBody();
+      },
+    }));
+    const filterRow = el('div', { className: 'th-notif-filters', role: 'group', 'aria-label': 'Notification filter' }, filters);
     const listEl = el('div', { className: 'th-notif-list', role: 'list' });
 
     const typeIcon = (type) => {
@@ -1935,30 +1946,14 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       const unreadCount = store.getUnreadNotificationCount();
       markAllBtn.disabled = (!cu && !guestPreviewUnlocked) || unreadCount === 0;
 
-      filterRow.innerHTML = '';
-      if (cu || guestPreviewUnlocked) {
-        [
-          { id: 'all', label: 'All' },
-          { id: 'unread', label: unreadCount ? `Unread (${unreadCount})` : 'Unread' },
-        ].forEach((tab) => {
-          filterRow.appendChild(
-            el(
-              'button',
-              {
-                type: 'button',
-                role: 'tab',
-                'aria-selected': String(activeFilter === tab.id),
-                className: `th-picker-chip ${activeFilter === tab.id ? 'is-active' : ''}`,
-                onClick: () => {
-                  activeFilter = tab.id;
-                  renderBody();
-                },
-              },
-              tab.label
-            )
-          );
-        });
-      }
+      filterRow.hidden = !cu && !guestPreviewUnlocked;
+      filters.forEach((button) => {
+        const id = button.dataset.notificationFilter;
+        const active = activeFilter === id;
+        button.textContent = id === 'all' ? 'All' : unreadCount ? `Unread (${unreadCount})` : 'Unread';
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
 
       listEl.innerHTML = '';
       if (!cu && !guestPreviewUnlocked) {
