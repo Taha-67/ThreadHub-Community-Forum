@@ -17,6 +17,7 @@ import {
   readClipboardOrFileImage,
 } from './ui-helpers.js';
 import { formatRelativeTime } from './engine.js';
+import { observeLivingThread } from './living-thread.js';
 
 export const ICONS = {
   upArrow: 'M12 19V5M5 12l7-7 7 7',
@@ -1319,95 +1320,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     // Living Thread full-viewport branching SVG background (desktop + portrait mobile views)
     const sceneEl = el('div', { className: 'th-auth-scene', 'aria-hidden': 'true' });
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const buildLivingSvg = (viewBox, className, paths, nodes) => {
-      const svgEl = document.createElementNS(svgNS, 'svg');
-      svgEl.setAttribute('viewBox', viewBox);
-      svgEl.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-      svgEl.setAttribute('class', `th-auth-living-svg ${className}`);
-      const tracksG = document.createElementNS(svgNS, 'g');
-      const pulsesG = document.createElementNS(svgNS, 'g');
-      const nodesG = document.createElementNS(svgNS, 'g');
-      svgEl.append(tracksG, pulsesG, nodesG);
-
-      paths.forEach((d, idx) => {
-        const tr = document.createElementNS(svgNS, 'path');
-        tr.setAttribute('d', d);
-        tr.setAttribute('class', `th-lt-track ${idx > 1 ? 'th-lt-branch' : ''}`);
-        tr.setAttribute('pathLength', '100');
-        tracksG.appendChild(tr);
-
-        const pu = document.createElementNS(svgNS, 'path');
-        pu.setAttribute('d', d);
-        pu.setAttribute('class', 'th-lt-pulse');
-        pu.setAttribute('pathLength', '100');
-        pulsesG.appendChild(pu);
-      });
-
-      nodes.forEach(([cx, cy]) => {
-        const dot = document.createElementNS(svgNS, 'circle');
-        dot.setAttribute('cx', String(cx));
-        dot.setAttribute('cy', String(cy));
-        dot.setAttribute('r', '2.5');
-        dot.setAttribute('class', 'th-lt-node');
-        nodesG.appendChild(dot);
-      });
-      return svgEl;
-    };
-
-    sceneEl.append(
-      buildLivingSvg(
-        '0 0 760 450',
-        'th-auth-living-svg--desktop',
-        [
-          'M0 345H70Q90 345 90 325V270Q90 250 110 250H245Q265 250 265 230V76Q265 56 285 56H490Q510 56 510 36V0',
-          'M265 150H305Q325 150 325 170V340Q325 360 345 360H760',
-          'M265 100H170Q150 100 150 80V0',
-          'M150 48H68Q48 48 48 68V155Q48 175 28 175H0',
-          'M90 325H190Q210 325 210 345V450',
-          'M135 325V395Q135 415 115 415H0',
-          'M325 300H390Q410 300 410 280V125Q410 105 430 105H760',
-          'M510 26H620Q640 26 640 46V155Q640 175 660 175H760',
-          'M210 400H400Q420 400 420 420V450',
-          'M580 360V405Q580 425 600 425H760',
-          'M690 175V285Q690 305 710 305H760',
-        ],
-        [
-          [90, 325],
-          [135, 325],
-          [265, 150],
-          [265, 100],
-          [150, 48],
-          [510, 26],
-          [325, 300],
-          [410, 280],
-          [210, 400],
-          [580, 360],
-          [690, 175],
-        ]
-      ),
-      buildLivingSvg(
-        '0 0 390 844',
-        'th-auth-living-svg--mobile',
-        [
-          'M0 245H16Q28 245 28 233V52Q28 36 44 36H118Q134 36 134 20V0',
-          'M28 195V685Q28 705 48 705H155Q175 705 175 725V844',
-          'M390 120H372Q358 120 358 134V310Q358 326 374 326H390',
-          'M95 705V775Q95 795 75 795H0',
-          'M358 285V715Q358 735 338 735H215Q195 735 195 755V844',
-          'M295 735V788Q295 808 315 808H390',
-          'M175 780H295',
-        ],
-        [
-          [28, 195],
-          [95, 705],
-          [358, 285],
-          [295, 735],
-          [175, 780],
-          [295, 780],
-        ]
-      )
-    );
+    let stopLivingThread;
 
     const onVisibilityChange = () => {
       sceneEl.classList.toggle('is-paused', document.hidden);
@@ -1460,9 +1373,14 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       }, 6500);
     };
 
-    const closeModal = () => {
+    const cleanup = () => {
       clearTimeout(toastTimer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      stopLivingThread?.();
+    };
+    dialog.addEventListener('close', cleanup, { once: true });
+    const closeModal = () => {
+      cleanup();
       dialog.close();
       dialog.remove();
     };
@@ -1921,6 +1839,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     enhanceModalLightDismiss(dialog, closeModal);
     renderPanel();
     dialog.showModal();
+    stopLivingThread = observeLivingThread(sceneEl, scrollStage, introSection, panelWrap, protoFooter);
   }
 
   // =========================================================
