@@ -516,7 +516,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     if (opts.mobileSheet && window.innerWidth <= 767) {
       try {
-        history.pushState({ ...(history.state || {}), thPickerSheet: true }, '');
+        if (!history.state?.thPickerSheet) {
+          history.pushState({ ...(history.state || {}), thPickerSheet: true }, '');
+        }
         const onPop = () => {
           if (activePopovers.has(pop)) destroyPopover(pop);
         };
@@ -876,6 +878,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const catRow = el('div', { className: 'th-emoji-cat-bar', role: 'tablist', 'aria-label': 'Emoji categories' });
     const bodyEl = el('div', { className: 'th-emoji-scroll' });
+    let loadMoreOnScroll;
+    bodyEl.addEventListener('scroll', () => loadMoreOnScroll?.(), { passive: true });
 
     const pickChar = (char) => {
       recordRecentItem('threadhub:recent-emojis', char, 21);
@@ -923,6 +927,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const renderBody = () => {
       observer?.disconnect();
+      loadMoreOnScroll = null;
       bodyEl.innerHTML = '';
       bodyEl.scrollTop = 0;
       const q = query.trim().toLowerCase();
@@ -1010,13 +1015,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       appendBatch();
       bodyEl.appendChild(grid);
 
-      const onBodyScroll = () => {
+      loadMoreOnScroll = () => {
         if (idx < list.length && bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 80) {
           appendBatch();
         }
       };
-      bodyEl.addEventListener('scroll', onBodyScroll, { passive: true });
-
       if ('IntersectionObserver' in window) {
         observer = new IntersectionObserver(
           (entries) => {
