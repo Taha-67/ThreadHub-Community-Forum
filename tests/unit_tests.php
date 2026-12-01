@@ -152,6 +152,17 @@ check('Session cookies use the app path and stay Secure behind HTTPS termination
     }
 });
 
+check('A session counts each discussion once after more than 500 different views', function (): void {
+    $_SESSION = [];
+    assertSameValue(false, Session::markThreadViewedIfNew(0));
+    for ($threadId = 1000; $threadId <= 1500; $threadId++) {
+        assertSameValue(true, Session::markThreadViewedIfNew($threadId));
+    }
+    assertSameValue(false, Session::markThreadViewedIfNew(1000));
+    assertSameValue(false, Session::markThreadViewedIfNew(1499));
+    assertSameValue(false, Session::markThreadViewedIfNew(1500));
+});
+
 // 4. Login throttling (isolated temp cache dir + injectable clock)
 check('LoginThrottle blocks repeated failures and clears on success', function (): void {
     $tmpThrottleDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'th_throttle_' . bin2hex(random_bytes(4));

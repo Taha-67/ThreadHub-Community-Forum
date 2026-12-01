@@ -91,6 +91,10 @@ assert(topicCategory.feed.items.every((row) => row.category.slug === first.categ
 const topicTag = await guest.send(api('threads') + '?q=%23test-integration&status=solved');
 assert(topicTag.feed.items.some((row) => row.id === first.id));
 assert(topicTag.feed.items.every((row) => row.tags.includes('test-integration')));
+const countedThread = api('threads') + '?id=' + first.id + '&count_view=1';
+assert.equal((await guest.send(countedThread)).thread.views, first.views + 1);
+assert.equal((await guest.send(countedThread)).thread.views, first.views + 1);
+assert.equal((await new BrowserSession().send(countedThread)).thread.views, first.views + 2);
 
 const root = await b.client.send(api('replies'), {
   thread_id: first.id, content: `Reply for @${a.username} about the indoor plan.`,
