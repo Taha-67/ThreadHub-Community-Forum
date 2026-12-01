@@ -326,16 +326,42 @@ export function attachCardNavigation(cardEl, { href, onOpen }) {
   });
 }
 
-// Anchored floating popover positioning
+// Anchored floating popover positioning (with optional mobile bottom-sheet mode)
 export function showAnchoredPopover(popoverEl, triggerEl, opts = {}) {
-  const { align = 'right', offset = 6, maxWidth = 340 } = opts;
+  const { align = 'right', offset = 6, maxWidth = 340, mobileSheet = false } = opts;
   if (!popoverEl || !triggerEl) return;
 
   popoverEl.hidden = false;
   popoverEl.dataset.open = 'true';
   popoverEl.style.position = 'fixed';
-  popoverEl.style.maxWidth = `${maxWidth}px`;
   popoverEl.style.zIndex = '1600';
+
+  if (mobileSheet && window.innerWidth <= 767) {
+    popoverEl.classList.add('is-mobile-sheet');
+    popoverEl.style.maxWidth = '100%';
+    popoverEl.style.left = '0px';
+    popoverEl.style.right = '0px';
+    popoverEl.style.top = 'auto';
+    const docked = triggerEl.closest('.th-inline-composer.is-mobile-docked');
+    if (docked) {
+      const dr = docked.getBoundingClientRect();
+      const sheetBottom = Math.max(0, window.innerHeight - dr.top);
+      popoverEl.style.bottom = `${Math.round(sheetBottom)}px`;
+      popoverEl.style.maxHeight = `${Math.max(210, Math.round(dr.top - 14))}px`;
+    } else {
+      const kb = window.visualViewport
+        ? Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop)
+        : 0;
+      popoverEl.style.bottom = `${Math.round(kb)}px`;
+      popoverEl.style.maxHeight = '';
+    }
+    return;
+  }
+
+  popoverEl.classList.remove('is-mobile-sheet');
+  popoverEl.style.right = '';
+  popoverEl.style.bottom = '';
+  popoverEl.style.maxWidth = `${maxWidth}px`;
 
   const rect = triggerEl.getBoundingClientRect();
   const popRect = popoverEl.getBoundingClientRect();
@@ -360,6 +386,12 @@ export function showAnchoredPopover(popoverEl, triggerEl, opts = {}) {
 export function hideAnchoredPopover(popoverEl) {
   if (!popoverEl) return;
   delete popoverEl.dataset.open;
+  popoverEl.classList.remove('is-mobile-sheet');
+  popoverEl.style.left = '';
+  popoverEl.style.right = '';
+  popoverEl.style.top = '';
+  popoverEl.style.bottom = '';
+  popoverEl.style.maxHeight = '';
   popoverEl.hidden = true;
 }
 
