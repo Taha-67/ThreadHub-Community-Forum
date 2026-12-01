@@ -11,7 +11,7 @@ final class Config
 
     /**
      * Load configuration in precedence order:
-     * config/app.php < optional .env < optional config/local.php < constructor $overrides.
+     * config/app.php < optional .env < optional config/local.php < environment < constructor overrides.
      *
      * @param array<string, mixed> $overrides
      */
@@ -35,6 +35,7 @@ final class Config
 
         $merged = self::mergeRecursive($base, $env);
         $merged = self::mergeRecursive($merged, $local);
+        $merged = self::mergeRecursive($merged, self::mapEnvVarsToConfig(getenv()));
         $this->data = self::mergeRecursive($merged, $overrides);
     }
 
@@ -197,7 +198,8 @@ final class Config
         ];
 
         foreach ($stringMap as $envKey => $configKey) {
-            if (array_key_exists($envKey, $vars) && $vars[$envKey] !== '') {
+            $canClear = in_array($envKey, ['DB_PASS', 'DB_PASSWORD', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_ENCRYPTION', 'GIF_API_KEY'], true);
+            if (array_key_exists($envKey, $vars) && ($vars[$envKey] !== '' || $canClear)) {
                 $assign($mapped, $configKey, $vars[$envKey]);
             }
         }

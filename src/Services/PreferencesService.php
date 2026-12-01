@@ -32,7 +32,7 @@ final class PreferencesService
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT u.id, p.left_sidebar_collapsed, p.right_sidebar_collapsed, p.updated_at
+            'SELECT u.id, p.left_sidebar_collapsed, p.right_sidebar_collapsed, p.updated_at, p.theme
              FROM users u
              LEFT JOIN user_preferences p ON p.user_id = u.id
              WHERE u.id = ?
@@ -49,6 +49,7 @@ final class PreferencesService
             'user_id' => $userId,
             'left_sidebar_collapsed' => (bool) ($row['left_sidebar_collapsed'] ?? false),
             'right_sidebar_collapsed' => (bool) ($row['right_sidebar_collapsed'] ?? false),
+            'theme' => $row['theme'] ?? 'oled',
             'updated_at' => $row['updated_at'] !== null ? (string) $row['updated_at'] : null,
         ];
     }
@@ -71,6 +72,11 @@ final class PreferencesService
         $errors = [];
         $hasLeft = array_key_exists('left_sidebar_collapsed', $input);
         $hasRight = array_key_exists('right_sidebar_collapsed', $input);
+        $hasTheme = array_key_exists('theme', $input);
+        $theme = $hasTheme ? $input['theme'] : $current['theme'];
+        if (!in_array($theme, ['oled', 'dark', 'light', 'system'], true)) {
+            $errors['theme'] = 'Choose OLED, Dark, Light or System.';
+        }
 
         $leftValue = $current['left_sidebar_collapsed'];
         $rightValue = $current['right_sidebar_collapsed'];
@@ -97,7 +103,7 @@ final class PreferencesService
             throw new ValidationException($errors);
         }
 
-        if (!$hasLeft && !$hasRight) {
+        if (!$hasLeft && !$hasRight && !$hasTheme) {
             return $current;
         }
 
@@ -108,17 +114,21 @@ final class PreferencesService
         if ($hasRight) {
             $updateClauses[] = 'right_sidebar_collapsed = VALUES(right_sidebar_collapsed)';
         }
+        if ($hasTheme) {
+            $updateClauses[] = 'theme = VALUES(theme)';
+        }
         $updateSql = implode(', ', $updateClauses);
 
         $stmt = $this->pdo->prepare(
-            "INSERT INTO user_preferences (user_id, left_sidebar_collapsed, right_sidebar_collapsed)
-             VALUES (?, ?, ?)
+            "INSERT INTO user_preferences (user_id, left_sidebar_collapsed, right_sidebar_collapsed, theme)
+             VALUES (?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE {$updateSql}"
         );
         $stmt->execute([
             $userId,
             $leftValue ? 1 : 0,
             $rightValue ? 1 : 0,
+            $theme,
         ]);
 
         return $this->getForUser($userId);

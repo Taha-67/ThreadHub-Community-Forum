@@ -18,6 +18,13 @@ final class View
     {
         $safeTemplate = ltrim(str_replace(['..', '\\'], ['', '/'], $template), '/');
         $viewFile = dirname(__DIR__, 2) . '/views/' . $safeTemplate . '.php';
+        if (!is_file($viewFile) && in_array($safeTemplate, [
+            'pages/feed', 'pages/thread', 'pages/profile', 'pages/saved', 'pages/my-posts',
+            'pages/login', 'pages/register', 'pages/forgot-password', 'pages/reset-password',
+        ], true)) {
+            $viewFile = dirname(__DIR__, 2) . '/views/forum.php';
+            $data['safeTemplate'] = $safeTemplate;
+        }
 
         if (!Request::wantsJson() && is_file($viewFile)) {
             Response::sendSecurityHeaders();

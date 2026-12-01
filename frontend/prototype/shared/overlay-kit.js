@@ -3,7 +3,6 @@
 // Emoji Picker, Signature Auth & Recovery Showcase Dialog, Ctrl+K Command Palette,
 // Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
 
-import { MOCK_GIFS, EMOJI_GROUPS, EMOJI_KEYWORDS, USERNAME_COLOR_PRESETS } from './mock-data.js';
 import { GIF_CATALOG, GIF_CATEGORIES } from './gif-catalog.js';
 import {
   el,
@@ -15,8 +14,9 @@ import {
   createAnimatedWordmark,
   createAnimatedEmblem,
   readClipboardOrFileImage,
+  copyText,
 } from './ui-helpers.js';
-import { formatRelativeTime } from './engine.js';
+import { formatRelativeTime } from './presentation.js';
 import { observeLivingThread } from './living-thread.js';
 
 export const ICONS = {
@@ -24,6 +24,10 @@ export const ICONS = {
   downArrow: 'M12 5v14M19 12l-7 7-7-7',
   reply: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
   bookmark: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z',
+  copy: [
+    { tag: 'rect', x: '8', y: '8', width: '12', height: '12', rx: '2' },
+    'M16 4H6a2 2 0 0 0-2 2v10',
+  ],
   more: [
     { tag: 'circle', cx: '12', cy: '12', r: '1.3' },
     { tag: 'circle', cx: '19', cy: '12', r: '1.3' },
@@ -262,6 +266,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     if (!triggerEl || !renderHovercardContent(userId)) return;
     currentHoverTrigger = triggerEl;
     currentHoverUserId = userId;
+    store.refreshProfile?.(userId).then(() => {
+      if (currentHoverTrigger === triggerEl && currentHoverUserId === userId) renderHovercardContent(userId);
+    });
     triggerEl.setAttribute('aria-describedby', hoverCard.id);
 
     hoverCard.hidden = false;
@@ -356,7 +363,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   let guestToast = null;
   let guestTimer = null;
 
-  function showGuestTooltip(anchorEl, message = 'Sign in to vote, save, and reply.') {
+  function showGuestTooltip(anchorEl, message = 'Sign in to vote, save, and reply.', resume = null) {
     closeAllPopovers();
     if (guestToast) guestToast.remove();
     if (guestTimer) clearTimeout(guestTimer);
@@ -371,12 +378,13 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             className: 'th-accent-btn-sm',
             onClick: () => {
               guestToast?.remove();
+              if (resume) store.setPendingAuthAction(resume);
               openAuthModal('login');
             },
           },
           'Sign in'
         ),
-        el(
+        !store.isProduction ? el(
           'button',
           {
             type: 'button',
@@ -388,7 +396,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             },
           },
           'Quick Member'
-        ),
+        ) : null,
       ]),
     ]);
 
@@ -439,12 +447,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     } else {
       if (permalink) {
         addItem('Copy direct link', ICONS.link, async () => {
-          try {
-            await navigator.clipboard?.writeText(permalink);
-          } catch {
-            // Clipboard fallback ignored
-          }
-          store.showToast('Permalink copied to clipboard');
+          store.showToast(await copyText(permalink) ? 'Permalink copied to clipboard' : 'Could not copy the permalink');
         });
       }
 
@@ -542,7 +545,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const pop = el('div', { className: 'th-picker-popover th-gif-popover', role: 'dialog', 'aria-label': 'Choose a GIF' });
 
-    const allGifs = [...GIF_CATALOG];
+    const allGifs = GIF_CATALOG.map((gif) => ({
+      ...gif, url: new URL('./assets/gifs/' + gif.url.split('/').pop(), import.meta.url).href,
+    }));
     let query = '';
     let activeCat = 'All';
     let favSet = new Set(readJsonPref('threadhub:fav-gifs', []));
@@ -1082,10 +1087,16 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       dialog.remove();
     };
 
-    const renderList = () => {
+    let searchVersion = 0;
+    let searchTimer;
+    let searchResults = null;
+    const renderList = async (reuse = false) => {
+      const version = ++searchVersion;
+      const res = reuse && searchResults ? searchResults : await store.searchGlobal(query);
+      if (version !== searchVersion || !dialog.open) return;
+      searchResults = res;
       listEl.innerHTML = '';
       flatActions = [];
-      const res = store.searchGlobal(query);
       const qLower = query.trim().toLowerCase();
 
       const addSection = (title, items) => {
@@ -1194,7 +1205,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           label: 'Start a New Discussion',
           sub: store.getCurrentUser() ? 'Open composer dialog' : 'Sign in to compose',
           badge: 'Compose',
-          run: () => (store.getCurrentUser() ? openNewThreadModal() : openAuthModal('login')),
+          run: () => openNewThreadModal(),
         },
         {
           match: ['auth', 'login', 'sign in', 'register', 'password'],
@@ -1228,7 +1239,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     input.addEventListener('input', (e) => {
       query = e.target.value;
       activeIdx = 0;
-      renderList();
+      clearTimeout(searchTimer);
+      searchVersion++;
+      flatActions = [];
+      searchTimer = setTimeout(renderList, store.isProduction ? 140 : 0);
     });
 
     input.addEventListener('keydown', (e) => {
@@ -1237,15 +1251,13 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         e.preventDefault();
         if (flatActions.length) {
           activeIdx = (activeIdx + 1) % flatActions.length;
-          renderList();
-          listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' });
+          renderList(true).then(() => listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' }));
         }
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         if (flatActions.length) {
           activeIdx = (activeIdx - 1 + flatActions.length) % flatActions.length;
-          renderList();
-          listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' });
+          renderList(true).then(() => listEl.querySelector('.th-cmd-row.is-active')?.scrollIntoView({ block: 'nearest' }));
         }
       } else if (e.key === 'Enter') {
         e.preventDefault();
@@ -1303,11 +1315,14 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     closeAllPopovers();
     closeHovercard();
     const existing = layer.querySelector('.th-auth-showcase-dialog');
-    if (existing) existing.remove();
+    if (existing?.open) existing.close();
+    existing?.remove();
 
     const dialog = el('dialog', { className: 'th-dialog th-auth-showcase-dialog', 'aria-label': 'ThreadHub Authentication' });
     let activeTab = ['login', 'signup', 'forgot', 'reset'].includes(initialTab) ? initialTab : 'login';
-    let signupColorId = 'velvet-rose';
+    const live = Boolean(store.isProduction);
+    const resetToken = typeof initialArg === 'object' ? initialArg?.resetToken : null;
+    const onAuthenticated = typeof initialArg === 'object' ? initialArg?.onAuthenticated : null;
     let showPassword = false;
     let resetIdentifier = '';
     let resetCodeIssued = '';
@@ -1563,8 +1578,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           {
             className: 'th-auth-form',
             novalidate: true,
-            onSubmit: (e) => {
+            onSubmit: async (e) => {
               e.preventDefault();
+              identVal = identInput.value;
+              pwVal = pwField.input.value;
               if (!identVal.trim()) {
                 showAuthToast('Username required', 'Enter your username or email to sign in.', 'error');
                 identInput.focus();
@@ -1578,12 +1595,18 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               isSubmitting = true;
               submitBtn.textContent = 'Signing in...';
               submitBtn.disabled = true;
-              setTimeout(() => {
-                isSubmitting = false;
-                store.loginDemo({ identifier: identVal });
-                closeModal();
-                store.consumePendingAuthAction();
-              }, 160);
+              const result = live ? await store.login({ identifier: identVal, password: pwVal })
+                : store.loginDemo({ identifier: identVal });
+              isSubmitting = false;
+              submitBtn.textContent = 'Log in';
+              submitBtn.disabled = false;
+              if (live && !result.ok) {
+                showAuthToast('Sign-in failed', result.error, 'error');
+                return;
+              }
+              closeModal();
+              store.consumePendingAuthAction();
+              onAuthenticated?.();
             },
           },
           [
@@ -1610,7 +1633,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 type: 'button',
                 className: 'th-auth-text-btn th-auth-guest-btn',
                 onClick: () => {
-                  store.setRole('guest');
+                  if (!live) store.setRole('guest');
                   store.showToast('Continuing as Guest (Read-only preview)');
                   closeModal();
                 },
@@ -1674,10 +1697,14 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           {
             className: 'th-auth-form',
             novalidate: true,
-            onSubmit: (e) => {
+            onSubmit: async (e) => {
               e.preventDefault();
+              handleVal = handleInput.value;
+              dnVal = dnInput.value;
+              emailVal = emailInput.value;
+              pwVal = pwField.input.value;
               if (!handleVal.trim() && !dnVal.trim()) {
-                showAuthToast('Username required', 'Choose a display name and handle to create a local profile.', 'error');
+                showAuthToast('Username required', 'Choose a display name and username.', 'error');
                 handleInput.focus();
                 return;
               }
@@ -1689,22 +1716,17 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               }
               submitBtn.textContent = 'Creating account...';
               submitBtn.disabled = true;
-              setTimeout(() => {
-                const res = store.registerDemoAccount({
-                  handle: handleVal,
-                  displayName: dnVal || handleVal,
-                  email: emailVal,
-                  password: pwVal,
-                  nameColorId: signupColorId,
-                });
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Create account';
-                if (!res.ok) {
-                  showAuthToast('Registration error', res.error, 'error');
-                  return;
-                }
-                closeModal();
-              }, 180);
+              const details = { handle: handleVal, displayName: dnVal || handleVal, email: emailVal, password: pwVal };
+              const res = live ? await store.register(details) : store.registerDemoAccount(details);
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Create account';
+              if (!res.ok) {
+                showAuthToast('Registration error', res.error, 'error');
+                return;
+              }
+              closeModal();
+              store.consumePendingAuthAction();
+              onAuthenticated?.();
             },
           },
           [
@@ -1722,7 +1744,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 type: 'button',
                 className: 'th-auth-text-btn th-auth-guest-btn',
                 onClick: () => {
-                  store.setRole('guest');
+                  if (!live) store.setRole('guest');
                   store.showToast('Continuing as Guest (Read-only preview)');
                   closeModal();
                 },
@@ -1734,23 +1756,32 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         formBody.appendChild(form);
       } else if (activeTab === 'forgot') {
         const idInput = el('input', {
-          type: 'text',
+          type: live ? 'email' : 'text',
           className: 'th-input',
           value: resetIdentifier,
-          placeholder: 'Enter your registered email or @username',
+          placeholder: live ? 'Enter your email address' : 'Enter your registered email or @username',
           onInput: (e) => { resetIdentifier = e.target.value; },
         });
+        const submit = el('button', { type: 'submit', className: 'th-auth-submit' }, 'Request recovery');
         const form = el(
           'form',
           {
             className: 'th-auth-form',
             novalidate: true,
-            onSubmit: (e) => {
+            onSubmit: async (e) => {
               e.preventDefault();
-              const res = store.requestPasswordReset(resetIdentifier);
+              if (submit.disabled) return;
+              submit.disabled = true;
+              resetIdentifier = idInput.value;
+              const res = await store.requestPasswordReset(resetIdentifier);
+              submit.disabled = false;
               if (!res.ok) {
                 showAuthToast('Recovery check', res.error, 'error');
                 idInput.focus();
+                return;
+              }
+              if (live) {
+                showAuthToast('Recovery requested', res.message);
                 return;
               }
               resetCodeIssued = res.simulatedCode;
@@ -1764,60 +1795,63 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             el(
               'p',
               { className: 'th-auth-sub' },
-              'Enter your registered email address or username. Local prototype only — no email leaves your browser.'
+              live ? 'Enter your email address to request a password reset link.'
+                : 'Enter your registered email address or username. Local prototype only — no email leaves your browser.'
             ),
-            el('label', { className: 'th-field-label' }, ['Email address or username', idInput]),
-            el('button', { type: 'submit', className: 'th-auth-submit' }, 'Request recovery'),
+            el('label', { className: 'th-field-label' }, [live ? 'Email address' : 'Email address or username', idInput]),
+            submit,
           ]
         );
         formBody.appendChild(form);
       } else {
-        let codeVal = resetCodeIssued || 'TH-9482';
-        let newPwVal = '';
+        let codeVal = live ? resetToken : resetCodeIssued;
         const codeInput = el('input', {
           type: 'text',
           className: 'th-input',
-          value: codeVal,
+          value: codeVal ?? '',
           onInput: (e) => { codeVal = e.target.value; },
         });
         const pwField = buildPasswordField({
           labelText: 'New Password (12+ chars)',
           placeholder: 'Choose a 12+ character passphrase',
           showStrength: true,
-          onInputCb: (v) => { newPwVal = v; },
         });
 
+        const submit = el('button', { type: 'submit', className: 'th-auth-submit' }, 'Set new password');
         const form = el(
           'form',
           {
             className: 'th-auth-form',
             novalidate: true,
-            onSubmit: (e) => {
+            onSubmit: async (e) => {
               e.preventDefault();
-              const res = store.completePasswordReset({
+              if (submit.disabled) return;
+              submit.disabled = true;
+              const res = await store.completePasswordReset({
                 handleOrEmail: resetIdentifier,
                 code: codeVal,
-                newPassword: newPwVal,
+                newPassword: pwField.input.value,
               });
+              submit.disabled = false;
               if (!res.ok) {
                 showAuthToast('Reset validation', res.error, 'error');
                 return;
               }
               activeTab = 'login';
               renderPanel();
-              showAuthToast('Password updated', 'Simulated password reset completed in browser memory. Log in anytime.');
+              showAuthToast('Password updated', live ? res.message : 'Simulated password reset completed in browser memory. Log in anytime.');
             },
           },
           [
             el('h2', { className: 'th-auth-h3' }, 'Set new password.'),
-            el(
+            !live ? el(
               'div',
               { className: 'th-sim-code-banner' },
-              `Simulated reset code: ${resetCodeIssued || 'TH-9482'} (prototype local reset — no real email delivered)`
-            ),
-            el('label', { className: 'th-field-label' }, ['Reset Token', codeInput]),
+              `Simulated reset code: ${resetCodeIssued} (prototype local reset — no real email delivered)`
+            ) : null,
+            !live ? el('label', { className: 'th-field-label' }, ['Reset Token', codeInput]) : null,
             pwField.wrap,
-            el('button', { type: 'submit', className: 'th-auth-submit' }, 'Complete Simulated Reset'),
+            submit,
           ]
         );
         formBody.appendChild(form);
@@ -1826,11 +1860,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       panelWrap.append(topTabs, backBtn, formBody);
     };
 
-    const protoFooter = el(
+    const protoFooter = !live ? el(
       'p',
       { className: 'th-auth-proto-note th-auth-proto-footer' },
       'Local prototype session — accounts and resets run in browser memory.'
-    );
+    ) : null;
     const panelCol = el('div', { className: 'th-auth-panel-col' }, [panelWrap, protoFooter]);
     const shell = el('main', { className: 'th-auth-shell' }, [introSection, panelCol]);
     const scrollStage = el('div', { className: 'th-auth-scroll-stage' }, [shell]);
@@ -1879,8 +1913,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       {
         type: 'button',
         className: 'th-notif-mark-all',
-        onClick: () => {
-          store.markAllNotificationsRead();
+        onClick: async () => {
+          await store.markAllNotificationsRead();
           renderBody();
         },
       },
@@ -1946,7 +1980,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 },
                 'Log in'
               ),
-              el(
+              !store.isProduction ? el(
                 'button',
                 {
                   type: 'button',
@@ -1957,7 +1991,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                   },
                 },
                 'Preview simulated alerts'
-              ),
+              ) : null,
             ]),
           ])
         );
@@ -2014,9 +2048,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 className: 'th-notif-read-btn',
                 'aria-label': `Mark notification as read`,
                 title: 'Mark read',
-                onClick: (e) => {
+                onClick: async (e) => {
                   e.stopPropagation();
-                  store.markNotificationRead(n.id);
+                  await store.markNotificationRead(n.id);
                   renderBody();
                 },
               },
@@ -2050,7 +2084,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       el('div', { className: 'th-notif-head' }, [
         el('div', { className: 'th-notif-title-wrap' }, [
           el('strong', { className: 'th-notif-heading' }, 'Notifications'),
-          el('span', { className: 'th-notif-sim-pill' }, 'Simulated'),
+          !store.isProduction ? el('span', { className: 'th-notif-sim-pill' }, 'Simulated') : null,
         ]),
         el('div', { className: 'th-notif-head-actions' }, [markAllBtn, closeBtn]),
       ]),
@@ -2062,6 +2096,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     activePopovers.add(pop);
     attachPickerViewportAndBack(pop, anchorEl, { align: 'right', maxWidth: 386, mobileSheet: true });
     renderBody();
+    store.refreshNotifications?.().then(() => { if (pop.isConnected) renderBody(); });
     showAnchoredPopover(pop, anchorEl, { align: 'right', maxWidth: 386, mobileSheet: true });
   }
 
@@ -2072,6 +2107,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     closeAllPopovers();
     closeHovercard();
     if (!store.getCurrentUser()) {
+      store.setPendingAuthAction(() => openNewThreadModal(editThread));
       openAuthModal('login');
       return;
     }
@@ -2084,22 +2120,22 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     const savedDraft = store.getDraft(draftKey);
     const s = store.getState();
 
-    const defaultCat = editThread?.categoryId || (s.categoryFilter !== 'all' ? s.categoryFilter : 'general');
+    const defaultCat = savedDraft?.category || editThread?.categoryId || (s.categoryFilter !== 'all' ? s.categoryFilter : 'general');
     const categoriesList = store.getCategories().filter((c) => c.id !== 'all');
 
-    let attachment = editThread?.mediaPath
+    let attachment = savedDraft ? savedDraft.media : editThread?.mediaPath
       ? {
           url: editThread.mediaPath,
           kind: editThread.mediaKind || 'image',
           alt: editThread.mediaAlt || '',
           attribution: editThread.mediaAttribution || null,
         }
-      : savedDraft?.media || null;
+      : null;
 
     const titleInput = el('input', {
       type: 'text',
       className: 'th-input',
-      value: editThread?.title || savedDraft?.title || '',
+      value: savedDraft?.title ?? editThread?.title ?? '',
       placeholder: 'Clear, specific title summarizing your question, build, or topic...',
       maxLength: 160,
     });
@@ -2115,7 +2151,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     const tagsInput = el('input', {
       type: 'text',
       className: 'th-input',
-      value: editThread?.tags?.join(', ') || savedDraft?.tags || '',
+      value: savedDraft?.tags ?? editThread?.tags?.join(', ') ?? '',
       placeholder: 'Optional tags (comma-separated, e.g. question, hardware)',
     });
 
@@ -2124,16 +2160,16 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       rows: 6,
       placeholder: 'Write with specifics. Press Ctrl+V anytime to paste an image directly from your clipboard...',
     });
-    bodyArea.value = editThread?.content || savedDraft?.text || '';
+    bodyArea.value = savedDraft?.text ?? editThread?.content ?? '';
 
     const mediaPreviewEl = el('div', { className: 'th-media-preview', hidden: !attachment });
     const errBox = el('div', { className: 'th-form-error', hidden: true });
     const draftBadge = el('span', { className: 'th-draft-status' }, savedDraft ? 'Draft restored' : 'Draft auto-saved');
 
     const saveDraftNow = () => {
-      if (editThread) return;
       store.setDraft(draftKey, {
         title: titleInput.value,
+        category: catSelect.value,
         text: bodyArea.value,
         tags: tagsInput.value,
         media: attachment,
@@ -2224,6 +2260,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       saveDraftNow();
     });
     tagsInput.addEventListener('input', saveDraftNow);
+    catSelect.addEventListener('change', saveDraftNow);
     bodyArea.addEventListener('input', () => {
       errBox.hidden = true;
       saveDraftNow();
@@ -2295,7 +2332,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       'form',
       {
         className: 'th-compose-form',
-        onSubmit: (e) => {
+        onSubmit: async (e) => {
           e.preventDefault();
           errBox.hidden = true;
           const cleanTitle = titleInput.value.trim();
@@ -2314,7 +2351,6 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           submitBtn.disabled = true;
           submitBtn.textContent = editThread ? 'Saving...' : 'Publishing...';
 
-          setTimeout(() => {
             const payload = {
               title: cleanTitle,
               categoryId: catSelect.value,
@@ -2325,9 +2361,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               mediaAlt: attachment?.alt || null,
               mediaAttribution: attachment?.attribution || null,
             };
-            const res = editThread
+            const res = await (editThread
               ? store.updateThread(editThread.id, payload)
-              : store.createThread(payload);
+              : store.createThread(payload));
             submitBtn.disabled = false;
             submitBtn.textContent = editThread ? 'Save Changes' : 'Publish Discussion';
             if (!res.ok) {
@@ -2335,9 +2371,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               errBox.hidden = false;
               return;
             }
-            if (!editThread) store.setDraft(draftKey, null);
+            store.setDraft(draftKey, null);
             closeModal();
-          }, 220);
         },
       },
       [
@@ -2462,7 +2497,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           : store.createReply({ threadId: threadId || store.getState().selectedThreadId, parentId: parentId ?? null, ...payload }),
     } = opts;
     const saved = store.getDraft(draftKey);
-    let media = initialMedia || saved?.media || null;
+    let media = saved ? saved.media : initialMedia;
     const isTargetedMobileDock = Boolean(parentId || editReply || onCancel);
 
     const textarea = el('textarea', {
@@ -2471,7 +2506,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       rows: 1,
       'aria-label': replyingToLabel || placeholder,
     });
-    textarea.value = initialText || saved?.text || '';
+    textarea.value = saved?.text ?? initialText;
 
     const mediaPreviewEl = el('div', { className: 'th-media-preview th-media-preview--inline', hidden: !media });
     const errLine = el('div', { className: 'th-form-error', hidden: true });
@@ -2622,7 +2657,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       svgIcon(ICONS.upArrow, { size: 17 })
     );
 
-    const triggerSubmit = () => {
+    const triggerSubmit = async () => {
+      if (submitBtn.disabled) return;
       errLine.hidden = true;
       const clean = textarea.value.trim();
       if (!clean && !media) {
@@ -2633,8 +2669,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         return;
       }
       submitBtn.disabled = true;
-      setTimeout(() => {
-        const res = onSubmit?.({
+        const res = await onSubmit?.({
           content: clean,
           mediaPath: media?.url || null,
           mediaKind: media?.kind || null,
@@ -2654,7 +2689,6 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           errLine.textContent = res.error;
           errLine.hidden = false;
         }
-      }, 160);
     };
 
     submitBtn.addEventListener('click', triggerSubmit);
@@ -2835,11 +2869,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             role: 'menuitemradio',
             'aria-checked': String(isSelected),
             className: `th-menu-item ${isSelected ? 'is-active' : ''}`,
-            onClick: (e) => {
+            onClick: async (e) => {
               e.stopPropagation();
-              store.setTheme(t.id);
               closeAllPopovers();
-              store.showToast(`Theme switched to ${t.label}`);
+              const result = await store.setTheme(t.id);
+              if (result?.ok !== false) store.showToast(`Theme switched to ${t.label}`);
             },
           },
           [

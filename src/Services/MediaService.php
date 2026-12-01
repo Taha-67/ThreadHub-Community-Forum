@@ -7,6 +7,7 @@ namespace ThreadHub\Services;
 use finfo;
 use ThreadHub\Config;
 use ThreadHub\Http\Response;
+use ThreadHub\Http\ForumAssets;
 use ThreadHub\NotFoundException;
 use ThreadHub\ValidationException;
 
@@ -160,6 +161,12 @@ final class MediaService
      */
     public function storeUpload(array $file, string $bucket = 'media', string $field = 'media'): array
     {
+        $originalName = $file['name'] ?? null;
+        if ($originalName !== null && (!is_string($originalName) || strlen($originalName) > 255
+            || trim($originalName) === ''
+            || preg_match('/[\x00-\x1f\x7f]/', $originalName) === 1)) {
+            throw new ValidationException([$field => 'The attachment filename is invalid.']);
+        }
         if (!in_array($bucket, ['media', 'avatars'], true)) {
             throw new ValidationException([$field => 'Invalid upload target.']);
         }
@@ -274,10 +281,38 @@ final class MediaService
         if ($path === null || $path === '') {
             return null;
         }
+        if (str_starts_with($path, 'bundled:')) {
+            $asset = substr($path, strlen('bundled:'));
+            return ForumAssets::packagedMedia($asset) ? Response::appUrl($config, 'ui/' . $asset) : null;
+        }
         if ($kind === 'gif_remote' || str_starts_with($path, 'https://')) {
             return $path;
         }
         return Response::appUrl($config, 'media.php', ['file' => $path]);
+    }
+
+    public function resolveAttachment(array $input, ?array $upload): ?array
+    {
+        $gif = $input['catalog_gif'] ?? '';
+        $url = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
+        $clipboard = is_string($input['clipboard_media'] ?? null) ? trim($input['clipboard_media']) : '';
+        $hasUpload = $upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if ($clipboard !== '') {
+            if ($gif !== '' || $url || $hasUpload) {
+                throw new ValidationException(['media' => 'Provide only one attachment.']);
+            }
+            return $this->storeClipboardOrUpload(null, $clipboard);
+        }
+        if ($gif === '') {
+            return $this->resolvePostMedia($upload, $url);
+        }
+        $asset = is_string($gif) ? "shared/assets/gifs/$gif.gif" : '';
+        if ($hasUpload || $url || !is_string($gif)
+            || preg_match('/^gif_[a-z0-9_]+$/D', $gif) !== 1 || !ForumAssets::packagedMedia($asset)) {
+            throw new ValidationException(['media' => 'Choose one valid GIF from the library.']);
+        }
+        $path = 'bundled:' . $asset;
+        return ['path' => $path, 'kind' => 'gif_upload', 'url' => self::publicUrl($this->config, $path)];
     }
 
     /**

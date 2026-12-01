@@ -37,6 +37,7 @@ if (Request::method() === 'GET') {
 
     $feed = $app->threads()->getFeed([
         'q' => Request::query('q', ''),
+        'tag' => Request::query('tag', ''),
         'category' => Request::query('category', ''),
         'status' => Request::query('status', 'all'),
         'featured' => Request::query('featured'),
@@ -56,6 +57,10 @@ if (Request::method() === 'GET') {
             'categories' => $communityStats['categories'],
             'communityStats' => $communityStats,
             'categoryContext' => $categoryContext,
+            'active' => array_slice($app->threads()->getFeed([
+                'category' => $feed['filters']['category'] ?? '',
+                'sort' => 'most_replied',
+            ], $viewerId)['items'], 0, 4),
         ],
     ]);
 }

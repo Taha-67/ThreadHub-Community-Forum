@@ -213,36 +213,7 @@ final class App
      */
     public function createThreadWithMedia(int $userId, array $input, ?array $mediaFile = null, ?string $clientIp = null): array
     {
-        $clipboardDataUri = is_string($input['clipboard_media'] ?? null)
-            ? trim((string) $input['clipboard_media'])
-            : '';
-
-        if ($clipboardDataUri === '') {
-            return $this->threads()->createThread($userId, $input, $mediaFile, $clientIp);
-        }
-
-        $hasFile = $mediaFile !== null && ((int) ($mediaFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
-        $gifUrl = is_string($input['gif_url'] ?? null) ? trim((string) $input['gif_url']) : '';
-        if ($hasFile || $gifUrl !== '') {
-            throw new ValidationException([
-                'media' => 'Provide either an uploaded file, pasted image data, or a remote GIF, not multiple.',
-            ]);
-        }
-
-        $stored = $this->media()->storeClipboardOrUpload(null, $clipboardDataUri, 'media', 'media');
-        if ($stored === null) {
-            return $this->threads()->createThread($userId, $input, null, $clientIp);
-        }
-
-        try {
-            $created = $this->threads()->createThread($userId, $input, null, $clientIp);
-            $stmt = $this->pdo()->prepare('UPDATE threads SET media_path = ?, media_kind = ? WHERE id = ? AND user_id = ?');
-            $stmt->execute([$stored['path'], $stored['kind'], (int) $created['id'], $userId]);
-            return $this->threads()->getThread((int) $created['id'], $userId, false);
-        } catch (\Throwable $e) {
-            $this->media()->deleteLocalFile($stored['path']);
-            throw $e;
-        }
+        return $this->threads()->createThread($userId, $input, $mediaFile, $clientIp);
     }
 
     /**
@@ -254,54 +225,7 @@ final class App
      */
     public function updateThreadWithMedia(int $threadId, int $userId, array $input, ?array $mediaFile = null): array
     {
-        $clipboardDataUri = is_string($input['clipboard_media'] ?? null)
-            ? trim((string) $input['clipboard_media'])
-            : '';
-
-        if ($clipboardDataUri === '') {
-            return $this->threads()->updateThread($threadId, $userId, $input, $mediaFile);
-        }
-
-        $hasFile = $mediaFile !== null && ((int) ($mediaFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
-        $gifUrl = is_string($input['gif_url'] ?? null) ? trim((string) $input['gif_url']) : '';
-        if ($hasFile || $gifUrl !== '') {
-            throw new ValidationException([
-                'media' => 'Provide either an uploaded file, pasted image data, or a remote GIF, not multiple.',
-            ]);
-        }
-
-        $existing = $this->threads()->getThread($threadId, $userId, false);
-        if (empty($existing['is_owner'])) {
-            throw new AuthorizationException('You can only edit your own threads.');
-        }
-
-        $stored = $this->media()->storeClipboardOrUpload($mediaFile, $clipboardDataUri, 'media', 'media');
-        if ($stored === null) {
-            return $this->threads()->updateThread($threadId, $userId, $input, null);
-        }
-
-        $sanitizedInput = $input;
-        $sanitizedInput['remove_media'] = '0';
-
-        try {
-            $updated = $this->threads()->updateThread($threadId, $userId, $sanitizedInput, null);
-            $oldPath = is_string($updated['media_path'] ?? null) ? $updated['media_path'] : null;
-            $oldKind = is_string($updated['media_kind'] ?? null) ? $updated['media_kind'] : null;
-
-            $stmt = $this->pdo()->prepare(
-                'UPDATE threads SET media_path = ?, media_kind = ?, updated_at = NOW() WHERE id = ? AND user_id = ?'
-            );
-            $stmt->execute([$stored['path'], $stored['kind'], $threadId, $userId]);
-
-            if ($oldPath !== null && $oldKind !== 'gif_remote' && $oldPath !== $stored['path']) {
-                $this->media()->deleteLocalFile($oldPath);
-            }
-
-            return $this->threads()->getThread($threadId, $userId, false);
-        } catch (\Throwable $e) {
-            $this->media()->deleteLocalFile($stored['path']);
-            throw $e;
-        }
+        return $this->threads()->updateThread($threadId, $userId, $input, $mediaFile);
     }
 
     /**

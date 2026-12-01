@@ -57,6 +57,10 @@ final class VoteSaveService
 
             $updScore = $this->pdo->prepare('UPDATE threads SET vote_score = ? WHERE id = ?');
             $updScore->execute([$score, $threadId]);
+            if ($newVote === 1) {
+                NotificationService::emit($this->pdo, (int) $thread['user_id'], $userId, 'upvote',
+                    "upvote:thread:$threadId:$userId", $threadId);
+            }
 
             if ($score > 0) {
                 $this->badges->evaluateForUser((int) $thread['user_id'], ['helpful-voice']);
@@ -131,6 +135,10 @@ final class VoteSaveService
 
             $updScore = $this->pdo->prepare('UPDATE replies SET vote_score = ? WHERE id = ?');
             $updScore->execute([$score, $replyId]);
+            if ($newVote === 1) {
+                NotificationService::emit($this->pdo, (int) $reply['user_id'], $userId, 'upvote',
+                    "upvote:reply:$replyId:$userId", $threadId, $replyId);
+            }
 
             if ($score > 0) {
                 $this->badges->evaluateForUser((int) $reply['user_id'], ['helpful-voice']);

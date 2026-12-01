@@ -2,10 +2,7 @@
 // 1. Complete Member Profile View (XP 50/thread + 20/reply, badges, live color/avatar customization studio, sorted activity)
 // 2. Community Handbook View (Rules, Code of Conduct, Categories, Voting/XP Integrity, Media Rules, Accessible FAQ Accordion)
 
-import {
-  USERNAME_COLOR_PRESETS,
-  CATEGORIES,
-} from './mock-data.js';
+import { USERNAME_COLOR_PRESETS, formatRelativeTime, formatJoinedDate } from './presentation.js';
 import {
   el,
   svgIcon,
@@ -15,7 +12,6 @@ import {
   attachCardNavigation,
   readClipboardOrFileImage,
 } from './ui-helpers.js';
-import { formatRelativeTime, formatJoinedDate } from './engine.js';
 
 const V_ICONS = {
   award: ['M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z', 'M8.21 13.89 7 23l5-3 5 3-1.21-9.12'],
@@ -108,8 +104,8 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
   }
 
   // Hero identity panel
-  let studioOpen = false;
-  const studioContainer = el('div', { className: 'th-profile-studio-wrap', hidden: true });
+  let studioOpen = Boolean(s.profileStudioAutoOpen && isOwnProfile);
+  const studioContainer = el('div', { className: 'th-profile-studio-wrap', hidden: !studioOpen });
 
   const editToggleBtn = isOwnProfile
     ? el(
@@ -117,7 +113,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
         {
           type: 'button',
           className: 'th-accent-btn',
-          'aria-expanded': 'false',
+          'aria-expanded': String(studioOpen),
           onClick: () => {
             studioOpen = !studioOpen;
             studioContainer.hidden = !studioOpen;
@@ -125,7 +121,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
             editToggleBtn.textContent = studioOpen ? 'Close Customization Studio' : 'Customize Profile';
           },
         },
-        'Customize Profile'
+        studioOpen ? 'Close Customization Studio' : 'Customize Profile'
       )
     : el(
         'button',
@@ -174,6 +170,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
 
   // Owner Profile Customization Studio (Live Preview + Paste/Upload Avatar + Color Presets)
   if (isOwnProfile) {
+    const colors = store.getUsernameColors?.() ?? USERNAME_COLOR_PRESETS;
     let draftDisplayName = targetUser.displayName;
     let draftSpecialty = targetUser.specialty || '';
     let draftBio = targetUser.bio || '';
@@ -186,7 +183,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
 
     const renderLivePreview = () => {
       const chosenHex =
-        (USERNAME_COLOR_PRESETS.find((p) => p.id === draftColorId) || USERNAME_COLOR_PRESETS[0]).hex;
+        (colors.find((p) => p.id === draftColorId) || colors[0]).hex;
       previewCard.innerHTML = '';
       previewCard.append(
         el('div', { className: 'th-preview-label' }, 'LIVE FEED PREVIEW'),
@@ -307,7 +304,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
     const swatchRow = el('div', { className: 'th-color-swatches', role: 'radiogroup', 'aria-label': 'Accessible username color presets' });
     const renderSwatches = () => {
       swatchRow.innerHTML = '';
-      USERNAME_COLOR_PRESETS.forEach((preset) => {
+      colors.forEach((preset) => {
         const active = draftColorId === preset.id;
         swatchRow.appendChild(
           el(
@@ -339,10 +336,10 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
       el('div', { className: 'th-studio-grid' }, [
         el('div', { className: 'th-studio-fields' }, [
           el('div', { className: 'th-studio-title' }, 'Profile Customization Studio'),
-          el('p', { className: 'th-studio-sub' }, `Unique handle @${targetUser.handle} stays constant for mentions and permalinks.`),
+          el('p', { className: 'th-studio-sub' }, `Edit your public profile for @${targetUser.handle}.`),
           el('div', { className: 'th-field-row' }, [
             el('label', { className: 'th-field-label' }, ['Display Name', dnInput]),
-            el('label', { className: 'th-field-label' }, ['Specialty Focus', specInput]),
+            !store.isProduction ? el('label', { className: 'th-field-label' }, ['Specialty Focus', specInput]) : null,
           ]),
           el('label', { className: 'th-field-label' }, ['Community Bio', bioInput]),
           el('div', { className: 'th-field-label' }, [el('span', {}, 'Accessible Username Tint'), swatchRow]),
@@ -354,19 +351,26 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
               {
                 type: 'button',
                 className: 'th-accent-btn',
-                onClick: () => {
+                onClick: async (event) => {
                   if (!draftDisplayName.trim()) {
                     statusLine.textContent = 'Display name cannot be blank.';
                     statusLine.hidden = false;
                     return;
                   }
-                  store.updateProfile({
+                  const button = event.currentTarget;
+                  button.disabled = true;
+                  const result = await store.updateProfile({
                     displayName: draftDisplayName,
                     bio: draftBio,
                     specialty: draftSpecialty,
                     nameColorId: draftColorId,
                     avatar: draftAvatar,
                   });
+                  button.disabled = false;
+                  if (result?.error) {
+                    statusLine.textContent = result.error;
+                    statusLine.hidden = false;
+                  }
                 },
               },
               'Save Appearance'
@@ -408,6 +412,32 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
     });
 
     studioContainer.appendChild(studioPanel);
+    if (store.changeUsername) {
+      const username = el('input', { className: 'th-input', type: 'text', value: targetUser.handle, autocomplete: 'username', required: true });
+      const password = el('input', { className: 'th-input', type: 'password', autocomplete: 'current-password', required: true });
+      const status = el('p', { className: 'th-form-error', role: 'status', hidden: true });
+      const save = el('button', { className: 'th-accent-btn', type: 'submit' }, 'Change username');
+      studioContainer.append(el('form', {
+        className: 'th-profile-studio',
+        onSubmit: async (event) => {
+          event.preventDefault();
+          if (save.disabled) return;
+          status.hidden = true;
+          save.disabled = true;
+          const result = await store.changeUsername(username.value, password.value);
+          save.disabled = false;
+          if (!result.ok) {
+            status.textContent = result.error;
+            status.hidden = false;
+          }
+        },
+      }, [
+        el('div', { className: 'th-studio-title' }, 'Change username'),
+        el('label', { className: 'th-field-label' }, ['Username', username]),
+        el('label', { className: 'th-field-label' }, ['Current password', password]),
+        status, save,
+      ]));
+    }
     root.appendChild(studioContainer);
   }
 
@@ -428,7 +458,8 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
       el(
         'div',
         { className: 'th-stat-sub' },
-        `${stats.threadCount} × 50 XP + ${stats.replyCount} × 20 XP · ${nextMilestone - stats.xp} XP to next milestone`
+        store.isProduction ? `${nextMilestone - stats.xp} XP to next milestone`
+          : `${stats.threadCount} × 50 XP + ${stats.replyCount} × 20 XP · ${nextMilestone - stats.xp} XP to next milestone`
       ),
       el(
         'div',
@@ -444,7 +475,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
     el('div', { className: 'th-stat-box' }, [
       el('div', { className: 'th-stat-eyebrow' }, 'Replies'),
       el('div', { className: 'th-stat-num' }, String(stats.replyCount)),
-      el('div', { className: 'th-stat-sub' }, `Across ${stats.categoriesUsed} categories`),
+      Number.isInteger(stats.categoriesUsed) ? el('div', { className: 'th-stat-sub' }, `Across ${stats.categoriesUsed} categories`) : null,
     ]),
     el('div', { className: 'th-stat-box' }, [
       el('div', { className: 'th-stat-eyebrow' }, 'Net Standing'),
@@ -634,13 +665,13 @@ export function buildRulesHandbookView(store, { showBackButton = true, showEyebr
     el(
       'p',
       { className: 'th-handbook-lead' },
-      'ThreadHub is designed for focused, readable, multi-branch conversations across hobbies, media, craft, and technical setups. Below is how our seven spaces operate and what this local interactive demo simulates.'
+      'ThreadHub is designed for focused, readable, multi-branch conversations across hobbies, media, craft, and technical setups.'
     ),
-    el(
+    !store.isProduction ? el(
       'div',
       { className: 'th-handbook-disclaimer' },
       'Dataset Notice: Discussions, replies, votes, and member profiles in this prototype are original demonstration content crafted to mirror authentic forum rhythms — never real private user logs.'
-    ),
+    ) : null,
   ]);
 
   const guidelines = [
@@ -654,11 +685,11 @@ export function buildRulesHandbookView(store, { showBackButton = true, showEyebr
     },
     {
       title: '3. Media, File Limits & Attribution',
-      body: 'Composers accept JPEG, PNG, WebP, and GIF images up to 5 MB via upload or Ctrl+V clipboard paste. Include clear attribution for external diagrams or photographs. External GIF searches in this prototype return curated offline SVG loops whenever network credentials are absent.',
+      body: 'Composers accept JPEG, PNG, WebP, and GIF images up to 5 MB via upload or clipboard paste. The GIF picker includes a searchable local library. Credit external diagrams and photographs.',
     },
     {
       title: '4. Reputation XP, Badges & Honest Anti-Abuse Boundaries',
-      body: 'Eligible original discussions earn +50 XP and eligible replies earn +20 XP. Because this interface is a frontend prototype, server-side rate limiting, spam filtering, and vote-manipulation detection are documented design targets rather than active backend enforcers here.',
+      body: 'Eligible original discussions earn 50 XP and eligible replies earn 20 XP. Edits do not award additional XP.',
     },
   ];
 
@@ -679,7 +710,7 @@ export function buildRulesHandbookView(store, { showBackButton = true, showEyebr
     el(
       'div',
       { className: 'th-cat-guide-grid' },
-      CATEGORIES.filter((c) => c.id !== 'all').map((cat) =>
+      store.getCategories().filter((c) => c.id !== 'all').map((cat) =>
         el(
           'a',
           {
@@ -706,7 +737,7 @@ export function buildRulesHandbookView(store, { showBackButton = true, showEyebr
     el(
       'div',
       { className: 'th-faq-list' },
-      FAQ_ITEMS.map((item, idx) => {
+      FAQ_ITEMS.filter((item) => !store.isProduction || !item.q.includes('prototype')).map((item, idx) => {
         const panelId = `th-faq-panel-${idx}`;
         const isInitiallyOpen = idx === 0;
         const ansPanel = el('div', { id: panelId, className: 'th-faq-panel' }, [
@@ -761,7 +792,7 @@ export function buildModerationView(store) {
     root.appendChild(
       el('div', { className: 'th-handbook-hero' }, [
         el('h1', { className: 'th-handbook-title' }, 'Administrator Access Required'),
-        el('p', { className: 'th-handbook-lead' }, 'Switch to Admin Demo inside Dev Review controls to inspect moderation tools.'),
+        el('p', { className: 'th-handbook-lead' }, store.isProduction ? 'Administrator access is required.' : 'Switch to Admin Demo inside Dev Review controls to inspect moderation tools.'),
       ])
     );
     return root;

@@ -271,7 +271,7 @@ final class ReplyService
 
         $gifUrl = is_string($input['gif_url'] ?? null) ? trim($input['gif_url']) : '';
         $hasFile = $mediaFile !== null && ((int) ($mediaFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
-        if ($content === '' && !$hasFile && $gifUrl === '') {
+        if ($content === '' && !$hasFile && $gifUrl === '' && empty($input['catalog_gif']) && empty($input['clipboard_media'])) {
             throw new ValidationException(['content' => 'Reply must include text or a valid image/GIF.']);
         }
 
@@ -279,7 +279,7 @@ final class ReplyService
             $this->rateLimiter->consume('reply_create', (string) $userId, $clientIp ?? '');
         }
 
-        $media = $this->media->resolvePostMedia($mediaFile, $gifUrl !== '' ? $gifUrl : null, 'media');
+        $media = $this->media->resolveAttachment($input, $mediaFile);
 
         if ($content === '' && $media === null) {
             throw new ValidationException(['content' => 'Reply must include text or a valid image/GIF.']);
@@ -290,14 +290,16 @@ final class ReplyService
         $this->pdo->beginTransaction();
         try {
             // Strict global lock order: threads FIRST.
-            $threadStmt = $this->pdo->prepare('SELECT id FROM threads WHERE id = ? FOR UPDATE');
+            $threadStmt = $this->pdo->prepare('SELECT user_id FROM threads WHERE id = ? FOR UPDATE');
             $threadStmt->execute([$threadId]);
-            if ($threadStmt->fetch() === false) {
+            $threadOwner = $threadStmt->fetchColumn();
+            if ($threadOwner === false) {
                 throw new NotFoundException('Discussion thread not found.');
             }
 
+            $recipient = (int) $threadOwner;
             if ($parentId !== null) {
-                $pStmt = $this->pdo->prepare('SELECT id, thread_id, deleted_at FROM replies WHERE id = ? FOR UPDATE');
+                $pStmt = $this->pdo->prepare('SELECT id, thread_id, user_id, deleted_at FROM replies WHERE id = ? FOR UPDATE');
                 $pStmt->execute([$parentId]);
                 $parent = $pStmt->fetch();
 
@@ -310,6 +312,7 @@ final class ReplyService
                 if ($parent['deleted_at'] !== null) {
                     throw new ValidationException(['parent_id' => 'Cannot reply to a deleted comment.']);
                 }
+                $recipient = (int) $parent['user_id'];
             }
 
             // Acquire X lock on author user row (threads -> replies -> users) before INSERT
@@ -339,6 +342,8 @@ final class ReplyService
 
             $this->reputation->awardForReply($newId, $threadId, $userId, $parentId, $content);
             $this->badges->evaluateForUser($userId, ['active-replier', 'rising-member', 'veteran-member']);
+            NotificationService::emit($this->pdo, $recipient, $userId, 'reply', "reply:$newId", $threadId, $newId);
+            NotificationService::mentions($this->pdo, $userId, $content, $threadId, $newId, $recipient);
 
             $this->pdo->commit();
         } catch (\Throwable $e) {
@@ -386,13 +391,12 @@ final class ReplyService
             throw new ValidationException(['content' => "Reply cannot exceed {$maxLen} characters."]);
         }
 
-        $gifUrl = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
         $removeMedia = Validator::parseBool($input['remove_media'] ?? false, false) ?? false;
 
         $oldPath = $existing['media_path'] !== null ? (string) $existing['media_path'] : null;
         $oldKind = $existing['media_kind'] !== null ? (string) $existing['media_kind'] : null;
 
-        $newMedia = $this->media->resolvePostMedia($mediaFile, $gifUrl, 'media');
+        $newMedia = $this->media->resolveAttachment($input, $mediaFile);
         $finalPath = $oldPath;
         $finalKind = $oldKind;
         $localCleanupOnFail = null;
@@ -457,7 +461,7 @@ final class ReplyService
      *
      * @return array{mode: string, reply_id: int, thread_id: int}
      */
-    public function deleteReply(int $replyId, int $userId): array
+    public function deleteReply(int $replyId, int $userId, bool $moderation = false): array
     {
         if ($replyId <= 0) {
             throw new NotFoundException('Reply not found.');
@@ -495,7 +499,7 @@ final class ReplyService
             if (!is_array($row)) {
                 throw new NotFoundException('Reply not found.');
             }
-            if ((int) $row['user_id'] !== $userId) {
+            if (!$moderation && (int) $row['user_id'] !== $userId) {
                 throw new AuthorizationException('You can only delete your own replies.');
             }
             if ($row['deleted_at'] !== null) {

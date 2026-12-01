@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ThreadHub\Security;
 
 use ThreadHub\Config;
+use ThreadHub\Http\Request;
 
 final class Session
 {
@@ -282,19 +283,7 @@ final class Session
 
     private static function cookiePath(Config $config): string
     {
-        $configured = $config->get('app.base_path');
-        if (is_string($configured) && $configured !== '') {
-            $normalized = '/' . trim($configured, '/');
-            return $normalized === '/' ? '/' : $normalized . '/';
-        }
-
-        $scriptName = (string) ($_SERVER['SCRIPT_NAME'] ?? '/');
-        $dir = str_replace('\\', '/', dirname($scriptName));
-        if (str_ends_with($dir, '/api')) {
-            $dir = dirname($dir);
-        }
-        $dir = '/' . trim($dir, '/');
-        return $dir === '/' ? '/' : $dir . '/';
+        return Request::basePath($config) . '/';
     }
 
     /**

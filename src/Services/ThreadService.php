@@ -95,6 +95,12 @@ final class ThreadService
             $params[] = $featured;
         }
 
+        $tag = strtolower(Validator::cleanText($filters['tag'] ?? ''));
+        if ($tag !== '') {
+            $whereParts[] = 'JSON_CONTAINS(t.tags, JSON_QUOTE(?))';
+            $params[] = $tag;
+        }
+
         $totalItems = $this->countFeedWithSearchFallback($whereParts, $params, $q);
         $totalPages = max(1, (int) ceil($totalItems / $perPage));
         if ($page > $totalPages) {
@@ -112,7 +118,7 @@ final class ThreadService
         };
 
         $sql = "SELECT
-                    t.id, t.user_id, t.category_id, t.title, t.content,
+                    t.id, t.user_id, t.category_id, t.title, t.content, t.tags,
                     t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
                     t.vote_score, t.reply_count, t.created_at, t.updated_at,
                     u.username AS author_username, u.display_name AS author_display_name,
@@ -176,7 +182,7 @@ final class ThreadService
         $offset = ($page - 1) * $perPage;
 
         $sql = 'SELECT
-                    t.id, t.user_id, t.category_id, t.title, t.content,
+                    t.id, t.user_id, t.category_id, t.title, t.content, t.tags,
                     t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
                     t.vote_score, t.reply_count, t.created_at, t.updated_at,
                     u.username AS author_username, u.display_name AS author_display_name,
@@ -230,7 +236,7 @@ final class ThreadService
         $offset = ($page - 1) * $perPage;
 
         $sql = 'SELECT
-                    t.id, t.user_id, t.category_id, t.title, t.content,
+                    t.id, t.user_id, t.category_id, t.title, t.content, t.tags,
                     t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
                     t.vote_score, t.reply_count, t.created_at, t.updated_at,
                     u.username AS author_username, u.display_name AS author_display_name,
@@ -284,7 +290,7 @@ final class ThreadService
         }
 
         $sql = 'SELECT
-                    t.id, t.user_id, t.category_id, t.title, t.content,
+                    t.id, t.user_id, t.category_id, t.title, t.content, t.tags,
                     t.media_path, t.media_kind, t.views, t.is_solved, t.is_featured,
                     t.vote_score, t.reply_count, t.created_at, t.updated_at,
                     u.username AS author_username, u.display_name AS author_display_name,
@@ -326,13 +332,13 @@ final class ThreadService
     {
         $this->rejectPrivilegedCreateFields($input);
         [$title, $categoryId, $content] = $this->validateThreadFields($input);
+        $tags = self::encodeTags($input['tags'] ?? []);
 
         if ($this->rateLimiter !== null) {
             $this->rateLimiter->consume('thread_create', (string) $userId, $clientIp ?? '');
         }
 
-        $gifUrl = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
-        $media = $this->media->resolvePostMedia($mediaFile, $gifUrl, 'media');
+        $media = $this->media->resolveAttachment($input, $mediaFile);
         $localCleanupOnFail = ($media !== null && $media['kind'] !== 'gif_remote') ? $media['path'] : null;
 
         $this->pdo->beginTransaction();
@@ -346,8 +352,8 @@ final class ThreadService
             }
 
             $stmt = $this->pdo->prepare(
-                'INSERT INTO threads (user_id, category_id, title, content, media_path, media_kind, is_featured)
-                 VALUES (?, ?, ?, ?, ?, ?, 0)'
+                'INSERT INTO threads (user_id, category_id, title, content, media_path, media_kind, tags, is_featured)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, 0)'
             );
             $stmt->execute([
                 $userId,
@@ -356,6 +362,7 @@ final class ThreadService
                 $content,
                 $media['path'] ?? null,
                 $media['kind'] ?? null,
+                $tags,
             ]);
             $newId = (int) $this->pdo->lastInsertId();
 
@@ -365,6 +372,7 @@ final class ThreadService
 
             $this->reputation->awardForThread($newId, $userId, $title, $content);
             $this->badges->evaluateForUser($userId, ['first-thread', 'rising-member', 'veteran-member']);
+            NotificationService::mentions($this->pdo, $userId, $content, $newId);
 
             $this->pdo->commit();
         } catch (\Throwable $e) {
@@ -391,14 +399,14 @@ final class ThreadService
     {
         $existing = $this->fetchOwnedThreadRow($threadId, $userId);
         [$title, $categoryId, $content] = $this->validateThreadFields($input);
+        $tags = array_key_exists('tags', $input) ? self::encodeTags($input['tags']) : null;
 
-        $gifUrl = is_string($input['gif_url'] ?? null) ? $input['gif_url'] : null;
         $removeMedia = Validator::parseBool($input['remove_media'] ?? false, false) ?? false;
 
         $oldPath = $existing['media_path'] !== null ? (string) $existing['media_path'] : null;
         $oldKind = $existing['media_kind'] !== null ? (string) $existing['media_kind'] : null;
 
-        $newMedia = $this->media->resolvePostMedia($mediaFile, $gifUrl, 'media');
+        $newMedia = $this->media->resolveAttachment($input, $mediaFile);
         $finalPath = $oldPath;
         $finalKind = $oldKind;
         $localCleanupOnFail = null;
@@ -424,7 +432,7 @@ final class ThreadService
         try {
             $stmt = $this->pdo->prepare(
                 'UPDATE threads
-                 SET category_id = ?, title = ?, content = ?, media_path = ?, media_kind = ?, updated_at = NOW()
+                 SET category_id = ?, title = ?, content = ?, media_path = ?, media_kind = ?, tags = COALESCE(?, tags), updated_at = NOW()
                  WHERE id = ? AND user_id = ?'
             );
             $stmt->execute([
@@ -433,6 +441,7 @@ final class ThreadService
                 $content,
                 $finalPath,
                 $finalKind,
+                $tags,
                 $threadId,
                 $userId,
             ]);
@@ -455,7 +464,7 @@ final class ThreadService
      * threads FOR UPDATE -> replies FOR UPDATE -> ReputationService clawback (users ORDER BY id ASC) ->
      * detach reply parents -> DELETE thread -> commit -> unlink local media.
      */
-    public function deleteThread(int $threadId, int $userId): void
+    public function deleteThread(int $threadId, int $userId, bool $moderation = false): void
     {
         if ($threadId <= 0) {
             throw new NotFoundException('Discussion thread not found.');
@@ -474,7 +483,7 @@ final class ThreadService
             if (!is_array($thread)) {
                 throw new NotFoundException('Discussion thread not found.');
             }
-            if ((int) $thread['user_id'] !== $userId) {
+            if (!$moderation && (int) $thread['user_id'] !== $userId) {
                 throw new AuthorizationException('You can only delete your own threads.');
             }
 
@@ -600,6 +609,7 @@ final class ThreadService
                 'score' => $voteScore,
                 'vote_score' => $voteScore,
                 'reply_count' => $replyCount,
+                'tags' => json_decode((string) ($row['tags'] ?? '[]'), true) ?: [],
                 'user_vote' => $viewerVotes[$tid] ?? 0,
                 'is_saved' => isset($viewerSaved[$tid]),
                 'is_owner' => $viewerUserId !== null && (int) $row['user_id'] === $viewerUserId,
@@ -748,6 +758,28 @@ final class ThreadService
     /**
      * @return array<string, mixed>
      */
+    private static function encodeTags(mixed $raw): string
+    {
+        if (is_string($raw)) {
+            $raw = explode(',', $raw);
+        }
+        if (!is_array($raw) || count($raw) > 8) {
+            throw new ValidationException(['tags' => 'Use up to eight tags.']);
+        }
+        $tags = [];
+        foreach ($raw as $tag) {
+            $tag = strtolower(Validator::cleanText($tag));
+            if ($tag === '') {
+                continue;
+            }
+            if (preg_match('/^[a-z0-9][a-z0-9_-]{0,39}$/', $tag) !== 1) {
+                throw new ValidationException(['tags' => 'Tags can use letters, numbers, underscores and hyphens.']);
+            }
+            $tags[$tag] = $tag;
+        }
+        return json_encode(array_values($tags), JSON_THROW_ON_ERROR);
+    }
+
     private function fetchOwnedThreadRow(int $threadId, int $userId): array
     {
         if ($threadId <= 0) {

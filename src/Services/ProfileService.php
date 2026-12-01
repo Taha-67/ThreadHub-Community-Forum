@@ -391,7 +391,13 @@ final class ProfileService
                 (SELECT COUNT(*) FROM threads WHERE user_id = :u2 AND is_solved = 1) AS solved_thread_count,
                 (SELECT COUNT(*) FROM replies WHERE user_id = :u3 AND deleted_at IS NULL) AS reply_count,
                 (SELECT COALESCE(SUM(vote_score), 0) FROM threads WHERE user_id = :u4) AS thread_score,
-                (SELECT COALESCE(SUM(vote_score), 0) FROM replies WHERE user_id = :u5 AND deleted_at IS NULL) AS reply_score'
+                (SELECT COALESCE(SUM(vote_score), 0) FROM replies WHERE user_id = :u5 AND deleted_at IS NULL) AS reply_score,
+                (SELECT COUNT(*) FROM (
+                    SELECT category_id FROM threads WHERE user_id = :u6
+                    UNION
+                    SELECT t.category_id FROM replies r JOIN threads t ON t.id = r.thread_id
+                    WHERE r.user_id = :u7 AND r.deleted_at IS NULL
+                ) categories_used) AS category_count'
         );
         $statsStmt->execute([
             ':u1' => $uid,
@@ -399,6 +405,8 @@ final class ProfileService
             ':u3' => $uid,
             ':u4' => $uid,
             ':u5' => $uid,
+            ':u6' => $uid,
+            ':u7' => $uid,
         ]);
         $stats = $statsStmt->fetch() ?: [];
 
@@ -427,6 +435,7 @@ final class ProfileService
                 'thread_score' => $threadScore,
                 'reply_score' => $replyScore,
                 'total_score' => $threadScore + $replyScore,
+                'category_count' => (int) ($stats['category_count'] ?? 0),
             ],
         ];
     }
