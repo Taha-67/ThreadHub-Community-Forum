@@ -1448,8 +1448,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'th-auth-wm' }),
       ]),
       el('h1', { id: 'th-auth-headline', className: 'th-auth-hero' }, [
-        el('span', {}, 'Where ideas connect'),
-        el('span', { className: 'th-auth-hero-accent' }, '& conversations grow.'),
+        el('span', {}, 'Where ideas connect.'),
+        el('span', { className: 'th-auth-hero-accent' }, 'Conversations grow.'),
       ]),
       el('p', { className: 'th-auth-hero-sub' }, 'Explore your interests. Share your perspective.'),
     ]);
@@ -1715,26 +1715,6 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           onInputCb: (v) => { pwVal = v; },
         });
 
-        const colorPicker = el('div', { className: 'th-auth-swatch-row' });
-        USERNAME_COLOR_PRESETS.slice(0, 6).forEach((preset) => {
-          colorPicker.appendChild(
-            el(
-              'button',
-              {
-                type: 'button',
-                className: `th-mini-swatch ${signupColorId === preset.id ? 'is-selected' : ''}`,
-                title: preset.name,
-                'aria-label': `Handle accent ${preset.name}`,
-                onClick: () => {
-                  signupColorId = preset.id;
-                  renderPanel();
-                },
-              },
-              el('span', { className: 'th-mini-swatch-dot', style: { backgroundColor: preset.hex } })
-            )
-          );
-        });
-
         const submitBtn = el('button', { type: 'submit', className: 'th-auth-submit' }, 'Create account');
 
         const form = el(
@@ -1783,10 +1763,6 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             ]),
             el('label', { className: 'th-field-label' }, ['Email address', emailInput]),
             pwField.wrap,
-            el('div', { className: 'th-field-label' }, [
-              el('span', {}, 'Handle tint'),
-              colorPicker,
-            ]),
             submitBtn,
             el(
               'button',

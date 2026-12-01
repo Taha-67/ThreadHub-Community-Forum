@@ -1596,30 +1596,30 @@ dialog::backdrop {
 }
 
 .th-auth-shell {
-  width: min(1100px, 100%);
+  width: min(1040px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 380px);
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 380px);
   align-items: center;
-  gap: clamp(32px, 6vw, 96px);
+  gap: clamp(36px, 6vw, 96px);
 }
 
 .th-auth-intro {
   position: relative;
-  max-width: 410px;
-  padding: 18px 20px 18px 0;
-  transform: translate(-18px, -24px);
+  justify-self: start;
+  max-width: 390px;
+  padding: 8px 0 44px;
 }
 
 .th-auth-intro::before {
   content: '';
   position: absolute;
-  inset: -48px -64px;
+  inset: -44px -56px;
   z-index: -1;
   background: radial-gradient(
-    ellipse 66% 64% at 44% 50%,
-    rgba(10, 4, 7, 0.72) 0%,
-    rgba(10, 4, 7, 0.38) 44%,
-    rgba(10, 4, 7, 0) 74%
+    ellipse 64% 62% at 42% 46%,
+    rgba(10, 4, 7, 0.56) 0%,
+    rgba(10, 4, 7, 0.24) 48%,
+    rgba(10, 4, 7, 0) 76%
   );
   pointer-events: none;
 }
@@ -1639,11 +1639,12 @@ dialog::backdrop {
 .th-auth-hero {
   margin: 0 0 12px;
   font-family: var(--th-font-sans, inherit);
-  font-size: clamp(32px, 4vw, 46px);
-  line-height: 1.08;
+  font-size: clamp(30px, 3.3vw, 40px);
+  line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: #f9f3f5;
+  text-shadow: 0 2px 18px rgba(4, 2, 3, 0.65);
 }
 
 .th-auth-hero-accent {
@@ -2017,32 +2018,36 @@ dialog::backdrop {
 
 @media (max-width: 850px) {
   .th-auth-scroll-stage {
-    place-items: start center;
-    padding: max(40px, env(safe-area-inset-top, 0px) + 30px) 16px max(24px, env(safe-area-inset-bottom, 0px) + 18px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: clamp(60px, 8dvh, 84px) 18px max(28px, env(safe-area-inset-bottom, 0px) + 22px);
   }
   .th-auth-shell {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: clamp(24px, 4.6dvh, 42px);
     width: min(410px, 100%);
+    margin-bottom: auto;
   }
   .th-auth-intro {
+    justify-self: stretch;
     max-width: none;
     text-align: center;
-    padding: 4px 6px 2px;
-    transform: none;
+    padding: 0 6px;
   }
   .th-auth-intro::before {
-    inset: -14px -10px;
+    inset: -16px -10px;
   }
   .th-auth-brand {
     justify-content: center;
-    margin-bottom: 10px;
+    margin-bottom: clamp(10px, 1.8dvh, 16px);
   }
   .th-auth-wm {
     font-size: 27.5px;
   }
   .th-auth-hero {
-    font-size: clamp(26px, 7.2vw, 34px);
+    font-size: clamp(25px, 6.8vw, 32px);
     margin-bottom: 8px;
   }
   .th-auth-hero-sub {
@@ -3293,6 +3298,7 @@ dialog::backdrop {
 
 [data-theme="light"] .th-auth-hero {
   color: #191214;
+  text-shadow: none;
 }
 
 [data-theme="light"] .th-auth-hero-accent {
