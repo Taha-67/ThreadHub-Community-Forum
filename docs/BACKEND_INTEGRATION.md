@@ -81,7 +81,7 @@ Each page controller in `public/*.php` computes `$data` and calls `View::render(
 
 ## 4. JSON API Endpoints (`public/api/*.php`)
 
-All `/api/*.php` endpoints accept `POST` as either `application/json`, `application/x-www-form-urlencoded`, or `multipart/form-data`, and always return JSON:
+The API returns JSON. Endpoints that accept `POST` read JSON, form-encoded or multipart input as applicable:
 - Success: `{ "ok": true, "data": ... }`
 - Error: `{ "ok": false, "error": "...", "errors": { "field": "message" } }` (with status `401`, `403`, `404`, `405`, `409`, `422`, `429`, `500`, or `503`).
 
@@ -274,7 +274,8 @@ The feed endpoint also accepts a `tag` filter and returns an `active` list for t
 
 - **Local uploads:** field `media` or `media_file` (threads/replies), `clipboard_media` (base64 data URI on threads), or `avatar` (profile); JPEG, PNG, WebP, GIF (`image/gif` up to **5 MB** / `5242880` bytes).
 - **One media item per thread/reply:** do not submit `media`/`media_file`, `clipboard_media`, and `gif_url` together.
-- **External GIF search disabled by default (`provider: 'none'`):** keeps ThreadHub 100% API-key-free without unrated or unattributed remote media. Local GIF uploads and Unicode emoji remain active. Optional keyed providers (`klipy`, `giphy`) can be enabled in `config/local.php`.
+- **Bundled GIF picker:** The shared UI searches 730 local GIFs and sends their identifiers as `catalog_gif`. The server only accepts identifiers that resolve to packaged GIF files. See the [catalog attributions](../frontend/prototype/shared/ASSET_LICENSING.md).
+- **Optional external GIF search:** The provider endpoints are disabled by default. Optional keyed providers (`klipy`, `giphy`) can be enabled through server configuration. The approved shared picker uses the local library.
 - **Remote GIFs:** submit `gif_url` selected from `/api/gif-search.php` (or `/api/gifs.php`; must be HTTPS and match `gif.allowed_hosts` in `config/app.php`).
 - **GIF attribution & fallback:** when `data.attribution.required === true`, render `data.attribution.text` (e.g., `"Powered By KLIPY"` or `"Powered By GIPHY"`) in the GIF picker. When `data.enabled === false` or `data.available === false`, show `data.message` and keep local uploads and emoji functional.
 - **Emoji:** insert Unicode emoji directly into text inputs/textareas; backend stores and returns UTF-8 (`utf8mb4`) unmodified.
