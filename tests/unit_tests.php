@@ -280,6 +280,16 @@ check('MediaService rejects PHP/HTML/SVG/oversized files and stores valid PNG sa
         // Valid 1x1 GIF89a
         $gifTmp = $tmpBase . DIRECTORY_SEPARATOR . 'anim.gif';
         $valid1x1Gif = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true);
+        foreach ([substr($valid1x1Gif, 0, 13), substr($valid1x1Gif, 0, -1)] as $brokenGif) {
+            file_put_contents($gifTmp, $brokenGif);
+            $rejected = false;
+            try {
+                $media->storeUpload(['tmp_name' => $gifTmp, 'error' => UPLOAD_ERR_OK], 'media');
+            } catch (ValidationException) {
+                $rejected = true;
+            }
+            assertTrue($rejected, 'Truncated GIF must be rejected');
+        }
         file_put_contents($gifTmp, $valid1x1Gif);
         $storedGif = $media->storeUpload(['tmp_name' => $gifTmp, 'error' => UPLOAD_ERR_OK], 'media');
         assertSameValue('gif_upload', $storedGif['kind']);

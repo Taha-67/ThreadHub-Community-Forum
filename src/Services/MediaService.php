@@ -355,6 +355,21 @@ final class MediaService
             throw new ValidationException([$field => 'Image header verification failed.']);
         }
 
+        if (self::isGdAvailable()) {
+            $memoryLimit = ini_parse_quantity((string) ini_get('memory_limit'));
+            $decodeBudget = $width * $height * 8 + 16 * 1024 * 1024;
+            if ($memoryLimit > 0 && $decodeBudget > $memoryLimit - memory_get_usage(true)) {
+                throw new ValidationException([$field => 'Image is too large to decode safely.']);
+            }
+        }
+
+        if ($detectedMime === 'image/gif') {
+            if (!$this->hasCompleteGif($tmpPath, $width, $height)
+                || (function_exists('imagecreatefromgif') && @imagecreatefromgif($tmpPath) === false)) {
+                throw new ValidationException([$field => 'GIF image data is incomplete or invalid.']);
+            }
+        }
+
         $bucketDir = $this->storageDir . DIRECTORY_SEPARATOR . $bucket;
         if (!is_dir($bucketDir) && !@mkdir($bucketDir, 0750, true) && !is_dir($bucketDir)) {
             throw new \RuntimeException('Failed to initialize media storage directory.');
@@ -444,6 +459,56 @@ final class MediaService
         }
 
         return true;
+    }
+
+    private function hasCompleteGif(string $path, int $width, int $height): bool
+    {
+        $data = file_get_contents($path);
+        if ($data === false || strlen($data) < 14) {
+            return false;
+        }
+
+        $length = strlen($data);
+        $offset = 13;
+        $screenFlags = ord($data[10]);
+        if ($screenFlags & 0x80) {
+            $offset += 3 * (2 ** (($screenFlags & 7) + 1));
+        }
+        $hasFrame = false;
+
+        while ($offset < $length) {
+            $block = ord($data[$offset++]);
+            if ($block === 0x3b) {
+                return $hasFrame && $offset === $length;
+            }
+            if ($block === 0x2c && $offset + 9 < $length) {
+                $frame = unpack('vleft/vtop/vwidth/vheight/Cflags', $data, $offset);
+                if ($frame['width'] === 0 || $frame['height'] === 0
+                    || $frame['left'] + $frame['width'] > $width || $frame['top'] + $frame['height'] > $height) {
+                    return false;
+                }
+                $offset += 9;
+                if ($frame['flags'] & 0x80) {
+                    $offset += 3 * (2 ** (($frame['flags'] & 7) + 1));
+                }
+                $offset++; // LZW minimum code size.
+                $hasFrame = true;
+            } elseif ($block === 0x21) {
+                $offset++; // Extension label.
+            } else {
+                return false;
+            }
+
+            while ($offset < $length) {
+                $size = ord($data[$offset++]);
+                if ($size === 0) {
+                    break;
+                }
+                $offset += $size;
+            }
+        }
+
+        return false;
     }
 
     private function resolveStoredFilePath(string $relativePath): ?string
