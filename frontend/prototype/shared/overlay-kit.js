@@ -898,6 +898,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     let net3d = null;
 
     const panelWrap = el('div', { className: 'th-auth-panel' });
+    panelWrap.addEventListener('focusin', (e) => {
+      if (window.innerWidth <= 780 && e.target && typeof e.target.scrollIntoView === 'function') {
+        setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 180);
+      }
+    });
 
     const renderPanel = () => {
       panelWrap.innerHTML = '';
