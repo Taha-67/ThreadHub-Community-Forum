@@ -445,7 +445,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   let emojiMartPromise = null;
   function loadEmojiMartData() {
     if (!emojiMartPromise) {
-      emojiMartPromise = fetch(new URL('./vendor/emoji-mart-native.json', import.meta.url).href)
+      emojiMartPromise = fetch(new URL('./data/emoji-mart-native.json', import.meta.url).href)
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Emoji dataset unavailable'))))
         .catch(() => null);
     }
