@@ -13,6 +13,7 @@ import {
   isImeComposing,
   createAnimatedWordmark,
   createAnimatedEmblem,
+  createMemberAvatar,
   readClipboardOrFileImage,
   copyText,
 } from './ui-helpers.js';
@@ -231,13 +232,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     hoverCard.append(
       el('div', { className: 'th-hc-head' }, [
-        el('img', {
-          src: user.avatar,
-          alt: user.displayName,
-          className: 'th-hc-avatar',
-          width: 44,
-          height: 44,
-        }),
+        createMemberAvatar(user, { className: 'th-hc-avatar', size: 44 }),
         el('div', { className: 'th-hc-names' }, [
           el('div', { className: 'th-hc-dn' }, user.displayName),
           el('div', { className: 'th-hc-handle', style: { color: colorHex } }, `@${user.handle}`),
@@ -1160,7 +1155,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         res.members.map((u) => {
           const colorHex = store.getUserColorHex(u);
           return {
-            leading: el('img', { src: u.avatar, alt: u.displayName, className: 'th-cmd-av', width: 24, height: 24 }),
+            leading: createMemberAvatar(u, { className: 'th-cmd-av', size: 24 }),
             label: `${u.displayName}`,
             sub: `${u.specialty || 'Community Member'}`,
             badge: el('span', { style: { color: colorHex } }, `@${u.handle}`),
@@ -2028,7 +2023,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           [
             el('div', { className: `th-notif-icon-badge is-${n.type}` }, [
               actor?.avatar
-                ? el('img', { src: actor.avatar, alt: '', width: 32, height: 32, className: 'th-notif-av' })
+                ? createMemberAvatar(actor, { className: 'th-notif-av', size: 32 })
                 : svgIcon(typeIcon(n.type), { size: 15 }),
               el('span', { className: 'th-notif-type-dot', 'aria-hidden': 'true' }, svgIcon(typeIcon(n.type), { size: 10 })),
             ]),

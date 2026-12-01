@@ -9,6 +9,7 @@ import {
   copyText,
   createAnimatedEmblem,
   createAnimatedWordmark,
+  createMemberAvatar,
   createMemberLink,
   el,
   pluralize,
@@ -375,13 +376,7 @@ function renderGlobalHeader(snap) {
             onClick: () => overlays.openAccountMenu(authControls[0]),
           },
           [
-            el('img', {
-              src: currentUser.avatar,
-              alt: currentUser.displayName,
-              width: 26,
-              height: 26,
-              className: 'gh-account-av',
-            }),
+            createMemberAvatar(currentUser, { className: 'gh-account-av', size: 26 }),
             el('span', { className: 'gh-account-name' }, currentUser.displayName),
             svgIcon(ICONS.chevronDown, { size: 14, className: 'gh-account-chev' }),
           ]
@@ -1073,13 +1068,7 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
           },
         },
         [
-          el('img', {
-            src: author?.avatar,
-            alt: author?.displayName || 'Member',
-            className: 'comment-avatar',
-            width: 32,
-            height: 32,
-          }),
+          createMemberAvatar(author, { className: 'comment-avatar', size: 32 }),
         ]
       );
 

@@ -573,6 +573,16 @@ dialog::backdrop {
   border: 1px solid rgba(255, 228, 234, 0.14);
 }
 
+.th-avatar-fallback {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  background: var(--bg-elevated, #150f12);
+  color: var(--text-primary, #f3ecee);
+  font: 600 11px/1 var(--font-display, system-ui, sans-serif);
+  text-transform: uppercase;
+}
+
 .th-member-name {
   font-weight: 600;
   color: var(--th-text);
