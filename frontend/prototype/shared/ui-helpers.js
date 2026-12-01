@@ -130,7 +130,7 @@ function renderInlineRuns(parent, text, opts = {}) {
     excerptOnly = false,
   } = opts;
 
-  const tokenRegex = /(@[a-zA-Z0-9_]{2,24})|(`[^`\n]{1,120}`)|(\*[^*\n]{1,120}\*)/g;
+  const tokenRegex = /(?<![\w@.-])@[A-Za-z0-9_-]{3,50}(?![\w-])|`[^`\n]{1,120}`|\*[^*\n]{1,120}\*/g;
   let lastIndex = 0;
   let match;
 

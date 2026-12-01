@@ -177,7 +177,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
   let lastOverlayRouteSig = null;
   store.subscribe((s) => {
-    const nextSig = `${s.view}:${s.selectedThreadId || ''}:${s.viewedProfileUserId || ''}:${s.categoryFilter}`;
+    const nextSig = `${s.view}:${s.selectedThreadId || ''}:${s.viewedProfileUserId || ''}:${s.categoryFilter}:${s.currentUser?.id ?? ''}:${s.role}`;
     if (lastOverlayRouteSig !== null && nextSig !== lastOverlayRouteSig) {
       closeHovercard();
       closeAllPopovers();
