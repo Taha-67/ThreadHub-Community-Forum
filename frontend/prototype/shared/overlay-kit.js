@@ -4,7 +4,7 @@
 // Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
 
 import { MOCK_GIFS, EMOJI_GROUPS, EMOJI_KEYWORDS, USERNAME_COLOR_PRESETS } from './mock-data.js';
-import { GIF_CATALOG, GIF_CATEGORIES, getGifDataUrl } from './gif-catalog.js';
+import { GIF_CATALOG, GIF_CATEGORIES } from './gif-catalog.js';
 import { mountAuthNetwork3D } from './auth-3d-canvas.js';
 import {
   el,
@@ -89,6 +89,12 @@ export const ICONS = {
   monitor: [{ tag: 'rect', width: '20', height: '14', x: '2', y: '3', rx: '2' }, 'M8 21h8M12 17v4'],
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
   logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
+  clock: [{ tag: 'circle', cx: '12', cy: '12', r: '10' }, 'M12 6v6l4 2'],
+  leaf: ['M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z', 'M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'],
+  coffee: ['M17 8h1a4 4 0 1 1 0 8h-1', 'M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z', 'M6 2v2M10 2v2M14 2v2'],
+  compass: [{ tag: 'circle', cx: '12', cy: '12', r: '10' }, 'm16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z'],
+  bulb: ['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4'],
+  flag: ['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z', 'M4 22v-7'],
 };
 
 function evaluatePasswordStrength(pw) {
@@ -112,24 +118,42 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   (rootContainer || document.body).appendChild(layer);
 
   const activePopovers = new Set();
+  const popoverCleanups = new WeakMap();
   const hoverMedia = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const isFineDesktop = () => hoverMedia.matches && window.innerWidth > 767;
+  let activePopoverAnchor = null;
+  let activePopoverKind = '';
+  let lastFocusedComposerKey = null;
+
+  function destroyPopover(p) {
+    const cleanups = popoverCleanups.get(p);
+    if (Array.isArray(cleanups)) {
+      cleanups.forEach((fn) => {
+        try {
+          fn();
+        } catch {}
+      });
+    }
+    popoverCleanups.delete(p);
+    hideAnchoredPopover(p);
+    p.remove();
+    activePopovers.delete(p);
+    if (activePopovers.size === 0) {
+      activePopoverAnchor = null;
+      activePopoverKind = '';
+    }
+  }
 
   function closeAllPopovers(except = null) {
     activePopovers.forEach((p) => {
-      if (p !== except) {
-        hideAnchoredPopover(p);
-        p.remove();
-        activePopovers.delete(p);
-      }
+      if (p !== except) destroyPopover(p);
     });
   }
 
   document.addEventListener('pointerdown', (e) => {
     for (const p of activePopovers) {
       if (!p.contains(e.target) && !e.target.closest('[data-popover-trigger="true"]')) {
-        hideAnchoredPopover(p);
-        p.remove();
-        activePopovers.delete(p);
+        destroyPopover(p);
       }
     }
   });
@@ -475,8 +499,44 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     writeJsonPref(key, list.slice(0, max));
   }
 
+  function attachPickerViewportAndBack(pop, anchorEl, opts = {}) {
+    const cleanups = [];
+    const reposition = () => {
+      if (pop.isConnected) showAnchoredPopover(pop, anchorEl, opts);
+    };
+    window.visualViewport?.addEventListener('resize', reposition);
+    window.visualViewport?.addEventListener('scroll', reposition);
+    window.addEventListener('resize', reposition);
+    cleanups.push(() => {
+      window.visualViewport?.removeEventListener('resize', reposition);
+      window.visualViewport?.removeEventListener('scroll', reposition);
+      window.removeEventListener('resize', reposition);
+    });
+
+    if (opts.mobileSheet && window.innerWidth <= 767) {
+      try {
+        history.pushState({ ...(history.state || {}), thPickerSheet: true }, '');
+        const onPop = () => {
+          if (activePopovers.has(pop)) destroyPopover(pop);
+        };
+        window.addEventListener('popstate', onPop, { once: true });
+        cleanups.push(() => window.removeEventListener('popstate', onPop));
+      } catch {}
+    }
+
+    popoverCleanups.set(pop, cleanups);
+    return cleanups;
+  }
+
   function openGifPicker(anchorEl, onSelectGif) {
+    if (activePopoverAnchor === anchorEl && activePopoverKind === 'gif' && activePopovers.size) {
+      closeAllPopovers();
+      return;
+    }
     closeAllPopovers();
+    activePopoverAnchor = anchorEl;
+    activePopoverKind = 'gif';
+
     const pop = el('div', { className: 'th-picker-popover th-gif-popover', role: 'dialog', 'aria-label': 'Choose a GIF' });
 
     const allGifs = [...GIF_CATALOG];
@@ -513,52 +573,21 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       '+ Upload'
     );
 
-    const offlineBtn = el(
+    const closeBtn = el(
       'button',
       {
         type: 'button',
-        className: 'th-offline-toggle',
-        onClick: () => {
-          store.toggleGifOfflineSimulation();
-          offlineBtn.textContent = store.getState().gifOfflineSimulated ? 'Online Mode' : 'Test Offline';
-          renderBody();
-        },
+        className: 'th-icon-close th-picker-close',
+        'aria-label': 'Close GIF picker',
+        onClick: () => closeAllPopovers(),
       },
-      store.getState().gifOfflineSimulated ? 'Online Mode' : 'Test Offline'
+      svgIcon(ICONS.close, { size: 16 })
     );
 
     const renderBody = () => {
       observer?.disconnect();
-      const s = store.getState();
-      offlineBtn.textContent = s.gifOfflineSimulated ? 'Online Mode' : 'Test Offline';
       const bodyEl = pop.querySelector('.th-picker-body');
       bodyEl.innerHTML = '';
-
-      if (s.gifOfflineSimulated) {
-        bodyEl.appendChild(
-          el('div', { className: 'th-offline-card' }, [
-            el('div', { className: 'th-offline-title' }, 'External GIF search unavailable (simulated offline)'),
-            el(
-              'p',
-              { className: 'th-offline-desc' },
-              'Local CC0 animated loops, custom GIF uploads, and clipboard image paste still work seamlessly.'
-            ),
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'th-accent-btn-sm',
-                onClick: () => {
-                  store.toggleGifOfflineSimulation();
-                  renderBody();
-                },
-              },
-              'Retry GIF Gallery'
-            ),
-          ])
-        );
-        return;
-      }
 
       const q = query.trim().toLowerCase();
       const recentIds = readJsonPref('threadhub:recent-gifs', []);
@@ -590,7 +619,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               ? 'No favorite GIFs yet — tap ★ on any GIF to save it.'
               : activeCat === '🕒 Recent'
               ? 'No recently used GIFs yet.'
-              : 'No GIF loops matched that query.'
+              : 'No GIFs matched that search.'
           )
         );
         return;
@@ -599,6 +628,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       const grid = el('div', { className: 'th-gif-grid' });
       const BATCH_SIZE = 24;
       let rendered = 0;
+
+      const sentinel = el('button', { type: 'button', className: 'th-gif-load-more' }, 'Load more GIFs');
 
       const appendBatch = () => {
         const slice = filtered.slice(rendered, rendered + BATCH_SIZE);
@@ -614,7 +645,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 onClick: () => {
                   recordRecentItem('threadhub:recent-gifs', gif.id, 18);
                   onSelectGif({
-                    url: getGifDataUrl(gif),
+                    url: gif.url,
                     alt: `${gif.title} GIF`,
                     kind: 'gif',
                     attribution: gif.attribution,
@@ -624,11 +655,12 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               },
               [
                 el('img', {
-                  src: getGifDataUrl(gif),
+                  src: gif.url,
                   alt: gif.title,
-                  width: 280,
-                  height: 175,
+                  width: gif.width || 160,
+                  height: gif.height || 120,
                   loading: 'lazy',
+                  decoding: 'async',
                 }),
                 el('span', { className: 'th-gif-caption' }, gif.title),
               ]
@@ -647,6 +679,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                   writeJsonPref('threadhub:fav-gifs', [...favSet]);
                   e.currentTarget.classList.toggle('is-fav', favSet.has(gif.id));
                   e.currentTarget.setAttribute('aria-pressed', String(favSet.has(gif.id)));
+                  e.currentTarget.textContent = favSet.has(gif.id) ? '★' : '☆';
                   if (activeCat === '★ Favorites') renderBody();
                 },
               },
@@ -656,20 +689,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           grid.appendChild(tile);
         });
         rendered += slice.length;
-        if (sentinel.parentNode) grid.appendChild(sentinel);
+        grid.appendChild(sentinel);
         sentinel.hidden = rendered >= filtered.length;
       };
 
-      const sentinel = el(
-        'button',
-        {
-          type: 'button',
-          className: 'th-gif-load-more',
-          onClick: appendBatch,
-        },
-        'Load more GIFs'
-      );
-
+      sentinel.addEventListener('click', appendBatch);
       appendBatch();
       bodyEl.appendChild(grid);
 
@@ -699,7 +723,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     const searchInput = el('input', {
       type: 'search',
       className: 'th-picker-search',
-      placeholder: `Search ${allGifs.length} GIFs (anime, gaming, funny...)`,
+      placeholder: `Search ${allGifs.length} animated GIFs...`,
       'aria-label': 'Search GIFs',
       onInput: (e) => {
         query = e.target.value;
@@ -729,48 +753,59 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     );
 
     pop.append(
-      el('div', { className: 'th-picker-head' }, [gifUploadInput, searchInput, uploadBtn, offlineBtn]),
+      el('div', { className: 'th-picker-head' }, [gifUploadInput, searchInput, uploadBtn, closeBtn]),
       gifChips,
       el('div', { className: 'th-picker-body' }),
-      el('div', { className: 'th-picker-foot' }, `${allGifs.length} CC0-1.0 animated loops · Custom GIF upload (≤5 MB)`)
+      el('div', { className: 'th-picker-foot' }, `${allGifs.length} verified GIFs (Noto Apache-2.0 & Wikimedia CC) · Upload ≤5 MB`)
     );
 
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
+    const cleanups = attachPickerViewportAndBack(pop, anchorEl, { align: 'left', maxWidth: 404, mobileSheet: true });
+    cleanups.push(() => observer?.disconnect());
     renderBody();
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 400 });
-    searchInput.focus();
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 404, mobileSheet: true });
+    if (isFineDesktop()) searchInput.focus();
   }
 
   // =========================================================
-  // 4. Emoji Picker Popover (Emoji Mart Unicode Data + Skin Tones + Recent + Search)
+  // 4. Emoji Picker Popover (Emoji Mart + Separated Smileys/People + Icon Nav + Compact Skin Tones)
   // =========================================================
   function openEmojiPicker(anchorEl, onPickEmoji) {
+    if (activePopoverAnchor === anchorEl && activePopoverKind === 'emoji' && activePopovers.size) {
+      closeAllPopovers();
+      return;
+    }
     closeAllPopovers();
+    activePopoverAnchor = anchorEl;
+    activePopoverKind = 'emoji';
+
     const pop = el('div', { className: 'th-picker-popover th-emoji-popover', role: 'dialog', 'aria-label': 'Insert emoji' });
 
     let query = '';
-    let activeCat = 'people';
+    let activeCat = 'smileys';
     let skinTone = Number(readJsonPref('threadhub:emoji-skin', 0)) || 0;
+    let toneTrayOpen = false;
     let emojiData = null;
     let observer = null;
 
-    const CAT_LABELS = {
-      recent: 'Recent',
-      people: 'People',
-      nature: 'Nature',
-      foods: 'Food',
-      activity: 'Activity',
-      places: 'Travel',
-      objects: 'Objects',
-      symbols: 'Symbols',
-      flags: 'Flags',
-    };
+    const EMOJI_CAT_DEFS = [
+      { id: 'recent', label: 'Recent', icon: ICONS.clock },
+      { id: 'smileys', label: 'Smileys & Emotion', icon: ICONS.smile },
+      { id: 'people', label: 'People & Body', icon: ICONS.user },
+      { id: 'nature', label: 'Animals & Nature', icon: ICONS.leaf },
+      { id: 'foods', label: 'Food & Drink', icon: ICONS.coffee },
+      { id: 'activity', label: 'Activities', icon: ICONS.sparkles },
+      { id: 'places', label: 'Travel & Places', icon: ICONS.compass },
+      { id: 'objects', label: 'Objects', icon: ICONS.bulb },
+      { id: 'symbols', label: 'Symbols', icon: ICONS.hash },
+      { id: 'flags', label: 'Flags', icon: ICONS.flag },
+    ];
 
     const searchInput = el('input', {
       type: 'search',
       className: 'th-picker-search',
-      placeholder: 'Search emojis (fire, flag, smile, wave...)',
+      placeholder: 'Search emojis (smile, wave, dog, flag...)',
       'aria-label': 'Search emojis',
       onInput: (e) => {
         query = e.target.value;
@@ -778,21 +813,53 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       },
     });
 
-    const toneWrap = el('div', { className: 'th-skin-tone-row', role: 'group', 'aria-label': 'Skin tone' });
+    const toneTray = el('div', { className: 'th-skin-tone-row', role: 'group', 'aria-label': 'Choose skin tone', hidden: true });
+    const toneTrigger = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-tone-trigger-btn',
+        'aria-label': 'Skin tone preference',
+        'aria-expanded': 'false',
+        title: 'Skin tone',
+        onClick: () => {
+          toneTrayOpen = !toneTrayOpen;
+          toneTray.hidden = !toneTrayOpen;
+          toneTrigger.setAttribute('aria-expanded', String(toneTrayOpen));
+        },
+      },
+      SKIN_TONE_SWATCHES[skinTone] || SKIN_TONE_SWATCHES[0]
+    );
+
+    const closeBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-icon-close th-picker-close',
+        'aria-label': 'Close emoji picker',
+        onClick: () => closeAllPopovers(),
+      },
+      svgIcon(ICONS.close, { size: 16 })
+    );
+
     const renderToneButtons = () => {
-      toneWrap.innerHTML = '';
+      toneTray.innerHTML = '';
       SKIN_TONE_SWATCHES.forEach((glyph, idx) => {
-        toneWrap.appendChild(
+        toneTray.appendChild(
           el(
             'button',
             {
               type: 'button',
               className: `th-skin-tone-btn ${skinTone === idx ? 'is-active' : ''}`,
-              title: idx === 0 ? 'Default skin tone' : `Skin tone ${idx}`,
+              title: idx === 0 ? 'Default tone' : `Skin tone ${idx}`,
               'aria-pressed': String(skinTone === idx),
               onClick: () => {
                 skinTone = idx;
                 writeJsonPref('threadhub:emoji-skin', idx);
+                toneTrigger.textContent = SKIN_TONE_SWATCHES[idx] || SKIN_TONE_SWATCHES[0];
+                toneTrayOpen = false;
+                toneTray.hidden = true;
+                toneTrigger.setAttribute('aria-expanded', 'false');
                 renderToneButtons();
                 renderBody();
               },
@@ -804,7 +871,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     };
     renderToneButtons();
 
-    const catRow = el('div', { className: 'th-picker-chips th-picker-chips--scroll', role: 'group', 'aria-label': 'Emoji categories' });
+    const catRow = el('div', { className: 'th-emoji-cat-bar', role: 'tablist', 'aria-label': 'Emoji categories' });
     const bodyEl = el('div', { className: 'th-emoji-scroll' });
 
     const pickChar = (char) => {
@@ -815,64 +882,60 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const renderCats = () => {
       catRow.innerHTML = '';
-      const ids = emojiData
-        ? ['recent', ...emojiData.categories.map((c) => c.id)]
-        : ['recent', ...EMOJI_GROUPS.map((g) => g.label)];
-      ids.forEach((id) => {
+      EMOJI_CAT_DEFS.forEach((c) => {
+        const isAct = activeCat === c.id && !query.trim();
         catRow.appendChild(
           el(
             'button',
             {
               type: 'button',
-              className: `th-picker-chip ${activeCat === id ? 'is-active' : ''}`,
+              role: 'tab',
+              'aria-selected': String(isAct),
+              'aria-label': c.label,
+              title: c.label,
+              className: `th-emoji-cat-btn ${isAct ? 'is-active' : ''}`,
               onClick: () => {
-                activeCat = id;
+                activeCat = c.id;
                 query = '';
                 searchInput.value = '';
                 renderCats();
                 renderBody();
               },
             },
-            CAT_LABELS[id] || id
+            svgIcon(c.icon, { size: 16 })
           )
         );
       });
     };
 
+    const resolveEmojiIdsForCategory = (catId) => {
+      if (!emojiData) return [];
+      const peopleCat = emojiData.categories.find((c) => c.id === 'people');
+      const fullPeople = peopleCat?.emojis || [];
+      const waveIdx = Math.max(0, fullPeople.indexOf('wave'));
+      if (catId === 'smileys') return fullPeople.slice(0, waveIdx);
+      if (catId === 'people') return fullPeople.slice(waveIdx);
+      return emojiData.categories.find((c) => c.id === catId)?.emojis || [];
+    };
+
     const renderBody = () => {
       observer?.disconnect();
       bodyEl.innerHTML = '';
+      bodyEl.scrollTop = 0;
       const q = query.trim().toLowerCase();
 
       if (!emojiData) {
-        // Fallback while loading or if offline file://
-        if (activeCat === 'recent') {
-          const recents = readJsonPref('threadhub:recent-emojis', []);
-          if (!recents.length) {
-            bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'Loading Emoji Mart Unicode library...'));
-            return;
-          }
-          const row = el('div', { className: 'th-emoji-grid' });
-          recents.forEach((em) =>
-            row.appendChild(el('button', { type: 'button', className: 'th-emoji-btn', onClick: () => pickChar(em) }, em))
-          );
-          bodyEl.appendChild(row);
-          return;
-        }
-        EMOJI_GROUPS.forEach((g) => {
-          const matched = g.items.filter((em) => !q || (EMOJI_KEYWORDS?.[em] || '').includes(q));
-          if (!matched.length) return;
-          bodyEl.appendChild(el('div', { className: 'th-emoji-group-label' }, g.label));
-          const row = el('div', { className: 'th-emoji-grid' });
-          matched.forEach((em) =>
-            row.appendChild(el('button', { type: 'button', className: 'th-emoji-btn', onClick: () => pickChar(em) }, em))
-          );
-          bodyEl.appendChild(row);
-        });
+        bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'Loading Emoji Mart Unicode library...'));
         return;
       }
 
-      const resolveSkin = (entry) => (entry.skins[skinTone] || entry.skins[0])?.native || '';
+      const resolveSkin = (entry) => {
+        if (!entry?.skins?.length) return '';
+        if (entry.skins.length > 1) {
+          return (entry.skins[skinTone] || entry.skins[0])?.native || '';
+        }
+        return entry.skins[0]?.native || '';
+      };
 
       let list = [];
       if (q) {
@@ -880,7 +943,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           if (
             entry.name.toLowerCase().includes(q) ||
             entry.id.toLowerCase().includes(q) ||
-            (entry.keywords && entry.keywords.some((k) => k.includes(q)))
+            (entry.keywords && entry.keywords.some((k) => k.toLowerCase().includes(q)))
           ) {
             list.push({ char: resolveSkin(entry), title: entry.name });
           }
@@ -889,8 +952,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         const recents = readJsonPref('threadhub:recent-emojis', []);
         list = recents.map((char) => ({ char, title: char }));
       } else {
-        const catObj = emojiData.categories.find((c) => c.id === activeCat) || emojiData.categories[0];
-        list = (catObj?.emojis || [])
+        const ids = resolveEmojiIdsForCategory(activeCat);
+        list = ids
           .map((id) => emojiData.emojis[id])
           .filter(Boolean)
           .map((entry) => ({ char: resolveSkin(entry), title: entry.name }));
@@ -907,9 +970,15 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         return;
       }
 
+      const activeDef = EMOJI_CAT_DEFS.find((d) => d.id === activeCat);
+      if (!q && activeDef) {
+        bodyEl.appendChild(el('div', { className: 'th-emoji-group-label' }, activeDef.label));
+      }
+
       const grid = el('div', { className: 'th-emoji-grid' });
       const BATCH = 84;
       let idx = 0;
+      const sentinel = el('button', { type: 'button', className: 'th-gif-load-more' }, 'More emojis');
 
       const appendBatch = () => {
         const slice = list.slice(idx, idx + BATCH);
@@ -930,23 +999,20 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           );
         });
         idx += slice.length;
-        if (sentinel.parentNode) grid.appendChild(sentinel);
+        grid.appendChild(sentinel);
         sentinel.hidden = idx >= list.length;
       };
 
-      const sentinel = el('button', { type: 'button', className: 'th-gif-load-more', onClick: appendBatch }, 'More emojis');
+      sentinel.addEventListener('click', appendBatch);
       appendBatch();
       bodyEl.appendChild(grid);
 
-      grid.addEventListener(
-        'scroll',
-        () => {
-          if (rendered < filtered.length && grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 90) {
-            appendBatch();
-          }
-        },
-        { passive: true }
-      );
+      const onBodyScroll = () => {
+        if (idx < list.length && bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 80) {
+          appendBatch();
+        }
+      };
+      bodyEl.addEventListener('scroll', onBodyScroll, { passive: true });
 
       if ('IntersectionObserver' in window) {
         observer = new IntersectionObserver(
@@ -960,18 +1026,20 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     };
 
     pop.append(
-      el('div', { className: 'th-picker-head' }, [searchInput]),
-      toneWrap,
+      el('div', { className: 'th-picker-head' }, [searchInput, toneTrigger, closeBtn]),
+      toneTray,
       catRow,
       bodyEl,
       el('div', { className: 'th-picker-foot' }, 'Unicode 15.0 via Emoji Mart (MIT)')
     );
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
+    const cleanups = attachPickerViewportAndBack(pop, anchorEl, { align: 'left', maxWidth: 368, mobileSheet: true });
+    cleanups.push(() => observer?.disconnect());
     renderCats();
     renderBody();
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 360 });
-    searchInput.focus();
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 368, mobileSheet: true });
+    if (isFineDesktop()) searchInput.focus();
 
     loadEmojiMartData().then((data) => {
       if (data && pop.isConnected) {
@@ -1923,10 +1991,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         onClick: () => {
           openEmojiPicker(emojiBtn, (em) => {
             const start = bodyArea.selectionStart ?? bodyArea.value.length;
-            const before = bodyArea.value.slice(0, start);
-            const after = bodyArea.value.slice(start);
-            bodyArea.value = `${before}${em}${after}`;
-            bodyArea.focus();
+            const end = bodyArea.selectionEnd ?? start;
+            bodyArea.value = `${bodyArea.value.slice(0, start)}${em}${bodyArea.value.slice(end)}`;
+            const nextPos = start + em.length;
+            try { bodyArea.setSelectionRange(nextPos, nextPos); } catch {}
+            if (isFineDesktop()) bodyArea.focus();
             saveDraftNow();
           });
         },
@@ -2241,9 +2310,12 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         onClick: () => {
           setExpanded(true);
           openEmojiPicker(emojiBtn, (em) => {
-            const pos = textarea.selectionStart ?? textarea.value.length;
-            textarea.value = `${textarea.value.slice(0, pos)}${em}${textarea.value.slice(pos)}`;
-            textarea.focus();
+            const start = textarea.selectionStart ?? textarea.value.length;
+            const end = textarea.selectionEnd ?? start;
+            textarea.value = `${textarea.value.slice(0, start)}${em}${textarea.value.slice(end)}`;
+            const nextPos = start + em.length;
+            try { textarea.setSelectionRange(nextPos, nextPos); } catch {}
+            if (isFineDesktop()) textarea.focus();
             syncDraft();
           });
         },
@@ -2285,6 +2357,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         if (res && res.ok) {
           textarea.value = '';
           media = null;
+          lastFocusedComposerKey = null;
           store.setDraft(draftKey, null);
           renderPreview();
           autoSize();
@@ -2313,6 +2386,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             type: 'button',
             className: 'th-composer-cancel-btn',
             onClick: () => {
+              lastFocusedComposerKey = null;
               document.body.classList.remove('has-active-reply-dock');
               onCancel();
             },
@@ -2438,7 +2512,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
       requestAnimationFrame(() => {
         autoSize();
-        textarea.focus();
+        if (lastFocusedComposerKey !== draftKey) {
+          lastFocusedComposerKey = draftKey;
+          textarea.focus();
+        }
       });
     } else {
       requestAnimationFrame(autoSize);
