@@ -8,6 +8,7 @@ import {
   svgIcon,
   pluralize,
   createMemberAvatar,
+  readableHandleColor,
   createMemberLink,
   renderFormattedText,
   attachCardNavigation,
@@ -149,7 +150,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
           el('span', { className: 'th-tier-chip' }, stats.tierLabel),
         ]),
         el('div', { className: 'th-profile-handle-row' }, [
-          el('span', { className: 'th-profile-handle', style: { color: colorHex } }, `@${targetUser.handle}`),
+          el('span', { className: 'th-profile-handle', style: { color: readableHandleColor(colorHex) } }, `@${targetUser.handle}`),
           el('span', { className: 'th-profile-dot', 'aria-hidden': 'true' }, '·'),
           el('span', { className: 'th-profile-joined' }, `Joined ${formatJoinedDate(targetUser.joinedAt)}`),
           targetUser.specialty
@@ -183,17 +184,13 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
       previewCard.append(
         el('div', { className: 'th-preview-label' }, 'LIVE FEED PREVIEW'),
         el('div', { className: 'th-preview-sample' }, [
-          el('img', {
-            src: draftAvatar,
-            alt: draftDisplayName || targetUser.displayName,
-            className: 'th-preview-av',
-            width: 38,
-            height: 38,
+          createMemberAvatar({ avatar: draftAvatar, displayName: draftDisplayName || targetUser.displayName }, {
+            className: 'th-preview-av', size: 38,
           }),
           el('div', { className: 'th-preview-text' }, [
             el('div', { className: 'th-preview-author-line' }, [
               el('strong', { className: 'th-preview-dn' }, draftDisplayName || targetUser.displayName),
-              el('span', { className: 'th-preview-handle', style: { color: chosenHex } }, `@${targetUser.handle}`),
+              el('span', { className: 'th-preview-handle', style: { color: readableHandleColor(chosenHex) } }, `@${targetUser.handle}`),
               el('span', { className: 'th-preview-xp' }, `${stats.xp} XP`),
             ]),
             el('div', { className: 'th-preview-bio-snippet' }, draftBio || 'Writing thoughtful threads on ThreadHub.'),

@@ -259,6 +259,10 @@ export function createMemberAvatar(user, { className, size }) {
   return image;
 }
 
+export function readableHandleColor(hex) {
+  return `color-mix(in srgb, ${hex} var(--th-handle-weight, 100%), #191214)`;
+}
+
 // Accessible, hovercard-enabled clickable member link
 export function createMemberLink(store, user, opts = {}) {
   if (!user) return el('span', { className: 'th-muted-author' }, 'Removed member');
@@ -302,7 +306,7 @@ export function createMemberLink(store, user, opts = {}) {
         'span',
         {
           className: 'th-member-handle',
-          style: { color: colorHex },
+          style: { color: readableHandleColor(colorHex) },
         },
         `@${user.handle}`
       )
