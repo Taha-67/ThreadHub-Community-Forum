@@ -59,6 +59,9 @@ final class Mailer
                 $username = (string) $this->config->get('mail.username', '');
                 $password = (string) $this->config->get('mail.password', '');
                 $encryption = strtolower(trim((string) $this->config->get('mail.encryption', '')));
+                if (!in_array($encryption, ['tls', 'starttls', 'ssl', 'smtps'], true)) {
+                    throw new AppException('SMTP requires TLS encryption.', 500);
+                }
 
                 $mail->SMTPAuth = $username !== '';
                 if ($mail->SMTPAuth) {
@@ -69,8 +72,6 @@ final class Mailer
                     $mail->SMTPSecure = $phpMailerClass::ENCRYPTION_STARTTLS;
                 } elseif ($encryption === 'ssl' || $encryption === 'smtps') {
                     $mail->SMTPSecure = $phpMailerClass::ENCRYPTION_SMTPS;
-                } else {
-                    $mail->SMTPSecure = '';
                 }
             }
 
@@ -128,7 +129,7 @@ final class Mailer
             $safeFrom,
             $recipientLine,
             $safeSubject,
-            $textBody,
+            preg_replace('/([#?]token=)[a-f0-9]{64}\b/i', '$1[redacted]', $textBody),
             str_repeat('-', 72)
         );
 

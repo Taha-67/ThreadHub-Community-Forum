@@ -90,13 +90,15 @@ final class BadgeService
 
         if ($awardedSlugs !== []) {
             $placeholders = implode(',', array_fill(0, count($awardedSlugs), '?'));
-            $ins = $this->pdo->prepare(
-                "INSERT IGNORE INTO user_badges (user_id, badge_id)
-                 SELECT ?, b.id
-                 FROM badges b
-                 WHERE b.slug IN ({$placeholders})"
-            );
-            $ins->execute(array_merge([$userId], $awardedSlugs));
+            $definition = $this->pdo->prepare("SELECT id FROM badges WHERE slug IN ({$placeholders}) ORDER BY id");
+            $definition->execute($awardedSlugs);
+            $ins = $this->pdo->prepare('INSERT IGNORE INTO user_badges (user_id, badge_id) VALUES (?, ?)');
+            foreach ($definition->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                $ins->execute([$userId, $id]);
+                if ($ins->rowCount() === 1) {
+                    NotificationService::emit($this->pdo, $userId, null, 'badge', "badge:$id", badge: (int) $id);
+                }
+            }
         }
 
         return $this->getUserBadges($userId);

@@ -3,13 +3,10 @@
 // multi-theme support (OLED / Dark / Light / System), Chikari nested discussions,
 // procedural 3D WebGL authentication, and complete member profiles.
 
-import {
-  createThreadHubStore,
-  formatCompactCount,
-  formatRelativeTime,
-} from '../../shared/engine.js';
+import { formatCompactCount, formatRelativeTime } from '../../shared/presentation.js';
 import {
   attachCardNavigation,
+  copyText,
   createAnimatedEmblem,
   createAnimatedWordmark,
   createMemberLink,
@@ -18,13 +15,11 @@ import {
   renderFormattedText,
   svgIcon,
 } from '../../shared/ui-helpers.js';
-import { mountDemoSwitcher } from '../../shared/state-switcher.js';
 import {
   buildMemberProfileView,
   buildModerationView,
   buildRulesHandbookView,
 } from '../../shared/views-kit.js';
-import { BORDEAUX_DATASET } from './data.js';
 import { createOverlayController, ICONS } from './overlays.js';
 
 function getCategoryIcon(catId) {
@@ -70,13 +65,38 @@ function getCategoryIcon(catId) {
   }
 }
 
-const store = createThreadHubStore({
-  conceptName: 'ThreadHub',
-  conceptSlug: 'obsidian-bordeaux',
-  data: BORDEAUX_DATASET,
-});
-
 const appEl = document.getElementById('app');
+const production = Boolean(appEl.dataset.forumStore);
+let demoDataset;
+let mountDemoSwitcher;
+let store;
+let resetToken;
+if (production) {
+  if (appEl.dataset.authMode === 'reset') {
+    resetToken = new URLSearchParams(location.hash.slice(1)).get('token');
+    if (location.hash) history.replaceState({}, '', location.pathname + location.search);
+  }
+  try {
+    const { createForumStore } = await import(appEl.dataset.forumStore);
+    store = await createForumStore({
+      root: appEl.dataset.forumRoot, initialView: appEl.dataset.initialView,
+      initialThread: appEl.dataset.initialThread, initialUser: appEl.dataset.initialUser,
+    });
+    appEl.replaceChildren();
+  } catch (error) {
+    appEl.firstElementChild.textContent = error.message;
+    throw error;
+  }
+} else {
+  const [{ createThreadHubStore }, { BORDEAUX_DATASET }] = await Promise.all([
+    import('../../shared/engine.js'), import('./data.js'),
+  ]);
+  demoDataset = BORDEAUX_DATASET;
+  if (new URLSearchParams(location.search).get('demo') === '1') {
+    ({ mountDemoSwitcher } = await import('../../shared/state-switcher.js'));
+  }
+  store = createThreadHubStore({ conceptName: 'ThreadHub', conceptSlug: 'obsidian-bordeaux', data: demoDataset });
+}
 const overlays = createOverlayController(store, { rootContainer: appEl, conceptSlug: 'obsidian-bordeaux' });
 
 let globalHeaderEl = null;
@@ -149,11 +169,13 @@ function buildVoteControl(score, userVote, onVote, { compact = false } = {}) {
       'aria-label': userVote === 1 ? 'Remove upvote' : 'Upvote',
       'aria-pressed': String(userVote === 1),
       dataset: { navStop: 'true' },
-      onClick: (e) => {
+      onClick: async (e) => {
         e.stopPropagation();
-        const res = onVote(1, upBtn);
+        upBtn.disabled = downBtn.disabled = true;
+        const res = await onVote(1, upBtn);
+        upBtn.disabled = downBtn.disabled = false;
         if (res?.requiresAuth) {
-          overlays.showGuestTooltip(upBtn, 'Log in to upvote discussions and replies.');
+          overlays.showGuestTooltip(upBtn, 'Log in to upvote discussions and replies.', () => onVote(1, upBtn));
         }
       },
     },
@@ -168,11 +190,13 @@ function buildVoteControl(score, userVote, onVote, { compact = false } = {}) {
       'aria-label': userVote === -1 ? 'Remove downvote' : 'Downvote',
       'aria-pressed': String(userVote === -1),
       dataset: { navStop: 'true' },
-      onClick: (e) => {
+      onClick: async (e) => {
         e.stopPropagation();
-        const res = onVote(-1, downBtn);
+        upBtn.disabled = downBtn.disabled = true;
+        const res = await onVote(-1, downBtn);
+        upBtn.disabled = downBtn.disabled = false;
         if (res?.requiresAuth) {
-          overlays.showGuestTooltip(downBtn, 'Log in to vote on discussions and replies.');
+          overlays.showGuestTooltip(downBtn, 'Log in to vote on discussions and replies.', () => onVote(-1, downBtn));
         }
       },
     },
@@ -641,11 +665,13 @@ function buildFeedCard(thread, snap) {
       'aria-label': saved ? 'Remove saved thread' : 'Save thread',
       'aria-pressed': String(saved),
       dataset: { navStop: 'true' },
-      onClick: (e) => {
+      onClick: async (e) => {
         e.stopPropagation();
-        const res = store.toggleSave(thread.id);
+        saveBtn.disabled = true;
+        const res = await store.toggleSave(thread.id);
+        saveBtn.disabled = false;
         if (res?.requiresAuth) {
-          overlays.showGuestTooltip(saveBtn, 'Log in to save discussions.');
+          overlays.showGuestTooltip(saveBtn, 'Log in to save discussions.', () => store.toggleSave(thread.id));
         }
       },
     },
@@ -680,7 +706,7 @@ function buildFeedCard(thread, snap) {
         e.stopPropagation();
         overlays.showMoreMenu(moreBtn, {
           canModify,
-          permalink: `${window.location.origin}${window.location.pathname}${href}`,
+          permalink: new URL(href, location.href).href,
           extraItems: extraAdminItems,
           onEdit: () => overlays.openNewThreadModal(thread),
           onDelete: () =>
@@ -921,6 +947,20 @@ function renderFeedView(snap) {
     container.appendChild(listWrap);
   }
 
+  if (snap.view === 'my-posts' && production) {
+    const ownReplies = store.getMyReplies();
+    container.append(el('section', { className: 'feed-list', 'aria-label': 'My replies' }, [
+      el('h2', { className: 'empty-feed-h2' }, 'My replies'),
+      ...ownReplies.map((reply) => el('a', {
+        className: 'rc-thread-item',
+        href: new URL(store.getThreadHref(reply.threadId) + '#comment-' + reply.id, location.href).href,
+      }, [
+        el('strong', {}, reply.threadTitle),
+        el('div', { className: 'feed-excerpt' }, reply.content || 'Media reply'),
+      ])),
+      !ownReplies.length ? el('p', { className: 'empty-feed-p' }, 'Your replies will appear here.') : null,
+    ]));
+  }
   if (totalPages > 1) {
     const pageButtons = [];
     for (let p = 1; p <= totalPages; p++) {
@@ -1164,7 +1204,7 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
         );
       }
 
-      const permalinkHref = `${window.location.origin}${window.location.pathname}${store.getThreadHref(thread.id)}#comment-${node.id}`;
+      const permalinkHref = new URL(store.getThreadHref(thread.id) + '#comment-' + node.id, location.href).href;
       const replyBtn = el(
         'button',
         {
@@ -1172,7 +1212,7 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
           className: 'comment-act-btn',
           onClick: () => {
             if (!currentUser) {
-              overlays.showGuestTooltip(replyBtn, 'Log in to reply (+20 XP).');
+              overlays.showGuestTooltip(replyBtn, 'Log in to reply.', () => store.openInlineComposer('reply', thread.id, node.id));
               return;
             }
             store.openInlineComposer('reply', thread.id, node.id);
@@ -1192,6 +1232,20 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
             overlays.showMoreMenu(moreBtn, {
               canModify,
               permalink: permalinkHref,
+              extraItems: [
+                {
+                  label: 'Copy text',
+                  icon: ICONS.copy,
+                  onClick: async () => store.showToast(await copyText(node.content) ? 'Reply text copied' : 'Could not copy reply text'),
+                },
+                ...(production && snap.role === 'admin' && !canModify ? [{
+                  label: 'Remove reply (Moderation)', icon: ICONS.trash, danger: true,
+                  onClick: () => overlays.openConfirmDialog({
+                    title: 'Remove reply?', message: 'Nested replies will be preserved.',
+                    confirmLabel: 'Remove reply', onConfirm: () => store.removeReplyModeration(node.id),
+                  }),
+                }] : []),
+              ],
               onEdit: () => store.openInlineComposer('edit-reply', node.id, null),
               onDelete: () =>
                 overlays.openConfirmDialog({
@@ -1291,10 +1345,9 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
 }
 
 function renderThreadView(snap) {
-  const thread =
+  const thread = production ? store.getActiveThread() :
     store.getVisibleThreads().find((x) => x.id === snap.selectedThreadId) ||
-    BORDEAUX_DATASET.threads.find((x) => x.id === snap.selectedThreadId) ||
-    store.getVisibleThreads()[0];
+    demoDataset.threads.find((x) => x.id === snap.selectedThreadId);
 
   if (!thread) {
     return el('div', { className: 'empty-feed-panel' }, [
@@ -1351,9 +1404,11 @@ function renderThreadView(snap) {
       type: 'button',
       className: `card-action-btn ${saved ? 'is-saved' : ''}`,
       'aria-pressed': String(saved),
-      onClick: () => {
-        const res = store.toggleSave(thread.id);
-        if (res?.requiresAuth) overlays.showGuestTooltip(saveBtn, 'Log in to save discussions.');
+      onClick: async () => {
+        saveBtn.disabled = true;
+        const res = await store.toggleSave(thread.id);
+        saveBtn.disabled = false;
+        if (res?.requiresAuth) overlays.showGuestTooltip(saveBtn, 'Log in to save discussions.', () => store.toggleSave(thread.id));
       },
     },
     [svgIcon(ICONS.bookmark, { size: 15 }), el('span', {}, saved ? 'Saved' : 'Save')]
@@ -1385,7 +1440,7 @@ function renderThreadView(snap) {
       onClick: () => {
         overlays.showMoreMenu(opMoreBtn, {
           canModify,
-          permalink: `${window.location.origin}${window.location.pathname}${store.getThreadHref(thread.id)}`,
+          permalink: new URL(store.getThreadHref(thread.id), location.href).href,
           extraItems: extraAdminItems,
           onEdit: () => overlays.openNewThreadModal(thread),
           onDelete: () =>
@@ -1630,15 +1685,15 @@ function populateCommunityCards(targetEl, snap, { onNavigate } = {}) {
   };
 
   if (snap.view === 'thread') {
-    const thread =
+    const thread = production ? store.getActiveThread() :
       store.getVisibleThreads().find((x) => x.id === snap.selectedThreadId) ||
-      BORDEAUX_DATASET.threads.find((x) => x.id === snap.selectedThreadId);
+      demoDataset.threads.find((x) => x.id === snap.selectedThreadId);
 
     if (thread) {
       const author = store.getUserById(thread.userId);
       const authorStats = author ? store.getUserStats(author.id) : null;
       const contributors = store.getThreadContributors(thread.id);
-      const related = BORDEAUX_DATASET.threads
+      const related = store.getRelatedThreads?.() ?? demoDataset.threads
         .filter((x) => !x.isDeleted && x.categoryId === thread.categoryId && x.id !== thread.id)
         .slice(0, 3);
 
@@ -1723,8 +1778,7 @@ function populateCommunityCards(targetEl, snap, { onNavigate } = {}) {
   }
 
   if (snap.view === 'profile') {
-    const allUsers = store
-      .getUsers()
+    const allUsers = (store.getTopContributors?.() ?? store.getUsers())
       .map((u) => ({ user: u, stats: store.getUserStats(u.id) }))
       .sort((a, b) => b.stats.xp - a.stats.xp)
       .slice(0, 10);
@@ -1736,7 +1790,7 @@ function populateCommunityCards(targetEl, snap, { onNavigate } = {}) {
         el('div', { className: 'rc-xp-rule-row' }, [el('strong', {}, '+20 XP'), el('span', {}, 'Per eligible reply')]),
       ]),
       el('section', { className: 'right-card' }, [
-        el('div', { className: 'right-card-eyebrow' }, `TOP MEMBERS (${store.getUsers().length})`),
+        el('div', { className: 'right-card-eyebrow' }, `TOP MEMBERS (${cStats.memberCount})`),
         el(
           'div',
           { className: 'rc-contrib-list' },
@@ -1758,13 +1812,12 @@ function populateCommunityCards(targetEl, snap, { onNavigate } = {}) {
   }
 
   // Feed Order: 1. Active Discussions, 2. Top Contributors, 3. Community Pulse
-  const activeList = BORDEAUX_DATASET.threads
+  const activeList = store.getActiveDiscussions?.() ?? demoDataset.threads
     .filter((t) => !t.isDeleted && (snap.categoryFilter === 'all' || t.categoryId === snap.categoryFilter))
     .sort((a, b) => store.getReplyCount(b.id) + b.score * 0.1 - (store.getReplyCount(a.id) + a.score * 0.1))
     .slice(0, 4);
 
-  const topContributors = store
-    .getUsers()
+  const topContributors = (store.getTopContributors?.() ?? store.getUsers())
     .map((u) => ({ user: u, stats: store.getUserStats(u.id) }))
     .sort((a, b) => b.stats.xp - a.stats.xp)
     .slice(0, 5);
@@ -1965,12 +2018,11 @@ function ensureShell() {
     rightReopenBtn,
   ]);
 
-  const showDemoParam = new URLSearchParams(window.location.search).get('demo') === '1';
   appEl.append(
     globalHeaderEl,
     activeShell,
     mobileDockEl,
-    showDemoParam
+    mountDemoSwitcher
       ? mountDemoSwitcher(store, {
           activeSlug: 'obsidian-bordeaux',
           onOpenAuth: (tab) => overlays.openAuthModal(tab),
@@ -2042,7 +2094,12 @@ function render(snap) {
 
   centerInnerEl.innerHTML = '';
   const viewBody = el('div', { className: 'center-view-body' });
-  if (snap.view === 'thread') {
+  if (snap.loading || snap.error) {
+    viewBody.appendChild(el('div', { className: 'empty-feed-panel', role: 'status' }, [
+      el('p', {}, snap.error || 'Loading discussions…'),
+      snap.error ? el('button', { type: 'button', className: 'th-accent-btn', onClick: () => store.setView('feed') }, 'Return to Feed') : null,
+    ]));
+  } else if (snap.view === 'thread') {
     viewBody.appendChild(renderThreadView(snap));
   } else if (snap.view === 'profile') {
     viewBody.appendChild(buildMemberProfileView(store));
@@ -2070,3 +2127,11 @@ function render(snap) {
 }
 
 store.subscribe(render);
+if (production && appEl.dataset.authMode) {
+  const returnTo = appEl.dataset.returnTo;
+  overlays.openAuthModal({
+    tab: appEl.dataset.authMode, resetToken,
+    onAuthenticated: returnTo ? () => location.assign(returnTo) : undefined,
+  });
+  resetToken = undefined;
+}

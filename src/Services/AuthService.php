@@ -191,9 +191,9 @@ final class AuthService
 
         $isEmail = str_contains($identity, '@');
         $sql = $isEmail
-            ? 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+            ? 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at, role
                FROM users WHERE email = :identity LIMIT 1'
-            : 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+            : 'SELECT id, username, display_name, email, password_hash, avatar_path, bio, username_color, reputation_xp, session_version, created_at, role
                FROM users WHERE username = :identity LIMIT 1';
 
         $stmt = $this->pdo->prepare($sql);
@@ -209,6 +209,11 @@ final class AuthService
         }
 
         $storedHash = (string) $user['password_hash'];
+        if ($storedHash === '!imported') {
+            PasswordHasher::dummyVerify($password);
+            $this->recordLoginFailure($identity, $ip);
+            throw new AuthenticationException('Invalid username/email or password.');
+        }
         if (!PasswordHasher::verify($password, $storedHash)) {
             $this->recordLoginFailure($identity, $ip);
             throw new AuthenticationException('Invalid username/email or password.');
@@ -216,10 +221,11 @@ final class AuthService
 
         if (PasswordHasher::needsRehash($storedHash)) {
             $upgradedHash = PasswordHasher::hash($password);
-            $rehashStmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
+            $rehashStmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id AND password_hash = :old');
             $rehashStmt->execute([
                 ':hash' => $upgradedHash,
                 ':id' => (int) $user['id'],
+                ':old' => $storedHash,
             ]);
         }
 
@@ -267,7 +273,7 @@ final class AuthService
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, username, display_name, email, avatar_path, bio, username_color, reputation_xp, session_version, created_at
+            'SELECT id, username, display_name, email, avatar_path, bio, username_color, reputation_xp, session_version, created_at, role
              FROM users
              WHERE id = :id
              LIMIT 1'
@@ -343,6 +349,7 @@ final class AuthService
             'username_color' => (string) ($row['username_color'] ?? '#F3ECEE'),
             'reputation_xp' => (int) ($row['reputation_xp'] ?? 0),
             'session_version' => max(1, (int) ($row['session_version'] ?? 1)),
+            'role' => $row['role'] ?? 'member',
             'created_at' => (string) $row['created_at'],
         ];
     }

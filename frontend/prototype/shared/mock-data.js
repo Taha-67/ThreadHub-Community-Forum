@@ -59,16 +59,7 @@ export const CATEGORIES = [
 ];
 
 // Accessible WCAG AA tested handle hues designed cleanly for #000000 – #141114 surfaces
-export const USERNAME_COLOR_PRESETS = [
-  { id: 'default', name: 'Silver Bone', hex: '#EAE2E5', note: 'Balanced high-contrast neutral' },
-  { id: 'velvet-rose', name: 'Oxblood Ruby', hex: '#D96574', note: 'Deep clearcoat garnet tint' },
-  { id: 'silk-ember', name: 'Roasted Copper', hex: '#E28674', note: 'Warm metallic ember highlight' },
-  { id: 'champagne', name: 'Champagne Gold', hex: '#E6C692', note: 'Editorial warm sand' },
-  { id: 'mineral-sage', name: 'Mineral Sage', hex: '#90D4B0', note: 'Muted botanical green' },
-  { id: 'frost-slate', name: 'Frost Slate', hex: '#93C6F6', note: 'Crushed steel blue' },
-  { id: 'mist-violet', name: 'Mist Violet', hex: '#C6A8F4', note: 'Low-glare amethyst' },
-  { id: 'soft-ochre', name: 'Soft Ochre', hex: '#ECA87C', note: 'Roasted terracotta tint' },
-];
+export { USERNAME_COLOR_PRESETS } from './presentation.js';
 
 export const BADGE_DEFINITIONS = [
   {

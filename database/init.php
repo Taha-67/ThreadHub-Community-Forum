@@ -33,6 +33,8 @@ const EXPECTED_TABLES = [
     'badges',
     'user_badges',
     'rate_limits',
+    'notifications',
+    'community_imports',
 ];
 
 const SYSTEM_SCHEMAS = ['mysql', 'information_schema', 'performance_schema', 'sys'];
@@ -154,7 +156,11 @@ try {
         throw new RuntimeException("Unable to read {$schemaPath}");
     }
 
-    $statements = splitSqlStatements($sql);
+    $migration = file_get_contents(__DIR__ . '/migrations/001_forum.sql');
+    if ($migration === false) {
+        throw new RuntimeException('Unable to read the forum migration.');
+    }
+    $statements = splitSqlStatements($sql . "\n" . $migration);
     foreach ($statements as $index => $stmtSql) {
         $upper = strtoupper(ltrim($stmtSql));
         if (preg_match('/^(CREATE\s+DATABASE|USE\s+|DROP\s+|TRUNCATE\s+)/i', $upper) === 1) {

@@ -21,7 +21,7 @@ $targetType = strtolower(trim((string) ($body['target_type'] ?? '')));
 $targetId = Validator::positiveInt($body['target_id'] ?? null) ?? 0;
 
 $rawValue = $body['value'] ?? null;
-if (!is_numeric($rawValue) || !in_array((int) $rawValue, [-1, 0, 1], true)) {
+if (!in_array($rawValue, [-1, 0, 1, '-1', '0', '1'], true)) {
     throw new ValidationException(['value' => 'Vote value must be 1, -1, or 0.']);
 }
 $value = (int) $rawValue;

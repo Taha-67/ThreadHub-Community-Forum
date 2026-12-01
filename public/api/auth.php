@@ -12,6 +12,7 @@ use ThreadHub\ValidationException;
 
 $app = App::boot();
 Request::requireMethod(['GET', 'POST']);
+Response::sendNoCacheNoReferrerHeaders();
 
 if (Request::method() === 'GET') {
     $user = $app->auth()->currentUser();
@@ -21,6 +22,7 @@ if (Request::method() === 'GET') {
             'authenticated' => $user !== null,
             'user' => $user,
             'csrf_token' => csrf_token(),
+            'palette' => require dirname(__DIR__, 2) . '/src/Config/palette.php',
         ],
     ]);
 }

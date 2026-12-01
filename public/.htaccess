@@ -1,11 +1,16 @@
 Options -Indexes
 
+RewriteEngine On
+RewriteRule ^ui/((?:shared|concepts)/[A-Za-z0-9_./-]+)$ forum-asset.php?asset=$1 [END]
+
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
     Header always setifempty Referrer-Policy "strict-origin-when-cross-origin"
 
     <FilesMatch "^(forgot|reset)-password\.php$">
+        Header onsuccess unset Referrer-Policy
+        Header onsuccess unset Cache-Control
         Header always set Referrer-Policy "no-referrer"
         Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     </FilesMatch>

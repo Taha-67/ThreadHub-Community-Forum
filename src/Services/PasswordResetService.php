@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ThreadHub\Services;
 
 use PDO;
+use ThreadHub\AppException;
 use ThreadHub\Config;
 use ThreadHub\Core\Mailer;
 use ThreadHub\Database;
@@ -55,11 +56,11 @@ final class PasswordResetService
             $userStmt = $this->pdo->prepare(
                 'SELECT id, username, display_name, email
                  FROM users
-                 WHERE email = :email
+                 WHERE email = :email AND password_hash <> :disabled
                  LIMIT 1
                  FOR UPDATE'
             );
-            $userStmt->execute([':email' => $normalizedEmail]);
+            $userStmt->execute([':email' => $normalizedEmail, ':disabled' => '!imported']);
             $user = $userStmt->fetch();
 
             if (is_array($user)) {
@@ -111,13 +112,13 @@ final class PasswordResetService
                 'If you did not request a password reset, you can safely ignore this email.',
             ]);
 
-            $this->mailer->send(
-                $recipient['email'],
-                "{$appName} — Password Reset Instructions",
-                $textBody,
-                null,
-                $recipient['name']
-            );
+            try {
+                $this->mailer->send(
+                    $recipient['email'], "{$appName} — Password Reset Instructions", $textBody, null, $recipient['name']
+                );
+            } catch (AppException) {
+                error_log('ThreadHub password recovery email delivery failed.');
+            }
         }
 
         return [
@@ -273,7 +274,7 @@ final class PasswordResetService
     private function buildResetUrl(string $rawToken): string
     {
         $appUrl = rtrim((string) $this->config->get('app.url', 'http://localhost'), '/');
-        $relative = Response::appUrl($this->config, 'reset-password.php', ['token' => $rawToken]);
-        return $appUrl . $relative;
+        $relative = Response::appUrl($this->config, 'reset-password.php');
+        return $appUrl . $relative . '#token=' . $rawToken;
     }
 }
