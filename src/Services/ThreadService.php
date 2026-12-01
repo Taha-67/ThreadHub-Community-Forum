@@ -474,7 +474,7 @@ final class ThreadService
     }
 
     /**
-     * Delete an owned thread in strict global lock order:
+     * Delete a thread after checking ownership or authorized moderation, in strict global lock order:
      * threads FOR UPDATE -> replies FOR UPDATE -> ReputationService clawback (users ORDER BY id ASC) ->
      * detach reply parents -> DELETE thread -> commit -> unlink local media.
      */
@@ -524,8 +524,11 @@ final class ThreadService
             );
             $detach->execute([$threadId]);
 
-            $del = $this->pdo->prepare('DELETE FROM threads WHERE id = ? AND user_id = ?');
-            $del->execute([$threadId, $userId]);
+            $del = $this->pdo->prepare('DELETE FROM threads WHERE id = ?');
+            $del->execute([$threadId]);
+            if ($del->rowCount() !== 1) {
+                throw new NotFoundException('Discussion thread not found.');
+            }
 
             $this->pdo->commit();
         } catch (\Throwable $e) {

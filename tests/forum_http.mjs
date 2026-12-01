@@ -73,7 +73,9 @@ const second = await b.client.send(api('threads'), {
   title: 'Verified desk plan ' + b.username, category_id: 7, content: 'A second discussion for the parent validation test.',
 }, 201);
 await b.client.send(api('threads'), { action: 'update', thread_id: first.id, title: 'Forbidden edit' }, 403);
+await b.client.send(api('threads'), { action: 'delete', thread_id: first.id }, 403);
 await b.client.send(api('moderation'), { action: 'feature', thread_id: first.id, is_featured: true }, 403);
+await b.client.send(api('moderation'), { action: 'delete_thread', thread_id: first.id }, 403);
 const edited = await a.client.send(api('threads'), {
   action: 'update', thread_id: first.id, title: first.title + ' edited', category_id: 1, content: first.content,
 });
@@ -154,8 +156,12 @@ assert.equal((await b.client.signIn(b.username, b.password)).user.role, 'admin')
 await b.client.send(api('moderation'), { action: 'feature', thread_id: first.id, is_featured: true });
 assert.equal((await guest.send(api('threads') + '?id=' + first.id)).thread.is_featured, true);
 await b.client.send(api('moderation'), { action: 'delete_reply', reply_id: child.id });
-await a.client.send(api('threads'), { action: 'delete', thread_id: first.id });
+await b.client.send(api('replies'), { thread_id: first.id, parent_id: uploaded.id, content: 'Nested reply for moderated deletion.' }, 201);
+await b.client.send(api('moderation'), { action: 'delete_thread', thread_id: first.id });
 await guest.send(api('threads') + '?id=' + first.id, undefined, 404);
+assert.equal((await fetch(new URL(uploaded.media_url, base))).status, 404);
+await b.client.send(api('threads'), { action: 'delete', thread_id: second.id });
+await guest.send(api('threads') + '?id=' + second.id, undefined, 404);
 
 const recovery = new BrowserSession();
 await recovery.send(api('auth'));
