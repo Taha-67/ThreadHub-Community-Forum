@@ -83,6 +83,7 @@ export async function createForumStore({ root, initialView, initialThread, initi
   let toastTimer;
   let navigation = 0;
   let previousFeed = null;
+  let sessionCheck;
   const state = {
     isProduction: true,
     role: 'guest', view: 'feed', selectedThreadId: null, viewedProfileUserId: null,
@@ -240,18 +241,54 @@ export async function createForumStore({ root, initialView, initialThread, initi
   }
   async function session(data) {
     const next = data ?? await api('auth');
+    const nextViewer = member(next.user);
+    if (viewer && viewer.id !== nextViewer?.id) {
+      drafts.clear();
+      threads.clear();
+      userProfiles.clear();
+      activity = { threads: blankPage, replies: blankPage };
+      applyNotifications({ items: [], unread_count: 0 });
+      state.activeComposer = null;
+      state.pendingAuthAction = null;
+    }
     csrf = next.csrf_token;
-    viewer = member(next.user);
+    viewer = nextViewer;
     state.role = next.user?.role ?? (viewer ? 'member' : 'guest');
     if (next.palette) palette = Object.values(next.palette.username_colors).map((p) => ({ id: p.hex, hex: p.hex, name: p.label }));
     if (viewer) {
-      const [prefs, inbox] = await Promise.all([api('preferences'), api('notifications')]);
-      applyPrefs(prefs);
-      applyNotifications(inbox);
+      const [prefs, inbox] = await Promise.allSettled([api('preferences'), api('notifications')]);
+      if (viewer !== nextViewer) return;
+      if (prefs.status === 'fulfilled') applyPrefs(prefs.value);
+      else applyPrefs({});
+      if (inbox.status === 'fulfilled') applyNotifications(inbox.value);
     } else {
       applyPrefs(getGuestPrefs());
       applyNotifications({ items: [], unread_count: 0 });
     }
+  }
+
+  function recheckSession() {
+    sessionCheck ??= (async () => {
+      const previousCsrf = csrf;
+      const next = await api('auth');
+      if (previousCsrf !== csrf) return null;
+      const nextId = next.user ? String(next.user.id) : undefined;
+      const nextRole = next.user?.role ?? (nextId ? 'member' : 'guest');
+      csrf = next.csrf_token;
+      if (viewer?.id === nextId && state.role === nextRole) return false;
+
+      await session(next);
+      const needsMember = ['saved', 'my-posts'].includes(state.view);
+      const needsAdmin = state.view === 'moderation';
+      if ((needsMember && !viewer) || (needsAdmin && state.role !== 'admin')) {
+        await navigate({ view: 'feed', page: 1 }, { replace: true });
+      } else {
+        await load();
+      }
+      if (!viewer) showToast('Your session ended. Log in to continue.');
+      return true;
+    })().catch(() => null).finally(() => { sessionCheck = null; });
+    return sessionCheck;
   }
 
   async function load({ countView = false, background = false } = {}) {
@@ -355,13 +392,19 @@ export async function createForumStore({ root, initialView, initialThread, initi
     return navigate({ view: 'profile', viewedProfileUserId: String(id), page: 1, profileStudioAutoOpen: Boolean(options.openStudio) });
   }
   async function mutate(action, after, message) {
-    if (!viewer) return { ok: false, requiresAuth: true };
+    if (!viewer) return { ok: false, requiresAuth: true, error: 'Log in to continue.' };
     try {
       const data = await action();
       await after?.(data);
       if (message) showToast(message);
       return { ok: true, data };
     } catch (error) {
+      if ([401, 403].includes(error.status) && await recheckSession()) {
+        return {
+          ok: false,
+          error: viewer ? 'Your account changed. Review the page and try again.' : 'Your session ended. Log in to continue.',
+        };
+      }
       return { ok: false, error: error.message, requiresAuth: error.status === 401 };
     }
   }
@@ -440,6 +483,15 @@ export async function createForumStore({ root, initialView, initialThread, initi
     applyNotifications(data);
     if (previousUnreadCount !== unreadCount || before !== JSON.stringify(notifications)) emit();
   }
+  function refreshNotifications() {
+    const recipient = viewer;
+    if (!recipient) return Promise.resolve();
+    return api('notifications').then((data) => {
+      if (viewer === recipient) return updateInbox(data);
+    }).catch((error) => {
+      if (error.status === 401) return recheckSession();
+    });
+  }
   function updateThreadPayload(action, id, payload) {
     return mutate(async () => post('threads', await uploadForm({
       action, thread_id: id, title: payload.title, content: payload.content,
@@ -473,8 +525,8 @@ export async function createForumStore({ root, initialView, initialThread, initi
     await load({ countView: state.view === 'thread' });
     if (state.highlightedReplyId) jumpToReply(state.highlightedReplyId);
   });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && viewer) api('notifications').then(updateInbox).catch(() => {});
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && viewer && await recheckSession() === false) await refreshNotifications();
   });
   if (state.highlightedReplyId) setTimeout(() => jumpToReply(state.highlightedReplyId), 0);
 
@@ -582,7 +634,7 @@ export async function createForumStore({ root, initialView, initialThread, initi
         return { categories: [], members: [], threads: [] };
       }
     },
-    refreshNotifications: () => viewer ? api('notifications').then(updateInbox).catch(() => {}) : Promise.resolve(),
+    refreshNotifications,
     getNotifications: (filter) => filter === 'unread' ? notifications.filter((item) => !item.isRead) : notifications,
     getUnreadNotificationCount: () => unreadCount,
     markNotificationRead: (id) => feedback(mutate(() => post('notifications', { action: 'mark_read', notification_id: id }), updateInbox)),
