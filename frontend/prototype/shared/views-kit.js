@@ -7,6 +7,7 @@ import {
   el,
   svgIcon,
   pluralize,
+  createMemberAvatar,
   createMemberLink,
   renderFormattedText,
   attachCardNavigation,
@@ -140,13 +141,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
     el('div', { className: 'th-profile-hero-bg', 'aria-hidden': 'true' }),
     el('div', { className: 'th-profile-identity' }, [
       el('div', { className: 'th-profile-avatar-ring', style: { borderColor: colorHex } }, [
-        el('img', {
-          src: targetUser.avatar,
-          alt: `${targetUser.displayName}'s avatar`,
-          className: 'th-profile-avatar',
-          width: 84,
-          height: 84,
-        }),
+        createMemberAvatar(targetUser, { className: 'th-profile-avatar', size: 82 }),
       ]),
       el('div', { className: 'th-profile-meta' }, [
         el('div', { className: 'th-profile-name-row' }, [

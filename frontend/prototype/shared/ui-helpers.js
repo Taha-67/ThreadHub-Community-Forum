@@ -240,6 +240,25 @@ export function renderFormattedText(container, text, opts = {}) {
   return container;
 }
 
+export function createMemberAvatar(user, { className, size }) {
+  const makeFallback = () => {
+    const name = (user?.displayName || user?.handle || '?').trim();
+    const initials = name.split(/\s+/u).slice(0, 2).map((part) => Array.from(part)[0]).join('');
+    return el('span', {
+      className: `${className} th-avatar-fallback`,
+      'aria-hidden': 'true',
+      style: { width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.38)}px` },
+    }, initials || '?');
+  };
+
+  if (!user?.avatar) return makeFallback();
+
+  const image = el('img', { className, alt: '', width: size, height: size });
+  image.addEventListener('error', () => image.replaceWith(makeFallback()), { once: true });
+  image.src = user.avatar;
+  return image;
+}
+
 // Accessible, hovercard-enabled clickable member link
 export function createMemberLink(store, user, opts = {}) {
   if (!user) return el('span', { className: 'th-muted-author' }, 'Removed member');
@@ -272,16 +291,7 @@ export function createMemberLink(store, user, opts = {}) {
     link.appendChild(el('span', { className: 'th-member-prefix' }, labelPrefix));
   }
   if (showAvatar) {
-    link.appendChild(
-      el('img', {
-        src: user.avatar,
-        alt: user.displayName,
-        className: 'th-member-avatar',
-        width: avatarSize,
-        height: avatarSize,
-        style: { width: `${avatarSize}px`, height: `${avatarSize}px` },
-      })
-    );
+    link.appendChild(createMemberAvatar(user, { className: 'th-member-avatar', size: avatarSize }));
   }
   if (showDisplayName) {
     link.appendChild(el('span', { className: 'th-member-name' }, user.displayName));
