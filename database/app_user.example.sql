@@ -9,11 +9,11 @@ CREATE USER IF NOT EXISTS 'threadhub_app'@'localhost'
     IDENTIFIED BY 'REPLACE_WITH_STRONG_LOCAL_PASSWORD';
 
 GRANT SELECT, INSERT, UPDATE, DELETE
-    ON `threadhub_db`.*
+    ON `threadhub_v2`.*
     TO 'threadhub_app'@'127.0.0.1';
 
 GRANT SELECT, INSERT, UPDATE, DELETE
-    ON `threadhub_db`.*
+    ON `threadhub_v2`.*
     TO 'threadhub_app'@'localhost';
 
-FLUSH PRIVILEGES;
+-- For a local test installation, grant these same privileges on threadhub_v2_test separately.

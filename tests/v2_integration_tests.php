@@ -226,9 +226,9 @@ function runSubprocess(string $cmd, array $env = []): array
         1 => ['pipe', 'w'],
         2 => ['pipe', 'w'],
     ];
-    $proc = proc_open($cmd, $descriptors, $pipes, dirname(__DIR__), $env === [] ? null : array_merge($_ENV, $env));
+    $proc = proc_open($cmd, $descriptors, $pipes, dirname(__DIR__), $env === [] ? null : array_merge(getenv(), $env));
     if (!is_resource($proc)) {
-        throw new RuntimeException("Failed to start subprocess: {$cmd}");
+        throw new RuntimeException('Failed to start the PHP subprocess.');
     }
     fclose($pipes[0]);
     $stdout = stream_get_contents($pipes[1]) ?: '';
@@ -1231,7 +1231,18 @@ v2Check('T-22: is_featured orthogonal to is_solved and rejected/ignored from cli
 });
 
 // T-23: CLI safety guards (init.php --db=threadhub_db, seed.php --fresh, missing dataset, non-empty DB)
-v2Check('T-23: database/init.php & database/seed.php abort non-zero on legacy DB, --fresh, missing dataset, non-empty DB', function () use ($phpExe, $rootDir, $tmpStorage, $dbUser, $dbPass): void {
+$cliTestEnv = [
+    'DB_NAME' => 'threadhub_v2_test',
+    'DB_HOST' => $dbHost,
+    'DB_PORT' => (string) $dbPort,
+    'DB_USER' => $dbUser,
+    'DB_PASS' => $dbPass,
+];
+v2Check('T-23: database CLI honors runtime configuration and protects existing databases', function () use ($phpExe, $rootDir, $tmpStorage, $cliTestEnv): void {
+    $verify = runSubprocess('"' . $phpExe . '" "' . $rootDir . '/database/init.php"', $cliTestEnv);
+    assertEq(0, $verify['exit'], 'The initializer should use configured environment credentials');
+    assertCond(str_contains($verify['stdout'], "Database 'threadhub_v2_test' verified"), 'The initializer should honor DB_NAME');
+
     $initCmd = '"' . $phpExe . '" "' . $rootDir . '/database/init.php" --db=threadhub_db';
     $r1 = runSubprocess($initCmd);
     assertCond($r1['exit'] !== 0, 'init.php --db=threadhub_db must abort non-zero');
@@ -1250,14 +1261,14 @@ v2Check('T-23: database/init.php & database/seed.php abort non-zero on legacy DB
         'users' => [['id' => 1, 'username' => 'tmp_u', 'email' => 'tmp_u@example.test', 'password' => 'SuperSecure123!']],
         'threads' => [['id' => 1, 'user_id' => 1, 'category_id' => 1, 'title' => 'Tmp Title', 'content' => 'Tmp Content']],
     ]));
-    $nonEmptyCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --db=threadhub_v2_test --dataset="' . $minimalJson . '" --user="' . $dbUser . '" --pass="' . $dbPass . '"';
-    $r4 = runSubprocess($nonEmptyCmd);
+    $nonEmptyCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $minimalJson . '"';
+    $r4 = runSubprocess($nonEmptyCmd, $cliTestEnv);
     @unlink($minimalJson);
     assertCond($r4['exit'] !== 0, 'seed.php into non-empty DB must abort non-zero');
 });
 
 // T-24: 1,000-thread feed benchmark (< 2000ms) + seed.php compatibility against ThreadHub-Concepts/shared/
-v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php compatibility with Concepts dataset', function () use ($pdo, $threads, $replies, $tmpStorage, $phpExe, $rootDir, $dbUser, $dbPass): void {
+v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php compatibility with Concepts dataset', function () use ($pdo, $threads, $replies, $tmpStorage, $phpExe, $rootDir, $cliTestEnv): void {
     $benchUserId = (int) $pdo->query('SELECT id FROM users ORDER BY id ASC LIMIT 1')->fetchColumn();
     assertCond($benchUserId > 0, 'Have user for benchmark threads');
 
@@ -1436,8 +1447,8 @@ JS
 
     // Reset threadhub_v2_test and run database/seed.php against the temporary extracted JSON
     resetV2TestTables($pdo);
-    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --db=threadhub_v2_test --dataset="' . $conceptsJson . '" --user="' . $dbUser . '" --pass="' . $dbPass . '"';
-    $seedRes = runSubprocess($seedCmd);
+    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $conceptsJson . '"';
+    $seedRes = runSubprocess($seedCmd, $cliTestEnv);
     @unlink($conceptsJson);
     assertEq(0, $seedRes['exit'], 'seed.php exited non-zero: ' . $seedRes['stderr']);
 
