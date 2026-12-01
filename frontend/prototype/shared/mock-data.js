@@ -556,6 +556,76 @@ export const INITIAL_SAVES_BY_USER = {
   u_alex: [201, 501, 602, 701, 703],
 };
 
+export const INITIAL_NOTIFICATIONS = [
+  {
+    id: 'n_1',
+    type: 'reply',
+    actorId: 'u_jordan',
+    threadId: 101,
+    replyId: 'r_101_1',
+    title: 'Jordan Vance replied in Wet-sanding deep metallic burgundy clearcoat',
+    excerpt: 'I would skip 2000 dry/hand completely on dark metallic and open with damp 3000 Trizact.',
+    createdAt: new Date(Date.now() - 18 * 60_000).toISOString(),
+    isRead: false,
+  },
+  {
+    id: 'n_2',
+    type: 'mention',
+    actorId: 'u_kael',
+    threadId: 101,
+    replyId: 'r_101_2',
+    title: 'Kaelen Cross mentioned you in clearcoat wet-sanding thread',
+    excerpt: 'Watch the upper fender crown closely and tape the body line with 3mm finesse tape.',
+    createdAt: new Date(Date.now() - 52 * 60_000).toISOString(),
+    isRead: false,
+  },
+  {
+    id: 'n_3',
+    type: 'upvote',
+    actorId: 'u_nadia',
+    threadId: 401,
+    replyId: null,
+    title: 'Nadia Karim and 4 members upvoted your Lord of the Mysteries take',
+    excerpt: 'Volume 1 worldbuilding payoff & slow-burn detail notes reached 15+ net votes.',
+    createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+    isRead: false,
+  },
+  {
+    id: 'n_4',
+    type: 'badge',
+    actorId: 'u_alex',
+    threadId: null,
+    replyId: null,
+    badgeId: 'helpful_contributor',
+    title: 'Milestone unlocked: Helpful Contributor badge',
+    excerpt: 'Earned 250+ reputation XP across nested discussions and solved questions.',
+    createdAt: new Date(Date.now() - 9 * 3600_000).toISOString(),
+    isRead: false,
+  },
+  {
+    id: 'n_5',
+    type: 'reply',
+    actorId: 'u_maya',
+    threadId: 212,
+    replyId: 'r_212_2',
+    title: 'Maya Kapoor replied to Steam Deck OLED 9W TDP tuning',
+    excerpt: 'Keeping GPU clock locked stopped tiny frame-time spikes during heavy scenes.',
+    createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
+    isRead: true,
+  },
+  {
+    id: 'n_6',
+    type: 'upvote',
+    actorId: 'u_sam',
+    threadId: 701,
+    replyId: null,
+    title: 'Samir Patel upvoted Budget desk setup ergonomics guide',
+    excerpt: 'Practical sub-$400 monitor arm and task lighting breakdown.',
+    createdAt: new Date(Date.now() - 48 * 3600_000).toISOString(),
+    isRead: true,
+  },
+];
+
 // Export helper mapping prototype dataset to the production database/seed.php JSON contract.
 export function buildHydrogenSeedExport({ users = INITIAL_USERS, threads = INITIAL_THREADS, replies = INITIAL_REPLIES } = {}) {
   const catIdMap = {

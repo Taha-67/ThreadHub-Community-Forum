@@ -5,7 +5,6 @@
 
 import { MOCK_GIFS, EMOJI_GROUPS, EMOJI_KEYWORDS, USERNAME_COLOR_PRESETS } from './mock-data.js';
 import { GIF_CATALOG, GIF_CATEGORIES } from './gif-catalog.js';
-import { mountAuthNetwork3D } from './auth-3d-canvas.js';
 import {
   el,
   svgIcon,
@@ -95,6 +94,9 @@ export const ICONS = {
   compass: [{ tag: 'circle', cx: '12', cy: '12', r: '10' }, 'm16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z'],
   bulb: ['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4'],
   flag: ['M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z', 'M4 22v-7'],
+  bell: ['M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10.3 21a1.94 1.94 0 0 0 3.4 0'],
+  atSign: [{ tag: 'circle', cx: '12', cy: '12', r: '4' }, 'M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8'],
+  award: [{ tag: 'circle', cx: '12', cy: '8', r: '6' }, 'M15.477 12.89 17 22l-5-3-5 3 1.523-9.11'],
 };
 
 function evaluatePasswordStrength(pw) {
@@ -1292,7 +1294,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   }
 
   // =========================================================
-  // 6. Signature Interactive Auth & Recovery Showcase Modal
+  // 6. Signature Approved Full-Viewport Auth & Living Thread Backdrop
   // =========================================================
   function openAuthModal(initialArg = 'login') {
     const rawTab = typeof initialArg === 'object' && initialArg !== null ? initialArg.tab : initialArg;
@@ -1309,64 +1311,176 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     let resetIdentifier = '';
     let resetCodeIssued = '';
     let isSubmitting = false;
+    let draftIdent = '';
+    let draftName = '';
+    let draftHandle = '';
+    let draftEmail = '';
+    let toastTimer = null;
+
+    // Living Thread full-viewport branching SVG background (adapted from approved reference)
+    const sceneEl = el('div', { className: 'th-auth-scene', 'aria-hidden': 'true' });
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const netSvg = document.createElementNS(svgNS, 'svg');
+    netSvg.setAttribute('viewBox', '0 0 760 450');
+    netSvg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    netSvg.setAttribute('class', 'th-auth-living-svg');
+
+    const tracksG = document.createElementNS(svgNS, 'g');
+    const pulsesG = document.createElementNS(svgNS, 'g');
+    const nodesG = document.createElementNS(svgNS, 'g');
+    netSvg.append(tracksG, pulsesG, nodesG);
+    sceneEl.appendChild(netSvg);
+
+    const livingPaths = [
+      'M0 345H70Q90 345 90 325V270Q90 250 110 250H245Q265 250 265 230V76Q265 56 285 56H490Q510 56 510 36V0',
+      'M265 150H305Q325 150 325 170V340Q325 360 345 360H760',
+      'M265 100H170Q150 100 150 80V0',
+      'M90 325H190Q210 325 210 345V450',
+      'M325 300H390Q410 300 410 280V125Q410 105 430 105H760',
+      'M510 56H620Q640 56 640 76V155H760',
+      'M210 400H400Q420 400 420 420V450',
+    ];
+    livingPaths.forEach((d, idx) => {
+      const tr = document.createElementNS(svgNS, 'path');
+      tr.setAttribute('d', d);
+      tr.setAttribute('class', `th-lt-track ${idx > 1 ? 'th-lt-branch' : ''}`);
+      tr.setAttribute('pathLength', '100');
+      tracksG.appendChild(tr);
+
+      const pu = document.createElementNS(svgNS, 'path');
+      pu.setAttribute('d', d);
+      pu.setAttribute('class', 'th-lt-pulse');
+      pu.setAttribute('pathLength', '100');
+      pulsesG.appendChild(pu);
+    });
+    [
+      [90, 325],
+      [265, 150],
+      [265, 76],
+      [325, 340],
+      [210, 400],
+      [150, 80],
+      [510, 56],
+      [410, 280],
+      [640, 155],
+    ].forEach(([cx, cy]) => {
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('cx', String(cx));
+      dot.setAttribute('cy', String(cy));
+      dot.setAttribute('r', '2.6');
+      dot.setAttribute('class', 'th-lt-node');
+      nodesG.appendChild(dot);
+    });
+
+    const onPointerMove = (e) => {
+      if (!isFineDesktop() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const dx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 8;
+      const dy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 8;
+      netSvg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(1.025)`;
+    };
+    const onVisibilityChange = () => {
+      sceneEl.classList.toggle('is-paused', document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    dialog.addEventListener('pointermove', onPointerMove, { passive: true });
+
+    // Floating Glass Feedback Toast inside auth dialog
+    const toastTitleEl = el('strong', { className: 'th-auth-toast-title' });
+    const toastMsgEl = el('p', { className: 'th-auth-toast-msg' });
+    const toastCloseBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-auth-toast-close',
+        'aria-label': 'Dismiss feedback notification',
+        onClick: () => {
+          clearTimeout(toastTimer);
+          glassToast.hidden = true;
+        },
+      },
+      '×'
+    );
+    const glassToast = el(
+      'div',
+      {
+        className: 'th-auth-glass-toast',
+        role: 'status',
+        'aria-live': 'polite',
+        hidden: true,
+      },
+      [toastTitleEl, toastMsgEl, toastCloseBtn]
+    );
+    glassToast.addEventListener('mouseenter', () => clearTimeout(toastTimer));
+    glassToast.addEventListener('mouseleave', () => {
+      if (!glassToast.hidden) {
+        toastTimer = setTimeout(() => {
+          glassToast.hidden = true;
+        }, 4200);
+      }
+    });
+
+    const showAuthToast = (title, message, tone = 'info') => {
+      toastTitleEl.textContent = title;
+      toastMsgEl.textContent = message;
+      glassToast.dataset.tone = tone;
+      glassToast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        glassToast.hidden = true;
+      }, 6500);
+    };
 
     const closeModal = () => {
-      net3d?.destroy?.();
+      clearTimeout(toastTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      dialog.removeEventListener('pointermove', onPointerMove);
       dialog.close();
       dialog.remove();
     };
 
-    // Procedural WebGL 3D conversation-network sculpture
-    const networkWrap = el('div', { className: 'th-auth-visual' });
-    networkWrap.innerHTML = `
-      <div class="th-auth-brand-row"></div>
-      <div class="th-auth-canvas-stage">
-        <canvas class="th-auth-3d-canvas" aria-hidden="true"></canvas>
-      </div>
-      <div class="th-auth-visual-copy">
-        <h2 class="th-auth-visual-h2">Thoughtful conversations, structured cleanly.</h2>
-        <p class="th-auth-visual-p">Join discussions across seven communities with nested replies, saved threads, and member profiles.</p>
-      </div>
-      <div class="th-auth-sim-badge">Local prototype session — accounts and resets run in browser memory.</div>
-    `;
-    const brandSlot = networkWrap.querySelector('.th-auth-brand-row');
-    brandSlot.append(
-      createAnimatedEmblem({ size: 28 }),
-      createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'th-auth-wm' })
+    const topCloseBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-icon-close th-auth-close-top',
+        'aria-label': 'Close authentication modal',
+        onClick: closeModal,
+      },
+      svgIcon(ICONS.close, { size: 18 })
     );
-    const canvasEl = networkWrap.querySelector('.th-auth-3d-canvas');
-    let net3d = null;
 
-    const panelWrap = el('div', { className: 'th-auth-panel' });
+    // Compact Left Intro (exact approved copy & borderless radial glass fade)
+    const introSection = el('section', { className: 'th-auth-intro', 'aria-labelledby': 'th-auth-headline' }, [
+      el('div', { className: 'th-auth-brand' }, [
+        createAnimatedEmblem({ size: 46, className: 'th-auth-logo-mark' }),
+        createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'th-auth-wm' }),
+      ]),
+      el('h1', { id: 'th-auth-headline', className: 'th-auth-hero' }, [
+        el('span', {}, 'Where ideas connect'),
+        el('span', { className: 'th-auth-hero-accent' }, '& conversations grow.'),
+      ]),
+      el('p', { className: 'th-auth-hero-sub' }, 'Explore your interests. Share your perspective.'),
+    ]);
+
+    const panelWrap = el('section', { className: 'th-auth-panel', 'aria-label': 'Account access' });
     panelWrap.addEventListener('focusin', (e) => {
-      if (window.innerWidth <= 780 && e.target && typeof e.target.scrollIntoView === 'function') {
+      if (window.innerWidth <= 850 && e.target && typeof e.target.scrollIntoView === 'function') {
         setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 180);
       }
     });
 
     const renderPanel = () => {
       panelWrap.innerHTML = '';
-
-      const closeBtn = el(
-        'button',
-        {
-          type: 'button',
-          className: 'th-icon-close th-auth-close',
-          'aria-label': 'Close authentication modal',
-          onClick: closeModal,
-        },
-        svgIcon(ICONS.close, { size: 18 })
-      );
+      const isRecover = activeTab === 'forgot' || activeTab === 'reset';
 
       const topTabs = el(
         'div',
-        { className: 'th-auth-tabs', role: 'tablist', 'aria-label': 'Account access mode' },
+        { className: 'th-auth-tabs', role: 'tablist', 'aria-label': 'Account access mode', hidden: isRecover },
         [
-          { id: 'login', label: 'Sign In' },
-          { id: 'signup', label: 'Create Account' },
-          { id: 'forgot', label: 'Recover' },
+          { id: 'login', label: 'Log in' },
+          { id: 'signup', label: 'Sign up' },
         ].map((tab) => {
-          const isAct = activeTab === tab.id || (activeTab === 'reset' && tab.id === 'forgot');
+          const isAct = activeTab === tab.id;
           return el(
             'button',
             {
@@ -1376,7 +1490,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               className: `th-auth-tab ${isAct ? 'is-active' : ''}`,
               onClick: () => {
                 activeTab = tab.id;
-                net3d?.setMode(activeTab);
+                glassToast.hidden = true;
                 renderPanel();
               },
             },
@@ -1385,17 +1499,22 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         })
       );
 
-      const headerRow = el('div', { className: 'th-auth-panel-head' }, [topTabs, closeBtn]);
-      const formBody = el('div', { className: 'th-auth-form-stage is-swapping' });
-      const errBox = el('div', { className: 'th-form-error', hidden: true });
+      const backBtn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'th-auth-text-btn th-auth-back',
+          hidden: !isRecover,
+          onClick: () => {
+            activeTab = 'login';
+            glassToast.hidden = true;
+            renderPanel();
+          },
+        },
+        '← Back to login'
+      );
 
-      const showError = (msg) => {
-        errBox.textContent = msg;
-        errBox.hidden = false;
-      };
-      formBody.addEventListener('input', () => {
-        if (!errBox.hidden) errBox.hidden = true;
-      });
+      const formBody = el('div', { className: 'th-auth-form-stage is-swapping' });
 
       const buildPasswordField = ({ labelText, placeholder, onInputCb, showStrength = false, initialVal = '' }) => {
         const pwInput = el('input', {
@@ -1417,12 +1536,12 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
               showPassword = !showPassword;
               pwInput.type = showPassword ? 'text' : 'password';
               eyeBtn.innerHTML = '';
-              eyeBtn.appendChild(svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 16 }));
+              eyeBtn.appendChild(svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 17 }));
               eyeBtn.setAttribute('aria-pressed', String(showPassword));
               eyeBtn.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
             },
           },
-          svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 16 })
+          svgIcon(showPassword ? ICONS.eyeOff : ICONS.eye, { size: 17 })
         );
 
         const meter = showStrength
@@ -1463,19 +1582,22 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       };
 
       if (activeTab === 'login') {
-        let identVal = '';
+        let identVal = draftIdent;
         let pwVal = '';
         const identInput = el('input', {
           type: 'text',
           className: 'th-input',
-          value: '',
+          value: identVal,
           autocomplete: 'username',
-          placeholder: 'Enter your username or email',
-          onInput: (e) => { identVal = e.target.value; },
+          placeholder: 'Enter username or email',
+          onInput: (e) => {
+            identVal = e.target.value;
+            draftIdent = identVal;
+          },
         });
         const pwField = buildPasswordField({
           labelText: 'Password',
-          placeholder: 'Enter password (12+ chars)',
+          placeholder: 'Enter your password',
           initialVal: '',
           onInputCb: (v) => { pwVal = v; },
         });
@@ -1484,7 +1606,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           'button',
           {
             type: 'submit',
-            className: 'th-accent-btn th-btn-full',
+            className: 'th-auth-submit',
           },
           isSubmitting ? 'Signing in...' : 'Log in'
         );
@@ -1493,15 +1615,17 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           'form',
           {
             className: 'th-auth-form',
+            novalidate: true,
             onSubmit: (e) => {
               e.preventDefault();
-              errBox.hidden = true;
               if (!identVal.trim()) {
-                showError('Enter your username or email.');
+                showAuthToast('Username required', 'Enter your username or email to sign in.', 'error');
+                identInput.focus();
                 return;
               }
               if (pwVal.length < 1) {
-                showError('Enter your password to continue.');
+                showAuthToast('Password required', 'Enter your password to continue.', 'error');
+                pwField.input.focus();
                 return;
               }
               isSubmitting = true;
@@ -1512,80 +1636,88 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 store.loginDemo({ identifier: identVal });
                 closeModal();
                 store.consumePendingAuthAction();
-              }, 180);
+              }, 160);
             },
           },
           [
-            el('h3', { className: 'th-auth-h3' }, 'Welcome back'),
-            el('p', { className: 'th-auth-sub' }, 'Log in to your ThreadHub account to vote, reply, and save threads.'),
-            el('label', { className: 'th-field-label' }, ['Username or Email', identInput]),
+            el('h2', { className: 'th-auth-h3' }, 'Welcome back.'),
+            el('label', { className: 'th-field-label' }, ['Username or email', identInput]),
             pwField.wrap,
-            el('div', { className: 'th-auth-aux-row' }, [
-              el(
-                'button',
-                {
-                  type: 'button',
-                  className: 'th-link-btn',
-                  onClick: () => {
-                    activeTab = 'forgot';
-                    net3d?.setMode('forgot');
-                    renderPanel();
-                  },
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-auth-text-btn th-auth-forgot',
+                onClick: () => {
+                  activeTab = 'forgot';
+                  glassToast.hidden = true;
+                  renderPanel();
                 },
-                'Forgot password?'
-              ),
-            ]),
-            errBox,
+              },
+              'Forgot password?'
+            ),
             submitBtn,
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-auth-text-btn th-auth-guest-btn',
+                onClick: () => {
+                  store.setRole('guest');
+                  store.showToast('Continuing as Guest (Read-only preview)');
+                  closeModal();
+                },
+              },
+              'Continue as Guest'
+            ),
           ]
         );
 
-        const guestRow = el('div', { className: 'th-auth-guest-divider' }, [
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'th-ghost-btn th-btn-full',
-              onClick: () => {
-                store.setRole('guest');
-                store.showToast('Continuing as Guest (Read-only preview)');
-                closeModal();
-              },
-            },
-            'Continue as Guest'
-          ),
-        ]);
-
-        formBody.append(form, guestRow);
+        formBody.append(
+          form,
+          el('p', { className: 'th-auth-proto-note' }, 'Local prototype session — accounts and resets run in browser memory.')
+        );
       } else if (activeTab === 'signup') {
-        let dnVal = '';
-        let handleVal = '';
-        let emailVal = '';
+        let dnVal = draftName;
+        let handleVal = draftHandle;
+        let emailVal = draftEmail;
         let pwVal = '';
 
         const dnInput = el('input', {
           type: 'text',
           className: 'th-input',
+          value: dnVal,
           autocomplete: 'name',
-          placeholder: 'e.g. Jordan Mercer',
-          onInput: (e) => { dnVal = e.target.value; },
+          placeholder: 'Display name',
+          onInput: (e) => {
+            dnVal = e.target.value;
+            draftName = dnVal;
+          },
         });
         const handleInput = el('input', {
           type: 'text',
           className: 'th-input',
+          value: handleVal,
           autocomplete: 'username',
-          placeholder: 'e.g. noir_reader',
-          onInput: (e) => { handleVal = e.target.value; },
+          placeholder: 'Choose a @handle',
+          onInput: (e) => {
+            handleVal = e.target.value;
+            draftHandle = handleVal;
+          },
         });
         const emailInput = el('input', {
           type: 'email',
           className: 'th-input',
+          value: emailVal,
           autocomplete: 'email',
-          placeholder: 'you@example.com (simulated locally)',
-          onInput: (e) => { emailVal = e.target.value; },
+          placeholder: 'Enter your email',
+          onInput: (e) => {
+            emailVal = e.target.value;
+            draftEmail = emailVal;
+          },
         });
         const pwField = buildPasswordField({
-          labelText: 'Password (12 characters minimum)',
+          labelText: 'Password (12+ chars)',
           placeholder: 'At least 12 characters',
           showStrength: true,
           onInputCb: (v) => { pwVal = v; },
@@ -1600,7 +1732,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 type: 'button',
                 className: `th-mini-swatch ${signupColorId === preset.id ? 'is-selected' : ''}`,
                 title: preset.name,
-                style: { '--swatch-hex': preset.hex },
+                'aria-label': `Handle accent ${preset.name}`,
                 onClick: () => {
                   signupColorId = preset.id;
                   renderPanel();
@@ -1611,109 +1743,118 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           );
         });
 
-        const submitBtn = el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Create Demo Account');
+        const submitBtn = el('button', { type: 'submit', className: 'th-auth-submit' }, 'Create account');
 
         const form = el(
           'form',
           {
             className: 'th-auth-form',
+            novalidate: true,
             onSubmit: (e) => {
               e.preventDefault();
-              errBox.hidden = true;
-              const check = evaluatePasswordStrength(pwVal);
-              if (!check.valid) {
-                showError('Password must be at least 12 characters per ThreadHub SRS.');
+              if (!handleVal.trim() && !dnVal.trim()) {
+                showAuthToast('Username required', 'Choose a display name and handle to create a local profile.', 'error');
+                handleInput.focus();
                 return;
               }
-              submitBtn.textContent = 'Creating profile...';
+              const check = evaluatePasswordStrength(pwVal);
+              if (!check.valid) {
+                showAuthToast('Password too short', 'Password must be at least 12 characters per ThreadHub SRS.', 'error');
+                pwField.input.focus();
+                return;
+              }
+              submitBtn.textContent = 'Creating account...';
               submitBtn.disabled = true;
               setTimeout(() => {
                 const res = store.registerDemoAccount({
                   handle: handleVal,
-                  displayName: dnVal,
+                  displayName: dnVal || handleVal,
                   email: emailVal,
                   password: pwVal,
                   nameColorId: signupColorId,
                 });
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Create Demo Account';
+                submitBtn.textContent = 'Create account';
                 if (!res.ok) {
-                  showError(res.error);
+                  showAuthToast('Registration error', res.error, 'error');
                   return;
                 }
                 closeModal();
-              }, 200);
+              }, 180);
             },
           },
           [
-            el('h3', { className: 'th-auth-h3' }, 'Join the conversation'),
+            el('h2', { className: 'th-auth-h3' }, 'Join the conversation.'),
             el('div', { className: 'th-field-row' }, [
               el('label', { className: 'th-field-label' }, ['Display Name', dnInput]),
-              el('label', { className: 'th-field-label' }, ['Unique @Handle', handleInput]),
+              el('label', { className: 'th-field-label' }, ['Username', handleInput]),
             ]),
-            el('label', { className: 'th-field-label' }, ['Email Address', emailInput]),
+            el('label', { className: 'th-field-label' }, ['Email address', emailInput]),
             pwField.wrap,
             el('div', { className: 'th-field-label' }, [
-              el('span', {}, 'Handle Tint Preset'),
+              el('span', {}, 'Handle tint'),
               colorPicker,
             ]),
-            errBox,
             submitBtn,
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-auth-text-btn th-auth-guest-btn',
+                onClick: () => {
+                  store.setRole('guest');
+                  store.showToast('Continuing as Guest (Read-only preview)');
+                  closeModal();
+                },
+              },
+              'Continue as Guest'
+            ),
           ]
         );
-        formBody.appendChild(form);
+        formBody.append(
+          form,
+          el('p', { className: 'th-auth-proto-note' }, 'Local prototype session — accounts are stored only in browser memory.')
+        );
       } else if (activeTab === 'forgot') {
         const idInput = el('input', {
           type: 'text',
           className: 'th-input',
           value: resetIdentifier,
-          placeholder: 'Enter @username or simulated email',
+          placeholder: 'Enter your registered email or @username',
           onInput: (e) => { resetIdentifier = e.target.value; },
         });
         const form = el(
           'form',
           {
             className: 'th-auth-form',
+            novalidate: true,
             onSubmit: (e) => {
               e.preventDefault();
-              errBox.hidden = true;
               const res = store.requestPasswordReset(resetIdentifier);
               if (!res.ok) {
-                showError(res.error);
+                showAuthToast('Recovery check', res.error, 'error');
+                idInput.focus();
                 return;
               }
               resetCodeIssued = res.simulatedCode;
               activeTab = 'reset';
               renderPanel();
+              showAuthToast('Simulated reset ready', `Local token ${res.simulatedCode} generated in browser memory. No email was sent.`);
             },
           },
           [
-            el('h3', { className: 'th-auth-h3' }, 'Recover account access'),
+            el('h2', { className: 'th-auth-h3' }, 'Recover your account.'),
             el(
               'p',
               { className: 'th-auth-sub' },
-              'Prototype note: No real email leaves your browser. Submitting generates a simulated one-time reset token right in the next step.'
+              'Enter your registered email address or username. Local prototype only — no email leaves your browser.'
             ),
-            el('label', { className: 'th-field-label' }, ['Username or Email', idInput]),
-            errBox,
-            el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Generate Simulated Reset Code'),
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'th-ghost-btn th-btn-full',
-                onClick: () => {
-                  activeTab = 'login';
-                  renderPanel();
-                },
-              },
-              'Back to Sign In'
-            ),
+            el('label', { className: 'th-field-label' }, ['Email address or username', idInput]),
+            el('button', { type: 'submit', className: 'th-auth-submit' }, 'Request recovery'),
           ]
         );
         formBody.appendChild(form);
       } else {
-        // activeTab === 'reset'
         let codeVal = resetCodeIssued || 'TH-9482';
         let newPwVal = '';
         const codeInput = el('input', {
@@ -1723,8 +1864,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           onInput: (e) => { codeVal = e.target.value; },
         });
         const pwField = buildPasswordField({
-          labelText: 'New Password (12+ characters)',
-          placeholder: 'Choose a new 12+ character passphrase',
+          labelText: 'New Password (12+ chars)',
+          placeholder: 'Choose a 12+ character passphrase',
           showStrength: true,
           onInputCb: (v) => { newPwVal = v; },
         });
@@ -1733,25 +1874,25 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           'form',
           {
             className: 'th-auth-form',
+            novalidate: true,
             onSubmit: (e) => {
               e.preventDefault();
-              errBox.hidden = true;
               const res = store.completePasswordReset({
                 handleOrEmail: resetIdentifier,
                 code: codeVal,
                 newPassword: newPwVal,
               });
               if (!res.ok) {
-                showError(res.error);
+                showAuthToast('Reset validation', res.error, 'error');
                 return;
               }
-              store.showToast('Simulated password updated — sign in anytime');
               activeTab = 'login';
               renderPanel();
+              showAuthToast('Password updated', 'Simulated password reset completed in browser memory. Log in anytime.');
             },
           },
           [
-            el('h3', { className: 'th-auth-h3' }, 'Set new password'),
+            el('h2', { className: 'th-auth-h3' }, 'Set new password.'),
             el(
               'div',
               { className: 'th-sim-code-banner' },
@@ -1759,22 +1900,245 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             ),
             el('label', { className: 'th-field-label' }, ['Reset Token', codeInput]),
             pwField.wrap,
-            errBox,
-            el('button', { type: 'submit', className: 'th-accent-btn th-btn-full' }, 'Complete Simulated Reset'),
+            el('button', { type: 'submit', className: 'th-auth-submit' }, 'Complete Simulated Reset'),
           ]
         );
         formBody.appendChild(form);
       }
 
-      panelWrap.append(headerRow, formBody);
+      panelWrap.append(topTabs, backBtn, formBody);
     };
 
-    dialog.append(el('div', { className: 'th-auth-split' }, [networkWrap, panelWrap]));
+    const shell = el('main', { className: 'th-auth-shell' }, [introSection, panelWrap]);
+    const scrollStage = el('div', { className: 'th-auth-scroll-stage' }, [shell]);
+    dialog.append(sceneEl, topCloseBtn, scrollStage, glassToast);
     layer.appendChild(dialog);
     enhanceModalLightDismiss(dialog, closeModal);
     renderPanel();
     dialog.showModal();
-    net3d = mountAuthNetwork3D(canvasEl, { initialMode: activeTab });
+  }
+
+  // =========================================================
+  // 6b. Community Notifications Popover / Mobile Sheet
+  // =========================================================
+  function openNotificationsPanel(anchorEl) {
+    if (activePopoverAnchor === anchorEl && activePopoverKind === 'notifications' && activePopovers.size) {
+      closeAllPopovers();
+      return;
+    }
+    closeAllPopovers();
+    activePopoverAnchor = anchorEl;
+    activePopoverKind = 'notifications';
+
+    const pop = el('div', {
+      className: 'th-picker-popover th-notif-popover',
+      role: 'dialog',
+      'aria-label': 'Community notifications',
+    });
+
+    let activeFilter = 'all'; // 'all' | 'unread'
+    let guestPreviewUnlocked = false;
+
+    const closeBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-icon-close th-picker-close',
+        'aria-label': 'Close notifications',
+        onClick: () => closeAllPopovers(),
+      },
+      svgIcon(ICONS.close, { size: 16 })
+    );
+
+    const markAllBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-notif-mark-all',
+        onClick: () => {
+          store.markAllNotificationsRead();
+          renderBody();
+        },
+      },
+      'Mark all read'
+    );
+
+    const filterRow = el('div', { className: 'th-notif-filters', role: 'tablist', 'aria-label': 'Notification filter' });
+    const listEl = el('div', { className: 'th-notif-list', role: 'list' });
+
+    const typeIcon = (type) => {
+      if (type === 'mention') return ICONS.atSign;
+      if (type === 'upvote') return ICONS.upArrow;
+      if (type === 'badge') return ICONS.award;
+      return ICONS.reply;
+    };
+
+    const renderBody = () => {
+      const cu = store.getCurrentUser();
+      const unreadCount = store.getUnreadNotificationCount();
+      markAllBtn.disabled = (!cu && !guestPreviewUnlocked) || unreadCount === 0;
+
+      filterRow.innerHTML = '';
+      if (cu || guestPreviewUnlocked) {
+        [
+          { id: 'all', label: 'All' },
+          { id: 'unread', label: unreadCount ? `Unread (${unreadCount})` : 'Unread' },
+        ].forEach((tab) => {
+          filterRow.appendChild(
+            el(
+              'button',
+              {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': String(activeFilter === tab.id),
+                className: `th-picker-chip ${activeFilter === tab.id ? 'is-active' : ''}`,
+                onClick: () => {
+                  activeFilter = tab.id;
+                  renderBody();
+                },
+              },
+              tab.label
+            )
+          );
+        });
+      }
+
+      listEl.innerHTML = '';
+      if (!cu && !guestPreviewUnlocked) {
+        listEl.appendChild(
+          el('div', { className: 'th-notif-empty' }, [
+            el('p', { className: 'th-notif-empty-title' }, 'Log in to track your community activity'),
+            el('p', { className: 'th-notif-empty-sub' }, 'Replies, @mentions, upvotes, and badge milestones appear here.'),
+            el('div', { className: 'th-notif-guest-btns' }, [
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'th-accent-btn-sm',
+                  onClick: () => {
+                    closeAllPopovers();
+                    openAuthModal('login');
+                  },
+                },
+                'Log in'
+              ),
+              el(
+                'button',
+                {
+                  type: 'button',
+                  className: 'th-ghost-btn-sm',
+                  onClick: () => {
+                    guestPreviewUnlocked = true;
+                    renderBody();
+                  },
+                },
+                'Preview simulated alerts'
+              ),
+            ]),
+          ])
+        );
+        return;
+      }
+
+      const items = store.getNotifications(activeFilter);
+      if (!items.length) {
+        listEl.appendChild(
+          el('div', { className: 'th-notif-empty' }, [
+            el('p', { className: 'th-notif-empty-title' }, activeFilter === 'unread' ? 'All caught up' : 'No notifications yet'),
+            el(
+              'p',
+              { className: 'th-notif-empty-sub' },
+              activeFilter === 'unread' ? 'Every notification has been marked as read.' : 'Community alerts will show here.'
+            ),
+          ])
+        );
+        return;
+      }
+
+      items.forEach((n) => {
+        const actor = n.actorId ? store.getUserById(n.actorId) : null;
+        const navBtn = el(
+          'button',
+          {
+            type: 'button',
+            className: 'th-notif-item-main',
+            onClick: () => {
+              closeAllPopovers();
+              store.openNotificationTarget(n);
+            },
+          },
+          [
+            el('div', { className: `th-notif-icon-badge is-${n.type}` }, [
+              actor?.avatar
+                ? el('img', { src: actor.avatar, alt: '', width: 32, height: 32, className: 'th-notif-av' })
+                : svgIcon(typeIcon(n.type), { size: 15 }),
+              el('span', { className: 'th-notif-type-dot', 'aria-hidden': 'true' }, svgIcon(typeIcon(n.type), { size: 10 })),
+            ]),
+            el('div', { className: 'th-notif-copy' }, [
+              el('div', { className: 'th-notif-item-title' }, n.title),
+              el('div', { className: 'th-notif-item-excerpt' }, n.excerpt),
+              el('div', { className: 'th-notif-item-time' }, formatRelativeTime(n.createdAt)),
+            ]),
+          ]
+        );
+
+        const readBtn = !n.isRead
+          ? el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-notif-read-btn',
+                'aria-label': `Mark notification as read`,
+                title: 'Mark read',
+                onClick: (e) => {
+                  e.stopPropagation();
+                  store.markNotificationRead(n.id);
+                  renderBody();
+                },
+              },
+              el('span', { className: 'th-notif-unread-dot' })
+            )
+          : el('span', { className: 'th-notif-read-spacer', 'aria-hidden': 'true' });
+
+        listEl.appendChild(
+          el('div', { className: `th-notif-row ${n.isRead ? 'is-read' : 'is-unread'}`, role: 'listitem' }, [
+            navBtn,
+            readBtn,
+          ])
+        );
+      });
+    };
+
+    pop.addEventListener('keydown', (e) => {
+      const items = [...listEl.querySelectorAll('.th-notif-item-main')];
+      if (!items.length) return;
+      const curIdx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(curIdx + 1) % items.length]?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(curIdx - 1 + items.length) % items.length]?.focus();
+      }
+    });
+
+    pop.append(
+      el('div', { className: 'th-notif-head' }, [
+        el('div', { className: 'th-notif-title-wrap' }, [
+          el('strong', { className: 'th-notif-heading' }, 'Notifications'),
+          el('span', { className: 'th-notif-sim-pill' }, 'Simulated'),
+        ]),
+        el('div', { className: 'th-notif-head-actions' }, [markAllBtn, closeBtn]),
+      ]),
+      filterRow,
+      listEl
+    );
+
+    getPopoverMountHost(anchorEl).appendChild(pop);
+    activePopovers.add(pop);
+    attachPickerViewportAndBack(pop, anchorEl, { align: 'right', maxWidth: 386, mobileSheet: true });
+    renderBody();
+    showAnchoredPopover(pop, anchorEl, { align: 'right', maxWidth: 386, mobileSheet: true });
   }
 
   // =========================================================
@@ -2637,6 +3001,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     closeHovercard,
     openThemePopover,
     openAccountMenu,
+    openNotificationsPanel,
     syncToast,
   };
 }

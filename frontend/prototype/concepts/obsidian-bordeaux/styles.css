@@ -210,6 +210,7 @@ body {
 }
 
 .gh-theme-btn,
+.gh-notif-btn,
 .gh-login-btn {
   height: 34px;
   padding: 0 11px;
@@ -227,7 +228,34 @@ body {
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 
+.gh-notif-btn {
+  position: relative;
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.gh-notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b82947 0%, #80182e 100%);
+  border: 1.5px solid var(--bg-canvas);
+  color: #fff6f8;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
 .gh-theme-btn:hover,
+.gh-notif-btn:hover,
 .gh-login-btn:hover {
   border-color: var(--border-hover);
   color: var(--text-primary);
@@ -317,8 +345,20 @@ body {
 @media (max-width: 767px) {
   .global-header {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .gh-left {
+    gap: 6px;
+  }
+  .gh-brand-link {
+    gap: 6px;
+  }
+  .gh-wordmark {
+    font-size: 15.5px;
+  }
+  .gh-right {
+    gap: 5px;
   }
   .gh-search-btn,
   .gh-create-btn,
@@ -326,20 +366,21 @@ body {
     display: none;
   }
   .gh-theme-btn,
+  .gh-notif-btn,
   .mobile-community-btn {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     justify-content: center;
   }
   .gh-login-btn {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
   }
   .gh-account-btn {
-    height: 36px;
-    padding: 0 8px 0 4px;
+    height: 34px;
+    padding: 0 6px 0 4px;
   }
 }
 
