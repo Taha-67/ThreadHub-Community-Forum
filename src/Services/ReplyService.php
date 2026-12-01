@@ -392,41 +392,19 @@ final class ReplyService
         }
 
         $removeMedia = Validator::parseBool($input['remove_media'] ?? false, false) ?? false;
-
-        $oldPath = $existing['media_path'] !== null ? (string) $existing['media_path'] : null;
-        $oldKind = $existing['media_kind'] !== null ? (string) $existing['media_kind'] : null;
-
         $newMedia = $this->media->resolveAttachment($input, $mediaFile);
-        $finalPath = $oldPath;
-        $finalKind = $oldKind;
-        $localCleanupOnFail = null;
-        $localCleanupOnSuccess = null;
-
-        if ($newMedia !== null) {
-            $finalPath = $newMedia['path'];
-            $finalKind = $newMedia['kind'];
-            if ($finalKind !== 'gif_remote') {
-                $localCleanupOnFail = $finalPath;
-            }
-            if ($oldPath !== null && $oldKind !== 'gif_remote' && $oldPath !== $finalPath) {
-                $localCleanupOnSuccess = $oldPath;
-            }
-        } elseif ($removeMedia) {
-            $finalPath = null;
-            $finalKind = null;
-            if ($oldPath !== null && $oldKind !== 'gif_remote') {
-                $localCleanupOnSuccess = $oldPath;
-            }
-        }
-
-        if ($content === '' && $finalPath === null) {
-            if ($localCleanupOnFail !== null) {
-                $this->media->deleteLocalFile($localCleanupOnFail);
-            }
-            throw new ValidationException(['content' => 'Reply must keep text or valid media.']);
-        }
 
         try {
+            $this->pdo->beginTransaction();
+            $existing = $this->fetchOwnedReplyRow($replyId, $userId, true);
+            if ($existing['deleted_at'] !== null) {
+                throw new ConflictException('Deleted replies cannot be edited.');
+            }
+            $finalPath = $newMedia['path'] ?? ($removeMedia ? null : $existing['media_path']);
+            $finalKind = $newMedia['kind'] ?? ($removeMedia ? null : $existing['media_kind']);
+            if ($content === '' && $finalPath === null) {
+                throw new ValidationException(['content' => 'Reply must keep text or valid media.']);
+            }
             $stmt = $this->pdo->prepare(
                 'UPDATE replies
                  SET content = ?, media_path = ?, media_kind = ?, updated_at = NOW()
@@ -439,15 +417,17 @@ final class ReplyService
                 $replyId,
                 $userId,
             ]);
+            $this->pdo->commit();
         } catch (\Throwable $e) {
-            if ($localCleanupOnFail !== null) {
-                $this->media->deleteLocalFile($localCleanupOnFail);
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
             }
+            $this->media->deleteLocalFile($newMedia['path'] ?? null);
             throw $e;
         }
 
-        if ($localCleanupOnSuccess !== null) {
-            $this->media->deleteLocalFile($localCleanupOnSuccess);
+        if ($existing['media_path'] !== $finalPath) {
+            $this->media->deleteLocalFile($existing['media_path']);
         }
 
         return $this->getSingleReply($replyId, $userId);
@@ -700,7 +680,7 @@ final class ReplyService
     /**
      * @return array<string, mixed>
      */
-    private function fetchOwnedReplyRow(int $replyId, int $userId): array
+    private function fetchOwnedReplyRow(int $replyId, int $userId, bool $forUpdate = false): array
     {
         if ($replyId <= 0) {
             throw new NotFoundException('Reply not found.');
@@ -708,7 +688,7 @@ final class ReplyService
 
         $stmt = $this->pdo->prepare(
             'SELECT id, thread_id, user_id, parent_id, content, media_path, media_kind, deleted_at
-             FROM replies WHERE id = ? LIMIT 1'
+             FROM replies WHERE id = ? LIMIT 1' . ($forUpdate ? ' FOR UPDATE' : '')
         );
         $stmt->execute([$replyId]);
         $row = $stmt->fetch();
