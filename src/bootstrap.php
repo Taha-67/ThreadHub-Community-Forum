@@ -51,7 +51,7 @@ function threadhub_boot(array $configOverrides = [], bool $startSession = true):
     }
 
     if (PHP_SAPI !== 'cli') {
-        $debug = (bool) $config->get('app.debug', false);
+        $debug = !$config->isProduction() && (bool) $config->get('app.debug', false);
         ini_set('display_errors', $debug ? '1' : '0');
         ini_set('log_errors', '1');
         Response::sendSecurityHeaders();
