@@ -152,7 +152,7 @@ body {
 }
 
 .gh-wordmark {
-  font-size: 19px;
+  font-size: 23px;
   letter-spacing: -0.03em;
 }
 
@@ -329,7 +329,7 @@ body {
     gap: 10px;
   }
   .gh-wordmark {
-    font-size: 17px;
+    font-size: 20px;
   }
   .gh-search-kbd,
   .gh-btn-label,
@@ -355,7 +355,7 @@ body {
     gap: 6px;
   }
   .gh-wordmark {
-    font-size: 15.5px;
+    font-size: 18.5px;
   }
   .gh-right {
     gap: 5px;
@@ -1918,15 +1918,48 @@ body {
 .mobile-community-btn {
   display: none;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   border: 1px solid var(--border-default);
   background: var(--bg-panel);
   color: var(--text-primary);
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+@media (max-width: 380px) {
+  .global-header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .gh-left,
+  .gh-brand-link {
+    gap: 5px;
+  }
+  .gh-brand-link .th-emblem {
+    width: 26px;
+    height: 26px;
+  }
+  .gh-wordmark {
+    font-size: 16px;
+  }
+  .gh-right {
+    gap: 4px;
+  }
+  .mobile-menu-btn,
+  .mobile-community-btn,
+  .gh-theme-btn,
+  .gh-notif-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .gh-login-btn {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
 }
 
 @media (max-width: 1199px) {

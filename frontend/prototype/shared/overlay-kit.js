@@ -1372,17 +1372,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       nodesG.appendChild(dot);
     });
 
-    const onPointerMove = (e) => {
-      if (!isFineDesktop() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const dx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 8;
-      const dy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 8;
-      netSvg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(1.025)`;
-    };
     const onVisibilityChange = () => {
       sceneEl.classList.toggle('is-paused', document.hidden);
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    dialog.addEventListener('pointermove', onPointerMove, { passive: true });
 
     // Floating Glass Feedback Toast inside auth dialog
     const toastTitleEl = el('strong', { className: 'th-auth-toast-title' });
@@ -1433,7 +1426,6 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     const closeModal = () => {
       clearTimeout(toastTimer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      dialog.removeEventListener('pointermove', onPointerMove);
       dialog.close();
       dialog.remove();
     };
@@ -1452,7 +1444,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     // Compact Left Intro (exact approved copy & borderless radial glass fade)
     const introSection = el('section', { className: 'th-auth-intro', 'aria-labelledby': 'th-auth-headline' }, [
       el('div', { className: 'th-auth-brand' }, [
-        createAnimatedEmblem({ size: 46, className: 'th-auth-logo-mark' }),
+        createAnimatedEmblem({ size: 55, className: 'th-auth-logo-mark' }),
         createAnimatedWordmark({ label: 'ThreadHub', variant: 'sans', className: 'th-auth-wm' }),
       ]),
       el('h1', { id: 'th-auth-headline', className: 'th-auth-hero' }, [
