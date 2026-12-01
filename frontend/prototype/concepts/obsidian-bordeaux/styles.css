@@ -2010,6 +2010,9 @@ body {
   .mobile-dock.is-tucked {
     transform: translateY(105%);
   }
+  body.has-active-reply-dock .mobile-dock {
+    display: none !important;
+  }
   .mobile-dock-btn {
     border: none;
     background: transparent;

@@ -3,7 +3,7 @@
 // Emoji Picker, Signature Auth & Recovery Showcase Dialog, Ctrl+K Command Palette,
 // Contextual Member Profile Hovercards, New Thread / Inline Composers (Ctrl+V paste), Confirm Dialog, and Lightbox.
 
-import { MOCK_GIFS, EMOJI_GROUPS, USERNAME_COLOR_PRESETS } from './mock-data.js';
+import { MOCK_GIFS, EMOJI_GROUPS, EMOJI_KEYWORDS, USERNAME_COLOR_PRESETS } from './mock-data.js';
 import { mountAuthNetwork3D } from './auth-3d-canvas.js';
 import {
   el,
@@ -565,49 +565,108 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       ]),
       gifChips,
       el('div', { className: 'th-picker-body' }),
-      el('div', { className: 'th-picker-foot' }, 'Curated offline-safe loops · Supports simulated offline recovery')
+      el('div', { className: 'th-picker-foot' }, 'Simulated local GIF gallery · External search connects in production')
     );
 
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
     renderBody();
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 356 });
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 392 });
     searchInput.focus();
   }
 
   // =========================================================
-  // 4. Emoji Picker Popover
+  // 4. Emoji Picker Popover (Categorized + Searchable)
   // =========================================================
   function openEmojiPicker(anchorEl, onPickEmoji) {
     closeAllPopovers();
     const pop = el('div', { className: 'th-picker-popover th-emoji-popover', role: 'dialog', 'aria-label': 'Insert emoji' });
 
-    EMOJI_GROUPS.forEach((group) => {
-      pop.appendChild(el('div', { className: 'th-emoji-group-label' }, group.label));
-      const row = el('div', { className: 'th-emoji-grid' });
-      group.items.forEach((emoji) => {
-        row.appendChild(
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'th-emoji-btn',
-              'aria-label': `Insert ${emoji}`,
-              onClick: () => {
-                onPickEmoji(emoji);
-                closeAllPopovers();
-              },
-            },
-            emoji
-          )
-        );
-      });
-      pop.appendChild(row);
+    let query = '';
+    let activeCat = 'All';
+
+    const searchInput = el('input', {
+      type: 'search',
+      className: 'th-picker-search',
+      placeholder: 'Search emojis (fire, check, game...)',
+      'aria-label': 'Search emojis',
+      onInput: (e) => {
+        query = e.target.value;
+        renderBody();
+      },
     });
 
+    const catRow = el(
+      'div',
+      { className: 'th-picker-chips', role: 'group', 'aria-label': 'Emoji categories' },
+      ['All', ...EMOJI_GROUPS.map((g) => g.label)].map((label) =>
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `th-picker-chip ${activeCat === label ? 'is-active' : ''}`,
+            onClick: (e) => {
+              activeCat = label;
+              catRow.querySelectorAll('.th-picker-chip').forEach((c) => c.classList.remove('is-active'));
+              e.currentTarget.classList.add('is-active');
+              renderBody();
+            },
+          },
+          label
+        )
+      )
+    );
+
+    const bodyEl = el('div', { className: 'th-emoji-scroll' });
+
+    const renderBody = () => {
+      bodyEl.innerHTML = '';
+      const q = query.trim().toLowerCase();
+      let renderedCount = 0;
+
+      EMOJI_GROUPS.forEach((group) => {
+        if (activeCat !== 'All' && group.label !== activeCat) return;
+        const matched = group.items.filter((em) => {
+          if (!q) return true;
+          const kw = EMOJI_KEYWORDS?.[em] || '';
+          return em.includes(q) || kw.includes(q) || group.label.toLowerCase().includes(q);
+        });
+        if (!matched.length) return;
+        renderedCount += matched.length;
+        bodyEl.appendChild(el('div', { className: 'th-emoji-group-label' }, group.label));
+        const row = el('div', { className: 'th-emoji-grid' });
+        matched.forEach((emoji) => {
+          row.appendChild(
+            el(
+              'button',
+              {
+                type: 'button',
+                className: 'th-emoji-btn',
+                title: EMOJI_KEYWORDS?.[emoji] || emoji,
+                'aria-label': `Insert ${emoji}`,
+                onClick: () => {
+                  onPickEmoji(emoji);
+                  closeAllPopovers();
+                },
+              },
+              emoji
+            )
+          );
+        });
+        bodyEl.appendChild(row);
+      });
+
+      if (!renderedCount) {
+        bodyEl.appendChild(el('div', { className: 'th-picker-empty' }, 'No emojis matched that search.'));
+      }
+    };
+
+    pop.append(el('div', { className: 'th-picker-head' }, [searchInput]), catRow, bodyEl);
     getPopoverMountHost(anchorEl).appendChild(pop);
     activePopovers.add(pop);
-    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 300 });
+    renderBody();
+    showAnchoredPopover(pop, anchorEl, { align: 'left', maxWidth: 356 });
+    searchInput.focus();
   }
 
   // =========================================================
@@ -1513,17 +1572,21 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       'button',
       {
         type: 'button',
-        className: 'th-tool-btn',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Attach image',
+        title: 'Attach image',
         onClick: () => fileInput.click(),
       },
-      [svgIcon(ICONS.image, { size: 15 }), el('span', {}, 'Image')]
+      svgIcon(ICONS.plus, { size: 19 })
     );
 
     const gifBtn = el(
       'button',
       {
         type: 'button',
-        className: 'th-tool-btn',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Insert GIF',
+        title: 'Insert GIF',
         dataset: { popoverTrigger: 'true' },
         onClick: () => {
           openGifPicker(gifBtn, (picked) => {
@@ -1533,14 +1596,16 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           });
         },
       },
-      [svgIcon(ICONS.gif, { size: 15 }), el('span', {}, 'GIF')]
+      svgIcon(ICONS.gif, { size: 21 })
     );
 
     const emojiBtn = el(
       'button',
       {
         type: 'button',
-        className: 'th-tool-btn',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Insert emoji',
+        title: 'Insert emoji',
         dataset: { popoverTrigger: 'true' },
         onClick: () => {
           openEmojiPicker(emojiBtn, (em) => {
@@ -1553,7 +1618,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           });
         },
       },
-      [svgIcon(ICONS.smile, { size: 15 }), el('span', {}, 'Emoji')]
+      svgIcon(ICONS.smile, { size: 20 })
     );
 
     const form = el(
@@ -1707,7 +1772,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   }
 
   // =========================================================
-  // 9. Reusable Inline Reply / Edit Composer (with Ctrl+V Paste + Contextual Target + Loading Feedback)
+  // 9. Compact Single-Line -> Expanding Reply Composer + Mobile Keyboard Dock
   // =========================================================
   function buildInlineComposer(opts = {}) {
     const {
@@ -1715,8 +1780,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       threadId = null,
       parentId = null,
       draftKey = editReply ? `edit-reply:${editReply.id}` : parentId ? `reply:${parentId}` : `thread:${threadId || store.getState().selectedThreadId}`,
-      placeholder = 'Write a thoughtful reply... (Ctrl+V pastes image)',
-      submitLabel = editReply ? 'Save' : 'Post reply',
+      placeholder = 'Write a reply...',
+      submitLabel = editReply ? 'Save reply' : 'Post reply',
       replyingToLabel = '',
       initialText = editReply?.content || '',
       initialMedia = editReply?.mediaPath ? { url: editReply.mediaPath, kind: editReply.mediaKind || 'image', alt: editReply.mediaAlt || '', attribution: editReply.mediaAttribution || null } : null,
@@ -1728,20 +1793,27 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     } = opts;
     const saved = store.getDraft(draftKey);
     let media = initialMedia || saved?.media || null;
+    const isTargetedMobileDock = Boolean(parentId || editReply || onCancel);
 
     const textarea = el('textarea', {
       className: 'composer-textarea th-inline-textarea',
       placeholder,
-      rows: 2,
-      'aria-label': placeholder,
+      rows: 1,
+      'aria-label': replyingToLabel || placeholder,
     });
     textarea.value = initialText || saved?.text || '';
 
     const mediaPreviewEl = el('div', { className: 'th-media-preview th-media-preview--inline', hidden: !media });
     const errLine = el('div', { className: 'th-form-error', hidden: true });
 
+    const autoSize = () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 24), 160)}px`;
+    };
+
     const syncDraft = () => {
       store.setDraft(draftKey, { text: textarea.value, media });
+      autoSize();
     };
 
     const renderPreview = () => {
@@ -1784,6 +1856,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           const url = await readClipboardOrFileImage(f);
           media = { url, kind: f.type === 'image/gif' ? 'gif' : 'image', alt: f.name };
           errLine.hidden = true;
+          setExpanded(true);
           renderPreview();
           syncDraft();
         } catch (err) {
@@ -1802,6 +1875,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         const url = await readClipboardOrFileImage(imgItem.getAsFile());
         media = { url, kind: 'image', alt: 'Pasted clipboard image' };
         errLine.hidden = true;
+        setExpanded(true);
         renderPreview();
         syncDraft();
         store.showToast('Clipboard image attached');
@@ -1815,17 +1889,25 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
 
     const imgBtn = el(
       'button',
-      { type: 'button', className: 'th-tool-btn', title: 'Attach photo', onClick: () => fileInput.click() },
-      [svgIcon(ICONS.image, { size: 15 }), el('span', { className: 'th-tool-label' }, 'Photo')]
+      {
+        type: 'button',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Attach image',
+        title: 'Attach image',
+        onClick: () => fileInput.click(),
+      },
+      svgIcon(ICONS.plus, { size: 19 })
     );
     const gifBtn = el(
       'button',
       {
         type: 'button',
-        className: 'th-tool-btn',
-        title: 'Attach GIF',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Insert GIF',
+        title: 'Insert GIF',
         dataset: { popoverTrigger: 'true' },
         onClick: () => {
+          setExpanded(true);
           openGifPicker(gifBtn, (picked) => {
             media = picked;
             renderPreview();
@@ -1833,16 +1915,18 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           });
         },
       },
-      [svgIcon(ICONS.gif, { size: 15 }), el('span', { className: 'th-tool-label' }, 'GIF')]
+      svgIcon(ICONS.gif, { size: 21 })
     );
     const emojiBtn = el(
       'button',
       {
         type: 'button',
-        className: 'th-tool-btn',
+        className: 'th-tool-icon-btn',
+        'aria-label': 'Insert emoji',
         title: 'Insert emoji',
         dataset: { popoverTrigger: 'true' },
         onClick: () => {
+          setExpanded(true);
           openEmojiPicker(emojiBtn, (em) => {
             const pos = textarea.selectionStart ?? textarea.value.length;
             textarea.value = `${textarea.value.slice(0, pos)}${em}${textarea.value.slice(pos)}`;
@@ -1851,10 +1935,19 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           });
         },
       },
-      [svgIcon(ICONS.smile, { size: 15 }), el('span', { className: 'th-tool-label' }, 'Emoji')]
+      svgIcon(ICONS.smile, { size: 20 })
     );
 
-    const submitBtn = el('button', { type: 'button', className: 'th-accent-btn-sm' }, submitLabel);
+    const submitBtn = el(
+      'button',
+      {
+        type: 'button',
+        className: 'th-composer-send-btn',
+        'aria-label': submitLabel,
+        title: submitLabel,
+      },
+      svgIcon(ICONS.upArrow, { size: 17 })
+    );
 
     const triggerSubmit = () => {
       errLine.hidden = true;
@@ -1862,10 +1955,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       if (!clean && !media) {
         errLine.textContent = 'Write a reply or attach an image before posting.';
         errLine.hidden = false;
+        setExpanded(true);
+        textarea.focus();
         return;
       }
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Posting...';
       setTimeout(() => {
         const res = onSubmit?.({
           content: clean,
@@ -1875,17 +1969,18 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           mediaAttribution: media?.attribution || null,
         });
         submitBtn.disabled = false;
-        submitBtn.textContent = submitLabel;
         if (res && res.ok) {
           textarea.value = '';
           media = null;
           store.setDraft(draftKey, null);
           renderPreview();
+          autoSize();
+          if (!isTargetedMobileDock) setExpanded(false);
         } else if (res && res.error) {
           errLine.textContent = res.error;
           errLine.hidden = false;
         }
-      }, 180);
+      }, 160);
     };
 
     submitBtn.addEventListener('click', triggerSubmit);
@@ -1896,10 +1991,36 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       }
     });
 
-    return el(
+    const startsExpanded = Boolean(isTargetedMobileDock || textarea.value.trim() || media);
+
+    const cancelAction = onCancel
+      ? el(
+          'button',
+          {
+            type: 'button',
+            className: 'th-composer-cancel-btn',
+            onClick: () => {
+              document.body.classList.remove('has-active-reply-dock');
+              onCancel();
+            },
+          },
+          'Cancel'
+        )
+      : null;
+
+    const targetBar = replyingToLabel
+      ? el('div', { className: 'th-composer-target-bar' }, [
+          el('span', { className: 'th-composer-target-text' }, replyingToLabel),
+          cancelAction,
+        ])
+      : null;
+
+    const composerEl = el(
       'div',
       {
-        className: 'th-inline-composer',
+        className: `th-inline-composer ${startsExpanded ? 'is-expanded' : 'is-compact'} ${
+          isTargetedMobileDock ? 'is-mobile-docked' : ''
+        }`,
         onDragover: (e) => {
           if (e.dataTransfer?.types?.includes('Files')) {
             e.preventDefault();
@@ -1918,6 +2039,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             const url = await readClipboardOrFileImage(file);
             media = { url, kind: file.type === 'image/gif' ? 'gif' : 'image', alt: file.name || 'Dropped image' };
             errLine.hidden = true;
+            setExpanded(true);
             renderPreview();
             syncDraft();
             store.showToast('Image dropped into reply');
@@ -1928,24 +2050,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         },
       },
       [
-        replyingToLabel
-          ? el('div', { className: 'th-composer-target-pill' }, [
-              el('span', {}, replyingToLabel),
-              onCancel
-                ? el(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'th-composer-target-clear',
-                      'aria-label': 'Cancel reply',
-                      onClick: onCancel,
-                    },
-                    '×'
-                  )
-                : null,
-            ])
-          : null,
-        textarea,
+        targetBar,
+        el('div', { className: 'th-inline-input-row' }, [textarea]),
         mediaPreviewEl,
         errLine,
         el('div', { className: 'th-inline-composer-bar' }, [
@@ -1956,15 +2062,76 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             emojiBtn,
             el('span', { className: 'th-composer-spec-hint' }, 'Ctrl+V / Drop · ≤5 MB'),
           ]),
-          el('div', { className: 'th-inline-actions' }, [
-            onCancel
-              ? el('button', { type: 'button', className: 'th-ghost-btn-sm', onClick: onCancel }, 'Cancel')
-              : null,
-            submitBtn,
-          ]),
+          el('div', { className: 'th-inline-actions' }, [submitBtn]),
         ]),
       ]
     );
+
+    function setExpanded(expanded) {
+      composerEl.classList.toggle('is-expanded', expanded);
+      composerEl.classList.toggle('is-compact', !expanded);
+    }
+
+    textarea.addEventListener('focus', () => {
+      setExpanded(true);
+    });
+
+    composerEl.addEventListener('focusout', (e) => {
+      if (isTargetedMobileDock) return;
+      requestAnimationFrame(() => {
+        if (
+          !composerEl.contains(document.activeElement) &&
+          !textarea.value.trim() &&
+          !media &&
+          !activePopovers.size
+        ) {
+          setExpanded(false);
+        }
+      });
+    });
+
+    if (isTargetedMobileDock) {
+      const updateDockViewport = () => {
+        if (window.innerWidth > 767) {
+          composerEl.style.bottom = '';
+          document.body.classList.remove('has-active-reply-dock');
+          return;
+        }
+        document.body.classList.add('has-active-reply-dock');
+        if (window.visualViewport) {
+          const kbOffset = Math.max(
+            0,
+            window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop
+          );
+          composerEl.style.bottom = `${kbOffset}px`;
+        }
+      };
+
+      updateDockViewport();
+      window.visualViewport?.addEventListener('resize', updateDockViewport);
+      window.visualViewport?.addEventListener('scroll', updateDockViewport);
+      window.addEventListener('resize', updateDockViewport);
+
+      const obs = new MutationObserver(() => {
+        if (!composerEl.isConnected) {
+          document.body.classList.remove('has-active-reply-dock');
+          window.visualViewport?.removeEventListener('resize', updateDockViewport);
+          window.visualViewport?.removeEventListener('scroll', updateDockViewport);
+          window.removeEventListener('resize', updateDockViewport);
+          obs.disconnect();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+
+      requestAnimationFrame(() => {
+        autoSize();
+        textarea.focus();
+      });
+    } else {
+      requestAnimationFrame(autoSize);
+    }
+
+    return composerEl;
   }
 
   // =========================================================

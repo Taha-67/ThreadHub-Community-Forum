@@ -1490,7 +1490,7 @@ function renderThreadView(snap) {
         draftKey: `thread:${thread.id}`,
         submitLabel: 'Post reply',
         replyingToLabel: author ? `Replying to @${author.handle}'s thread` : 'Replying to thread',
-        placeholder: 'Add your thoughts, experience, or perspective... (Ctrl+V pastes image)',
+        placeholder: 'Write a reply...',
         onSubmit: (payload) => store.createReply({ threadId: thread.id, parentId: null, ...payload }),
       })
     );
