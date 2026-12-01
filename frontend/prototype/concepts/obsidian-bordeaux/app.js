@@ -832,6 +832,9 @@ function renderFeedView(snap) {
   const { items, totalCount, page, totalPages } = store.getPaginatedThreads();
   const cat = store.getCategory(snap.categoryFilter);
   const currentUser = store.getCurrentUser();
+  const myPosts = production && snap.view === 'my-posts';
+  const saved = production && snap.view === 'saved';
+  const ownReplies = myPosts ? store.getMyReplies() : [];
 
   let headline = cat.name;
   let subline = cat.shortDesc;
@@ -846,7 +849,7 @@ function renderFeedView(snap) {
     subline = 'Discussions you bookmarked for later reading.';
   } else if (snap.view === 'my-posts') {
     headline = 'My Posts';
-    subline = currentUser ? `Started by ${currentUser.displayName} (@${currentUser.handle}).` : '';
+    subline = myPosts ? 'Your discussions and replies.' : currentUser ? `Started by ${currentUser.displayName} (@${currentUser.handle}).` : '';
   }
 
   const filterChips = [];
@@ -891,7 +894,7 @@ function renderFeedView(snap) {
       ]),
       el('p', { className: 'feed-sub' }, subline),
     ]),
-    el('div', { className: 'feed-sort-controls' }, [
+    myPosts || saved ? null : el('div', { className: 'feed-sort-controls' }, [
       buildSegmentedSwitch(
         'Sort discussions',
         [
@@ -907,7 +910,16 @@ function renderFeedView(snap) {
 
   const container = el('div', { className: 'feed-stack' }, [mobileCategoryStrip, introHeader]);
 
-  if (!items.length) {
+  if (items.length) {
+    const listWrap = el('div', { className: 'feed-list' });
+    items.forEach((t) => listWrap.appendChild(buildFeedCard(t, snap)));
+    container.appendChild(listWrap);
+  } else if ((myPosts && !ownReplies.length) || saved) {
+    container.appendChild(el('div', { className: 'empty-feed-panel' }, [
+      el('h2', { className: 'empty-feed-h2' }, saved ? 'No saved discussions yet' : 'No posts yet'),
+      el('p', { className: 'empty-feed-p' }, saved ? 'Save a discussion to find it here.' : 'Your discussions and replies will appear here.'),
+    ]));
+  } else if (!myPosts) {
     container.appendChild(
       el('div', { className: 'empty-feed-panel' }, [
         el('h2', { className: 'empty-feed-h2' }, 'No matching discussions here yet'),
@@ -936,14 +948,9 @@ function renderFeedView(snap) {
         ),
       ])
     );
-  } else {
-    const listWrap = el('div', { className: 'feed-list' });
-    items.forEach((t) => listWrap.appendChild(buildFeedCard(t, snap)));
-    container.appendChild(listWrap);
   }
 
-  if (snap.view === 'my-posts' && production) {
-    const ownReplies = store.getMyReplies();
+  if (myPosts && (ownReplies.length || (items.length && page === 1))) {
     container.append(el('section', { className: 'feed-list', 'aria-label': 'My replies' }, [
       el('h2', { className: 'empty-feed-h2' }, 'My replies'),
       ...ownReplies.map((reply) => el('a', {
@@ -974,7 +981,7 @@ function renderFeedView(snap) {
     }
 
     container.appendChild(
-      el('nav', { className: 'feed-pagination', 'aria-label': 'Discussion pages' }, [
+      el('nav', { className: 'feed-pagination', 'aria-label': myPosts ? 'My posts pages' : 'Discussion pages' }, [
         el(
           'button',
           {
