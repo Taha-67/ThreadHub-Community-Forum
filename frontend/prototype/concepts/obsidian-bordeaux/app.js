@@ -853,6 +853,8 @@ function renderFeedView(snap) {
   }
   if (!production) {
     subline = `${subline ? `${subline} · ` : ''}Static preview. Accounts and activity are simulated.`;
+  } else if (snap.view === 'feed' && snap.categoryFilter === 'all') {
+    subline = `${subline ? `${subline} · ` : ''}Includes fictional demo discussions.`;
   }
 
   const filterChips = [];
