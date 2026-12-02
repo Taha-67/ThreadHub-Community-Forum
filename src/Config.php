@@ -192,6 +192,7 @@ final class Config
             'DB_PASSWORD' => 'db.password',
             'DB_CHARSET' => 'db.charset',
             'DB_COLLATION' => 'db.collation',
+            'DB_TLS_CA' => 'db.tls_ca',
             'MAIL_DRIVER' => 'mail.driver',
             'MAIL_HOST' => 'mail.host',
             'MAIL_USERNAME' => 'mail.username',

@@ -3,14 +3,14 @@
   <img src="docs/readme/feed-header.svg" width="880" alt="ThreadHub project documentation">
 </picture>
 
-<a href="https://taha-67.github.io/ThreadHub-Community-Forum/">
+<a href="https://threadhub.alwaysdata.net/">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/readme/pinned-mobile.svg">
-    <img src="docs/readme/pinned.svg" width="880" alt="Pinned discussion. ThreadHub is a PHP and MariaDB or MySQL forum for discussions, nested replies, and managing posts. Open the static demonstration.">
+    <img src="docs/readme/pinned.svg" width="880" alt="Pinned discussion. Open the live ThreadHub forum backed by PHP and MariaDB.">
   </picture>
 </a>
 
-[Static preview](https://taha-67.github.io/ThreadHub-Community-Forum/) · [Academic SRS](SRS/SRS_ThreadHub_v1.docx)
+[Live PHP and MariaDB forum](https://threadhub.alwaysdata.net/) · [Static GitHub Pages preview](https://taha-67.github.io/ThreadHub-Community-Forum/) · [Local development setup](docs/FRONTEND_HANDOFF.md#database-import) · [Academic SRS](SRS/SRS_ThreadHub_v1.docx)
 
 <a href="docs/BACKEND_INTEGRATION.md">
   <picture>
