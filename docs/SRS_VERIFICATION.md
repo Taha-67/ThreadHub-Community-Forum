@@ -51,3 +51,4 @@ The [Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx) is the a
 
 - [Run the unit, isolated v2 database, and HTTP suites](FRONTEND_HANDOFF.md#verification).
 - The [production forum](https://threadhub.alwaysdata.net/) was exercised over HTTPS on PHP 8.3 and MariaDB 11.8. MariaDB 10.11 was exercised locally. MySQL 8.0 remains unverified.
+- The production password recovery test received a real message in the alwaysdata inbox. The HTTPS link changed the test account's password, invalidated its old session, and rejected token reuse.
