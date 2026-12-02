@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * ThreadHub Neon v2.0.0 | CLI Dataset Seeder.
+ * ThreadHub CLI demonstration dataset seeder.
  *
  * Reads database/datasets/community-demo.json (or --dataset=<path>).
  * Strictly non-destructive: aborts if dataset is missing, schema is incompatible,
@@ -32,7 +32,7 @@ if ($args['fresh']) {
 }
 
 if ($args['help']) {
-    echo "ThreadHub Neon v2.0.0 Dataset Seeder\n\n";
+    echo "ThreadHub demonstration dataset seeder\n\n";
     echo "Usage:\n";
     echo "  php database/seed.php [--db=<name>] [--dataset=<path>] [--benchmark]\n\n";
     echo "Options:\n";

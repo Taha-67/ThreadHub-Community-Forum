@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * ThreadHub Neon v2.0.0 — Comprehensive Integration & Regression Suite (T-01..T-24).
+ * ThreadHub integration and regression suite for database schema v2.0.0.
  *
  * Strictly targets an isolated v2 test database:
  *   THREADHUB_V2_TEST_DB=threadhub_v2_test
@@ -1278,8 +1278,8 @@ v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + bundled community 
         $ins->execute([
             $benchUserId,
             ($i % 7) + 1,
-            "Neon Benchmark Thread #{$i}",
-            "Synthetic benchmark payload content for Neon v2 feed pagination #{$i}.",
+            "Benchmark discussion #{$i}",
+            "Synthetic discussion for the paginated feed benchmark #{$i}.",
             $i % 500,
             $i % 4 === 0 ? 1 : 0,
             $i % 10 === 0 ? 1 : 0,

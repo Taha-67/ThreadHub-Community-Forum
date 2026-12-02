@@ -1,5 +1,5 @@
 // Shared demonstration threads — Part A: General (16), Gaming (16), Anime (16), Web Novels (16) = 64 discussions.
-// All content is original demonstration material inspired by public community themes (see RESEARCH-CONTENT-SOURCES.md).
+// See docs/COMMUNITY_DEMO.md for the discussion and media sources.
 
 export const REFERENCE_NOW = new Date('2026-11-30T10:30:00+05:30').getTime();
 

@@ -1,6 +1,5 @@
 // Shared demonstration threads — Part B: Fitness (16), Comics (16), Tech & Setup (16) = 48 discussions.
-// Preserves and elevates original ThreadHub craft/engineering/hardware discussions alongside authentic domain threads.
-// All content is original demonstration material inspired by public community themes (see RESEARCH-CONTENT-SOURCES.md).
+// See docs/COMMUNITY_DEMO.md for the discussion and media sources.
 
 import { minsAgo, hoursAgo, daysAgo } from './data-threads-a.js';
 
