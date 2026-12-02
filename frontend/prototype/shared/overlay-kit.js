@@ -1339,9 +1339,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     let stopLivingThread;
 
     const onVisibilityChange = () => {
-      sceneEl.classList.toggle('is-paused', document.hidden);
+      dialog.classList.toggle('is-paused', document.hidden);
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    onVisibilityChange();
 
     // Floating Glass Feedback Toast inside auth dialog
     const toastTitleEl = el('strong', { className: 'th-auth-toast-title' });
@@ -1874,7 +1875,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     enhanceModalLightDismiss(dialog, closeModal);
     renderPanel();
     dialog.showModal();
-    stopLivingThread = observeLivingThread(sceneEl, scrollStage, introSection, panelWrap, protoFooter);
+    stopLivingThread = observeLivingThread(sceneEl, scrollStage, shell, introSection, panelWrap);
   }
 
   // =========================================================

@@ -1519,8 +1519,11 @@ dialog::backdrop {
   display: block;
 }
 
-.th-auth-living-svg--mobile {
-  display: none;
+.th-auth-scroll-stage > .th-auth-living-svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: -2;
 }
 
 .th-lt-track {
@@ -1579,8 +1582,8 @@ dialog::backdrop {
 .th-lt-node:nth-of-type(3n+2) { animation-delay: -2.1s; }
 .th-lt-node:nth-of-type(3n+3) { animation-delay: -3.4s; }
 
-.th-auth-scene.is-paused .th-lt-pulse,
-.th-auth-scene.is-paused .th-lt-node {
+.th-auth-showcase-dialog.is-paused .th-lt-pulse,
+.th-auth-showcase-dialog.is-paused .th-lt-node {
   animation-play-state: paused;
 }
 
@@ -2058,12 +2061,6 @@ dialog::backdrop {
 }
 
 @media (max-width: 850px) {
-  .th-auth-living-svg--desktop {
-    display: none;
-  }
-  .th-auth-living-svg--mobile {
-    display: block;
-  }
   .th-auth-scroll-stage {
     display: flex;
     flex-direction: column;
