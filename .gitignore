@@ -3,6 +3,13 @@
 .env.*
 !.env.example
 /config/local.php
+/config/local.*.php
+!/config/local.example.php
+/.secrets/
+*.key
+*.pem
+*.p12
+*.pfx
 
 # Dependencies
 node_modules/
@@ -10,14 +17,22 @@ vendor/
 
 # Runtime files
 *.log
+/storage/logs/
 /storage/uploads/
 /storage/cache/
 /storage/sessions/
 /storage/backups/
+/backups/
+/database/dumps/
+*.sql.bak
+*.sql.gz
+*.sql.zip
+*.dump
 
 # Testing artifacts
 test-results/
 playwright-report/
+/playwright/.auth/
 
 # Operating system files
 .DS_Store
