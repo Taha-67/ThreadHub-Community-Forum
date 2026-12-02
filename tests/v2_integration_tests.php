@@ -56,12 +56,12 @@ if ($dbName === '' || $dbUser === '') {
 }
 
 $forbiddenDbs = ['threadhub_db', 'threadhub_test', 'threadhub_v2', 'forum_db', 'mysql', 'information_schema', 'performance_schema', 'sys'];
-if (in_array(strtolower($dbName), $forbiddenDbs, true) || strtolower($dbName) !== 'threadhub_v2_test') {
-    fwrite(STDERR, "Refusing to run v2 integration tests against '{$dbName}'. Only 'threadhub_v2_test' is permitted.\n");
+if (in_array(strtolower($dbName), $forbiddenDbs, true) || !preg_match('/^threadhub_v2_test(?:_[a-z0-9]+)?$/D', $dbName)) {
+    fwrite(STDERR, "Refusing to run v2 integration tests against '{$dbName}'. Use an isolated threadhub_v2_test schema.\n");
     exit(2);
 }
 
-$phpExe = PHP_BINARY !== '' ? PHP_BINARY : 'C:\\xampp\\php\\php.exe';
+$phpExe = PHP_BINARY;
 $rootDir = dirname(__DIR__);
 
 $tmpStorage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'th_v2test_' . bin2hex(random_bytes(4));
@@ -1232,7 +1232,7 @@ v2Check('T-22: is_featured orthogonal to is_solved and rejected/ignored from cli
 
 // T-23: CLI safety guards (init.php --db=threadhub_db, seed.php --fresh, missing dataset, non-empty DB)
 $cliTestEnv = [
-    'DB_NAME' => 'threadhub_v2_test',
+    'DB_NAME' => $dbName,
     'DB_HOST' => $dbHost,
     'DB_PORT' => (string) $dbPort,
     'DB_USER' => $dbUser,
@@ -1241,7 +1241,7 @@ $cliTestEnv = [
 v2Check('T-23: database CLI honors runtime configuration and protects existing databases', function () use ($phpExe, $rootDir, $tmpStorage, $cliTestEnv): void {
     $verify = runSubprocess('"' . $phpExe . '" "' . $rootDir . '/database/init.php"', $cliTestEnv);
     assertEq(0, $verify['exit'], 'The initializer should use configured environment credentials');
-    assertCond(str_contains($verify['stdout'], "Database 'threadhub_v2_test' verified"), 'The initializer should honor DB_NAME');
+    assertCond(str_contains($verify['stdout'], "Database '{$cliTestEnv['DB_NAME']}' verified"), 'The initializer should honor DB_NAME');
 
     $initCmd = '"' . $phpExe . '" "' . $rootDir . '/database/init.php" --db=threadhub_db';
     $r1 = runSubprocess($initCmd);
@@ -1251,8 +1251,8 @@ v2Check('T-23: database CLI honors runtime configuration and protects existing d
     $r2 = runSubprocess($freshCmd);
     assertCond($r2['exit'] !== 0, 'seed.php --fresh must abort non-zero');
 
-    $missingCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --db=threadhub_v2_test --dataset="' . $tmpStorage . '/does_not_exist.json"';
-    $r3 = runSubprocess($missingCmd);
+    $missingCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $tmpStorage . '/does_not_exist.json"';
+    $r3 = runSubprocess($missingCmd, $cliTestEnv);
     assertCond($r3['exit'] !== 0, 'seed.php missing dataset must abort non-zero');
 
     // Non-empty DB guard
@@ -1268,7 +1268,7 @@ v2Check('T-23: database CLI honors runtime configuration and protects existing d
 });
 
 // T-24: 1,000-thread feed benchmark (< 2000ms) + seed.php compatibility with the shared community dataset
-v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php compatibility with shared community dataset', function () use ($pdo, $threads, $replies, $tmpStorage, $phpExe, $rootDir, $cliTestEnv): void {
+v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + bundled community import', function () use ($pdo, $threads, $replies, $phpExe, $rootDir, $cliTestEnv): void {
     $benchUserId = (int) $pdo->query('SELECT id FROM users ORDER BY id ASC LIMIT 1')->fetchColumn();
     assertCond($benchUserId > 0, 'Have user for benchmark threads');
 
@@ -1301,17 +1301,17 @@ v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php 
     echo sprintf("       1,000-thread feed median: %.2f ms (runs: %s ms)\n", $medianMs, implode(', ', array_map(fn ($v) => sprintf('%.2f', $v), $timingsMs)));
     assertCond($medianMs < 2000.0, 'Feed median response exceeded 2000 ms');
 
-    $dataset = $tmpStorage . '/community-demo.json';
-    $generate = 'node ' . escapeshellarg($rootDir . '/database/prepare-community.mjs') . ' ' . escapeshellarg($dataset);
-    $generated = runSubprocess($generate);
-    assertEq(0, $generated['exit'], 'Generate community dataset: ' . $generated['stderr']);
-    assertCond(is_file($dataset), 'Temporary community dataset was generated');
-
     resetV2TestTables($pdo);
-    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $dataset . '"';
+    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php"';
+    $dryRun = runSubprocess($seedCmd . ' --dry-run', $cliTestEnv);
+    assertEq(0, $dryRun['exit'], 'The bundled dataset must validate: ' . $dryRun['stderr']);
+    assertEq(0, (int) $pdo->query('SELECT COUNT(*) FROM threads')->fetchColumn(), 'Dry run must roll back');
+
     $seedRes = runSubprocess($seedCmd, $cliTestEnv);
-    @unlink($dataset);
     assertEq(0, $seedRes['exit'], 'seed.php exited non-zero: ' . $seedRes['stderr']);
+    $duplicate = runSubprocess($seedCmd, $cliTestEnv);
+    assertEq(0, $duplicate['exit'], 'A repeated seed must succeed without adding rows');
+    assertCond(str_contains($duplicate['stdout'], 'already imported'), 'The second seed must use the import receipt');
 
     $seededUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     $seededThreads = (int) $pdo->query('SELECT COUNT(*) FROM threads')->fetchColumn();
@@ -1319,6 +1319,8 @@ v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php 
     assertEq(20, $seededUsers, 'Community seed users count');
     assertEq(112, $seededThreads, 'Community seed threads count');
     assertEq(120, $seededReplies, 'Community seed replies count');
+    assertEq(118, (int) $pdo->query('SELECT COUNT(*) FROM replies WHERE deleted_at IS NULL')->fetchColumn());
+    assertEq(20, (int) $pdo->query("SELECT COUNT(*) FROM users WHERE password_hash = '!imported'")->fetchColumn());
 
     $t101 = $threads->getThread(101, 1, false);
     assertEq(true, $t101['is_featured']);

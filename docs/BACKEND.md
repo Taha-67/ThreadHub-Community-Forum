@@ -183,9 +183,9 @@ Six seeded badges evaluated idempotently via `INSERT IGNORE INTO user_badges`:
 
 ### Seed (`database/seed.php`)
 - CLI-only (`php database/seed.php [--db=threadhub_v2] [--dataset=...] [--benchmark]`).
-- Reads `database/datasets/hydrogen_dataset.json` (or `--dataset=<path>`); aborts non-zero if the dataset file is absent without fabricating incompatible rows.
+- Reads the repository’s [demonstration dataset](../database/datasets/community-demo.json) by default. Pass `--dataset=<path>` to use a different compatible export.
 - The exact same dataset is a successful no-op after its first import. A different dataset is refused on a nonempty database. The isolated `--dry-run` performs the import transaction and rolls it back.
-- `database/prepare-community.mjs` matches the supplied export to the approved prototype by title, carries across the tags, and strips credential fields. Imported accounts have no usable password hash and cannot use password recovery.
+- The demo import is optional. The generator reads the static preview fixtures, and releases include an export so an installation only needs PHP and a database. Fixture profiles have non-deliverable email addresses and disabled authentication and recovery.
 
 ### Moderation and notification events
 

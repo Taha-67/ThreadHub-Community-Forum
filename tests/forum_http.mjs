@@ -4,8 +4,12 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
 const base = new URL(process.env.THREADHUB_TEST_HTTP ?? 'http://127.0.0.1:8174/');
-assert(['127.0.0.1', 'localhost'].includes(base.hostname) && base.port === '8174', 'Use the isolated forum test router on port 8174.');
-assert.equal(process.env.DB_NAME, 'threadhub_v2_test');
+assert(base.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(base.hostname) && base.port, 'Use the isolated forum test router on a loopback port.');
+const database = process.env.DB_NAME ?? '';
+assert.match(database, /^threadhub_v2_test(?:_[a-z0-9]+)?$/, 'Use an isolated ThreadHub test schema.');
+const identity = await fetch(new URL('/__threadhub/test-schema', base), { signal: AbortSignal.timeout(5_000) });
+assert(identity.ok, 'The listening PHP server must advertise its test schema.');
+assert.equal((await identity.json()).database, database, 'The PHP server must use the same isolated schema as the HTTP tests.');
 
 const api = (name) => `api/${name}.php`;
 const makePassword = () => 'Test-' + randomBytes(16).toString('hex');

@@ -15,7 +15,7 @@ require_once dirname(__DIR__) . '/src/bootstrap.php';
 
 $options = getopt('', ['db:', 'previous:', 'dataset:', 'apply']);
 $name = $options['db'] ?? '';
-if (!is_string($name) || !preg_match('/^threadhub_(?:v2(?:_test)?|community_verify(?:_[a-z0-9]+)?)$/D', $name)
+if (!is_string($name) || !preg_match('/^threadhub_(?:v2(?:_test(?:_[a-z0-9]+)?)?|community_verify(?:_[a-z0-9]+)?)$/D', $name)
     || !is_string($options['previous'] ?? null) || !is_string($options['dataset'] ?? null)) {
     fwrite(STDERR, "Usage: php database/refresh-community.php --db=<local database> --previous=<imported JSON> --dataset=<updated JSON> [--apply]\n");
     exit(2);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * ThreadHub offline unit & security test suite (no database mutations).
- * Run: C:\xampp\php\php.exe tests/unit_tests.php
+ * Run: php tests/unit_tests.php
  */
 
 require_once dirname(__DIR__) . '/src/bootstrap.php';

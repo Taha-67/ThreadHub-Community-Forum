@@ -5,12 +5,12 @@ declare(strict_types=1);
 /**
  * ThreadHub Neon v2.0.0 | CLI Dataset Seeder.
  *
- * Reads database/datasets/hydrogen_dataset.json (or --dataset=<path>).
+ * Reads database/datasets/community-demo.json (or --dataset=<path>).
  * Strictly non-destructive: aborts if dataset is missing, schema is incompatible,
  * or users/threads already contain rows (regardless of environment_marker).
  *
  * Usage:
- *   php database/seed.php [--db=threadhub_v2] [--dataset=database/datasets/hydrogen_dataset.json] [--benchmark]
+ *   php database/seed.php [--db=threadhub_v2] [--dataset=<path>] [--benchmark]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -37,7 +37,7 @@ if ($args['help']) {
     echo "  php database/seed.php [--db=<name>] [--dataset=<path>] [--benchmark]\n\n";
     echo "Options:\n";
     echo "  --db=<name>        Target database name (defaults to the application database configuration)\n";
-    echo "  --dataset=<path>   Dataset JSON path (default: database/datasets/hydrogen_dataset.json)\n";
+    echo "  --dataset=<path>   Dataset JSON path (default: database/datasets/community-demo.json)\n";
     echo "  --benchmark        Include optional benchmark fixtures from dataset if present\n";
     echo "  --dry-run          Validate and roll back an import in the isolated test database\n";
     echo "  --host=<host>      MariaDB/MySQL host\n";
@@ -52,14 +52,14 @@ $rootDir = dirname(__DIR__);
 require_once $rootDir . '/src/bootstrap.php';
 $config = new \ThreadHub\Config();
 
-$datasetPath = $args['dataset'] ?? ($rootDir . '/database/datasets/hydrogen_dataset.json');
+$datasetPath = $args['dataset'] ?? ($rootDir . '/database/datasets/community-demo.json');
 if (!preg_match('/^([a-zA-Z]:[\\\\\\/]|\\/)/', $datasetPath)) {
     $datasetPath = $rootDir . '/' . ltrim($datasetPath, '/\\');
 }
 
 if (!is_file($datasetPath)) {
     fwrite(STDERR, "[ABORT] Dataset file not found: {$datasetPath}\n");
-    fwrite(STDERR, "Place the Hydrogen dataset at database/datasets/hydrogen_dataset.json or pass --dataset=<path>.\n");
+    fwrite(STDERR, "Restore the bundled dataset or pass --dataset=<path>.\n");
     exit(1);
 }
 
@@ -86,8 +86,8 @@ if (in_array(strtolower($dbName), SEED_PROTECTED_DBS, true)) {
     fwrite(STDERR, "[ERROR] Refusing to seed protected or legacy database '{$dbName}'.\n");
     exit(1);
 }
-if ($args['dry_run'] && $dbName !== 'threadhub_v2_test') {
-    fwrite(STDERR, "[ABORT] Dry runs must target threadhub_v2_test.\n");
+if ($args['dry_run'] && !preg_match('/^threadhub_v2_test(?:_[a-z0-9]+)?$/D', $dbName)) {
+    fwrite(STDERR, "[ABORT] Dry runs must target threadhub_v2_test or a suffixed test schema.\n");
     exit(1);
 }
 
