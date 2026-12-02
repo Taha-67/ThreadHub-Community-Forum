@@ -4,22 +4,20 @@
 
 Apache serves the PHP application at [threadhub.local](http://threadhub.local/). The document root is `public/`. The PHP view mounts the same Obsidian Bordeaux UI as the static preview. The PHP forum store calls the existing JSON endpoints with the session CSRF token and keeps the current view and drafts in browser memory. PHP and MariaDB own accounts, sessions, posts, notifications, votes, saves and member preferences. Guest layout preferences and picker favorites and recents are local to the browser. GitHub Pages continues to serve `frontend/prototype/`.
 
-The auth scene routes its desktop and mobile SVGs from measured content boxes. ResizeObserver recalculates geometry when the viewport or content changes. CSS runs the original pulses with the 6.4-second wordmark, pauses the scene when the document is hidden, and follows reduced motion. The static preview retains its disclosure.
+The authentication scene uses two traced SVG compositions. ResizeObserver adjusts the mapping for viewport changes and keeps nearby routes clear of the form and branding. The portrait artwork follows the scrollable signup content. CSS runs the pulses and 6.4-second wordmark, pauses the pulses when the document is hidden, and follows reduced motion.
 
 ## Database import
 
-The approved source was `C:\Projects\ThreadHub-Concepts\shared\hydrogen-dataset-export.json`. The export contains 20 users, 112 threads, 103 replies, five thread votes, four reply votes and 11 saves. The import preserved seven categories and 41 nested parent links. Two replies are deleted-parent placeholders. All 112 threads received the tags from the approved UI dataset. Score counters were calculated from the actual vote rows supplied in the export.
+The repository includes [the demonstration dataset](../database/datasets/community-demo.json). Its source is shared with the static preview. It holds 20 fictional profiles, 112 discussions across seven categories, 118 active replies, two deleted parents, five thread votes, four reply votes, and 11 saves. The [community notes](COMMUNITY_DEMO.md) list the research and media sources.
 
-After backing up an existing schema, apply `database/migrations/001_forum.sql`. Use these commands from the repository root and supply database maintenance credentials through local configuration where required.
+From the repository root, initialize the target schema with the configured maintenance account. A fresh schema gets the baseline and migration together. For an existing schema, take a backup before applying the migration separately as the maintenance account.
 
-```powershell
-New-Item -ItemType Directory -Force storage/cache
-node database/prepare-community.mjs C:/Projects/ThreadHub-Concepts/shared/hydrogen-dataset-export.json storage/cache/community-prepared.json
-php database/seed.php --db=threadhub_v2_test --dry-run --dataset=storage/cache/community-prepared.json
-php database/seed.php --db=threadhub_v2 --dataset=storage/cache/community-prepared.json
+```sh
+php database/init.php
+php database/seed.php
 ```
 
-The isolated import was rolled back. The development database was backed up before migration and import. Running the same import again produced a no-op. Fixture accounts have disabled login and recovery.
+The demo import is optional and uses the runtime database credentials. Run `php database/seed.php --db=threadhub_v2_test --dry-run` with an initialized, empty isolated schema to validate and roll back an import. Seeding the same file again is a no-op. For an earlier local import, follow the [in-place refresh instructions](COMMUNITY_DEMO.md#refreshing-an-existing-local-import). Fixture accounts have disabled login and recovery.
 
 ## Verification
 
@@ -32,7 +30,7 @@ The isolated import was rolled back. The development database was backed up befo
 | FR-19–20 and NFR-04, NFR-08 | Auth feedback, keyboard focus, short-viewport scrolling, four themes and responsive checks. Physical mobile keyboard behavior and a complete WCAG audit remain unverified. |
 | NFR-01 and later features | CSRF and ownership checks, prepared SQL, escaped UI rendering, secure session rotation, upload restrictions, notification privacy and administrator authorization. SMTP over public internet remains unverified. |
 
-Run `php tests/unit_tests.php` for offline checks. For `php tests/v2_integration_tests.php`, set `THREADHUB_V2_TEST_DB=threadhub_v2_test` and supply `THREADHUB_V2_TEST_USER` and `THREADHUB_V2_TEST_PASS` through the private environment. The v2 suite resets its isolated fixtures, uses Mailpit for recovery, and must run on its own. The HTTP suite uses Node and a disposable PHP server:
+Run `php tests/unit_tests.php` for offline checks. Use a dedicated schema named `threadhub_v2_test` or `threadhub_v2_test_<suffix>` for the integration suite. The suffix can contain lowercase letters and digits. Initialize this schema and grant the test application account DML privileges on that schema. Set `THREADHUB_V2_TEST_DB`, `THREADHUB_V2_TEST_USER`, and `THREADHUB_V2_TEST_PASS` in the private environment, then run `php tests/v2_integration_tests.php`. The suite resets the selected test schema’s fixture tables and uses Mailpit for recovery. Run the HTTP suite separately with Node and PHP’s local server.
 
 ```powershell
 # In both terminal sessions, configure DB_NAME=threadhub_v2_test,
@@ -42,7 +40,7 @@ php -d display_errors=0 -d "upload_tmp_dir=$PWD/storage/cache" -S 127.0.0.1:8174
 node tests/forum_http.mjs
 ```
 
-`THREADHUB_TEST_PHP` can point to the XAMPP PHP binary when it is outside PATH. The HTTP suite checks the live JSON contracts, notification read isolation and password recovery. It leaves synthetic accounts in the test database. The v2 suite cleans that database before and after its own run.
+`THREADHUB_TEST_PHP` can point to the XAMPP PHP binary when it is outside PATH. To use another free loopback port, put it in both the PHP server command and `THREADHUB_TEST_HTTP`, and update `APP_URL` to match. The HTTP runner verifies the listening server’s database before creating fixtures. It checks the live JSON contracts, notification read isolation and password recovery. It leaves synthetic accounts in the test database. The v2 suite cleans that database before and after its own run.
 
 Chrome captured the login scene at 1024×768, 1366×768, 1440×900, 360×640, 360×800, 390×844 and 430×932. Desktop brand and panel tops matched. The headline occupied two lines at each size. Sampled track centerlines stayed at least 21 px from the branding and copy in the login renders. The 360×640 registration screen scrolled to its focused password input. Reduced motion disabled the pulses. Local screenshots are under `test-results/`.
 

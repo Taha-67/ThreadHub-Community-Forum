@@ -4,6 +4,8 @@ The 20 fixture authors and their conversations are fictional. The integrated for
 
 The shared prototype modules `data-threads-a.js`, `data-threads-b.js`, `data-replies.js`, and `mock-data.js` supply the 112 discussions and 120 reply records across seven categories. Two records are deleted parents with visible descendants. The five thread votes, four reply votes, and eleven saves come from the fixture relationships. The export derives reputation events and badge awards from the posts and votes.
 
+A fresh clone includes [community-demo.json](../database/datasets/community-demo.json). Import it with `php database/seed.php` after initialization. To regenerate the export after editing the source fixtures, run `node database/prepare-community.mjs <new-output-file>` and compare it with the bundled copy before replacing it. The exporter refuses to overwrite an existing file.
+
 ## Conversation research
 
 The linked public threads informed the rhythm and subjects of the examples. The fictional conversations use original wording, participants and follow-ups. The sources reflect their contributors’ experiences and opinions.
