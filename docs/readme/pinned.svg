@@ -1,10 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="872" height="107" viewBox="0 0 640 79" role="img" aria-labelledby="title">
-  <title id="title">Pinned — ThreadHub</title>
-  <!-- Obsidian Bordeaux OLED card tokens from concepts/obsidian-bordeaux/styles.css. -->
-  <rect x=".5" y=".5" width="639" height="78" rx="11" fill="#080607" stroke="#b0304a" stroke-opacity=".42"/>
-  <g transform="translate(17 15)" fill="none" stroke="#ffc8d0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M9 3h8m-7 0v5l-3 4v2h12v-2l-3-4V3m-3 11v6"/>
-  </g>
-  <text x="46" y="29" fill="#ffc8d0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="16" font-weight="500" letter-spacing=".8">PINNED</text>
-  <text x="20" y="62" fill="#f3ecee" font-family="Space Grotesk, system-ui, sans-serif" font-size="30" font-weight="700" letter-spacing="-.6">ThreadHub</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="272" viewBox="0 0 880 272" role="img" aria-labelledby="title desc">
+  <title id="title">Pinned discussion — ThreadHub</title>
+  <desc id="desc">Project 06 is a PHP and MySQL-compatible community forum with a separate static demo.</desc>
+  <style>
+    .heading { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -1px; fill: #f5edf0; }
+    .body { font-family: Inter, system-ui, sans-serif; font-weight: 400; fill: #c2afb6; }
+    .label, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 500; }
+    .label { letter-spacing: 1.1px; fill: #e58aa2; }
+    .mono { fill: #f1dbe2; }
+    .outline { fill: none; stroke: #6b3445; stroke-width: 1.3; }
+  </style>
+  <defs>
+    <linearGradient id="surface" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#140a0e"/>
+      <stop offset=".62" stop-color="#090708"/>
+      <stop offset="1" stop-color="#060506"/>
+    </linearGradient>
+    <linearGradient id="wordmark" x1="0" x2="1" y1="0" y2=".13" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f6eaee"/>
+      <stop offset=".58" stop-color="#e9a1b3"/>
+      <stop offset="1" stop-color="#cf597b"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="879" height="271" rx="18" fill="url(#surface)" stroke="#34222a"/>
+  <rect x="32" y="24" width="69" height="24" rx="8" fill="#35111d" stroke="#643044"/><text class="label" x="42" y="40" font-size="11">Pinned</text>
+  <rect x="111" y="24" width="78" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="121" y="40" font-size="11">General</text>
+  <text class="heading" x="32" y="95" font-size="52">ThreadHub</text>
+  <text class="body" x="32" y="132" font-size="17">A community forum for starting discussions, following nested replies, and managing your own posts.</text>
+  <text class="body" x="32" y="159" font-size="15">Project 06 · Forum or Discussion Board</text>
+  <rect x="32" y="183" width="74" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="42" y="199" font-size="11">PHP 8.3</text>
+  <rect x="116" y="183" width="56" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="126" y="199" font-size="11">PDO</text>
+  <rect x="182" y="183" width="158" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="192" y="199" font-size="11">MariaDB / MySQL</text>
+  <rect x="350" y="183" width="183" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="360" y="199" font-size="11">HTML, CSS &amp; JavaScript</text>
+  <path d="M32 230H847" class="outline" opacity=".55"/>
+  <text class="body" x="32" y="251" font-size="15">GitHub Pages serves a static demo. The PHP app stores accounts, discussions, and replies.</text>
 </svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="397" viewBox="0 0 380 397" role="img" aria-labelledby="title desc">
+  <title id="title">Installation and development</title>
+  <desc id="desc">Setup uses Composer, the schema initializer, and an optional demo seed. PHP connects to MariaDB or MySQL through PDO.</desc>
+  <style>
+    .heading { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -1px; fill: #f5edf0; }
+    .body { font-family: Inter, system-ui, sans-serif; font-weight: 400; fill: #c2afb6; }
+    .label, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 500; }
+    .label { letter-spacing: 1.1px; fill: #e58aa2; }
+    .mono { fill: #f1dbe2; }
+    .outline { fill: none; stroke: #6b3445; stroke-width: 1.3; }
+  </style>
+  <defs>
+    <linearGradient id="surface" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#140a0e"/>
+      <stop offset=".62" stop-color="#090708"/>
+      <stop offset="1" stop-color="#060506"/>
+    </linearGradient>
+    <linearGradient id="wordmark" x1="0" x2="1" y1="0" y2=".13" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f6eaee"/>
+      <stop offset=".58" stop-color="#e9a1b3"/>
+      <stop offset="1" stop-color="#cf597b"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="379" height="396" rx="18" fill="url(#surface)" stroke="#34222a"/>
+  <rect x="22" y="24" width="120" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="32" y="40" font-size="11">Tech &amp; Setup</text>
+  <text class="heading" x="22" y="91" font-size="26">Installation &amp; Development</text>
+  <text class="body" x="22" y="120" font-size="14">PHP 8.3, Composer, and MariaDB or MySQL.</text>
+  <rect x="22" y="139" width="336" height="124" rx="10" fill="#0e0b0d" stroke="#392631"/>
+  <text class="label" x="37" y="167" font-size="13">$ </text><text class="mono" x="59" y="167" font-size="13">composer install</text>
+  <text class="label" x="37" y="202" font-size="13">$ </text><text class="mono" x="59" y="202" font-size="13">php database/init.php</text>
+  <text class="label" x="37" y="237" font-size="13">$ </text><text class="mono" x="59" y="237" font-size="13">php database/seed.php</text>
+  <text class="label" x="22" y="292" font-size="10">BROWSER</text>
+  <text class="label" x="145" y="292" font-size="10">PHP + PDO</text>
+  <text class="label" x="256" y="292" font-size="10">DATABASE</text>
+  <path d="M85 289h42m78 0h33" class="outline"/><path d="M123 285l4 4-4 4m111-8 4 4-4 4" class="outline"/>
+  <text class="body" x="22" y="330" font-size="14">Seed the demo only on a fresh schema.</text>
+  <text class="body" x="22" y="353" font-size="14">Serve the app from the public/ directory.</text>
+  <text class="body" x="22" y="376" font-size="13">See setup, tests, and Apache deployment below.</text>
+</svg>
