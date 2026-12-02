@@ -1,7 +1,9 @@
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/feed-header-mobile.svg">
-  <img src="docs/readme/feed-header.svg" width="880" alt="ThreadHub project documentation">
+  <img src="docs/readme/feed-header.svg" width="880" alt="ThreadHub, a community discussion forum">
 </picture>
+
+ThreadHub is a full-stack forum built with PHP, PDO, and MariaDB. Start a discussion, follow replies as they branch, and keep track of the conversations you want to return to.
 
 <a href="https://threadhub.alwaysdata.net/">
   <picture>
@@ -10,7 +12,11 @@
   </picture>
 </a>
 
-[Live PHP and MariaDB forum](https://threadhub.alwaysdata.net/) · [Static GitHub Pages preview](https://taha-67.github.io/ThreadHub-Community-Forum/) · [Local development setup](docs/FRONTEND_HANDOFF.md#database-import) · [Academic SRS](SRS/SRS_ThreadHub_v1.docx) · [Verification matrix](docs/SRS_VERIFICATION.md)
+[Live forum](https://threadhub.alwaysdata.net/) · [Static preview](https://taha-67.github.io/ThreadHub-Community-Forum/) · [Local setup](docs/FRONTEND_HANDOFF.md#database-import) · [v2.0.0 release](https://github.com/Taha-67/ThreadHub-Community-Forum/releases/tag/v2.0.0)
+
+## Explore the forum
+
+Browse categories and search discussions, then sign in to post, vote, save a thread, or manage your profile. The live forum stores activity in MariaDB. The GitHub Pages preview uses simulated activity.
 
 <a href="docs/BACKEND_INTEGRATION.md">
   <picture>
@@ -21,6 +27,8 @@
 
 [Desktop feed](docs/readme/desktop-feed.webp) · [Mobile replies](docs/readme/mobile-replies.webp) · [Demo content and sources](docs/COMMUNITY_DEMO.md) · [Asset licenses](frontend/prototype/shared/ASSET_LICENSING.md)
 
+## Run it locally
+
 <a href="docs/FRONTEND_HANDOFF.md#database-import">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/readme/development-mobile.svg">
@@ -29,3 +37,9 @@
 </a>
 
 [Setup and database](docs/FRONTEND_HANDOFF.md#database-import) · [Run the tests](docs/FRONTEND_HANDOFF.md#verification) · [Apache deployment](docs/BACKEND.md#11-deploy-on-apache-and-php) · [API contracts](docs/BACKEND_INTEGRATION.md)
+
+## Academic specification
+
+ThreadHub was built for Project 06, Forum or Discussion Board. The verification matrix traces the implementation to all 20 functional and eight non-functional requirements.
+
+[Requirements document](SRS/SRS_ThreadHub_v1.docx) · [Verification matrix](docs/SRS_VERIFICATION.md)
