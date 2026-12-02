@@ -2,7 +2,6 @@
     "name": "threadhub/community-forum",
     "description": "ThreadHub Community Forum — Obsidian Bordeaux PHP 8 & MariaDB discussion platform",
     "type": "project",
-    "license": "MIT",
     "require": {
         "php": ">=8.2",
         "phpmailer/phpmailer": "^6.9"
