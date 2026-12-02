@@ -50,4 +50,4 @@ The [Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx) is the a
 ## Repeat the checks
 
 - [Run the unit, isolated v2 database, and HTTP suites](FRONTEND_HANDOFF.md#verification).
-- [Apply the Apache, HTTPS, SMTP and storage configuration](BACKEND.md#11-deploy-on-apache-and-php) before an external deployment. MariaDB 10.11 was exercised locally. MySQL 8.0, an external SMTP service and a hosted HTTPS origin remain to be verified on their respective environments.
+- The [production forum](https://threadhub.alwaysdata.net/) was exercised over HTTPS on PHP 8.3 and MariaDB 11.8. MariaDB 10.11 was exercised locally. MySQL 8.0 remains unverified.

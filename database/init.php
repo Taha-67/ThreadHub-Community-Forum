@@ -7,6 +7,7 @@ declare(strict_types=1);
  *
  * Usage:
  *   php database/init.php [--db=threadhub_v2] [--host=127.0.0.1] [--port=3306] [--user=...] [--pass=...]
+ *   php database/init.php --existing --db=<provisioned database>
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -50,12 +51,14 @@ if ($args['help']) {
     echo "  --port=<port>    MariaDB/MySQL port (default: config/env or 3306)\n";
     echo "  --user=<user>    Database username for connection/DDL\n";
     echo "  --pass=<pass>    Database password for connection/DDL\n";
+    echo "  --existing       Use a provisioned database with the maintenance credentials; never create a database\n";
     echo "  --help           Show this help message\n";
     exit(0);
 }
 
 $rootDir = dirname(__DIR__);
 require_once $rootDir . '/src/Config.php';
+require_once $rootDir . '/src/Database.php';
 $config = new \ThreadHub\Config();
 $envConfig = loadDotEnv($rootDir . '/.env');
 
@@ -88,10 +91,15 @@ if (!is_file($schemaPath)) {
 }
 
 try {
-    // 1. Connect using configured/explicit user first for non-destructive inspection.
-    $pdo = connectServer($host, $port, (string) $runtimeUser !== '' ? (string) $runtimeUser : (string) $adminUser, (string) $runtimeUser !== '' ? (string) $runtimePass : (string) $adminPass);
-
-    $dbExists = schemaExists($pdo, $dbName);
+    $options = \ThreadHub\Database::connectionOptions($config);
+    if ($args['existing']) {
+        $pdo = connectDatabase($host, $port, $dbName, (string) $adminUser, (string) $adminPass, $options);
+        $dbExists = true;
+    } else {
+        // Connect using configured/explicit user first for non-destructive inspection.
+        $pdo = connectServer($host, $port, (string) $runtimeUser !== '' ? (string) $runtimeUser : (string) $adminUser, (string) $runtimeUser !== '' ? (string) $runtimePass : (string) $adminPass, $options);
+        $dbExists = schemaExists($pdo, $dbName);
+    }
 
     if ($dbExists) {
         $existingTables = listBaseTables($pdo, $dbName);
@@ -109,12 +117,12 @@ try {
     }
 
     // Ensure we have a connection capable of DDL (CREATE DATABASE / CREATE TABLE).
-    if (!hasCreatePrivilege($pdo, $dbName)) {
+    if (!$args['existing'] && !hasCreatePrivilege($pdo, $dbName)) {
         if ($args['user'] !== null) {
             fwrite(STDERR, "[ERROR] User '{$args['user']}' lacks privileges to create/initialize '{$dbName}'.\n");
             exit(1);
         }
-        $pdo = connectServer($host, $port, (string) $adminUser, (string) $adminPass);
+        $pdo = connectServer($host, $port, (string) $adminUser, (string) $adminPass, $options);
     }
 
     if (!$dbExists) {
@@ -131,7 +139,7 @@ try {
     }
 
     // Import schema_v2.sql into the selected database.
-    $dbPdo = connectDatabase($host, $port, $dbName, $args['user'] ?? (string) $adminUser, $args['pass'] ?? (string) $adminPass);
+    $dbPdo = $args['existing'] ? $pdo : connectDatabase($host, $port, $dbName, (string) $adminUser, (string) $adminPass, $options);
     $sql = file_get_contents($schemaPath);
     if ($sql === false) {
         throw new RuntimeException("Unable to read {$schemaPath}");
@@ -161,7 +169,7 @@ try {
 
 /**
  * @param list<string> $argv
- * @return array{db: ?string, host: ?string, port: ?string, user: ?string, pass: ?string, help: bool}
+ * @return array{db: ?string, host: ?string, port: ?string, user: ?string, pass: ?string, help: bool, existing: bool}
  */
 function parseCliArgs(array $argv): array
 {
@@ -172,6 +180,7 @@ function parseCliArgs(array $argv): array
         'user' => null,
         'pass' => null,
         'help' => false,
+        'existing' => false,
     ];
 
     foreach ($argv as $arg) {
@@ -179,7 +188,9 @@ function parseCliArgs(array $argv): array
             $out['help'] = true;
             continue;
         }
-        if (str_starts_with($arg, '--db=')) {
+        if ($arg === '--existing') {
+            $out['existing'] = true;
+        } elseif (str_starts_with($arg, '--db=')) {
             $out['db'] = substr($arg, 5);
         } elseif (str_starts_with($arg, '--host=')) {
             $out['host'] = substr($arg, 7);
@@ -239,30 +250,20 @@ function loadDotEnv(string $path): array
     return $vars;
 }
 
-function connectServer(string $host, int $port, string $user, string $pass): PDO
+function connectServer(string $host, int $port, string $user, string $pass, array $options): PDO
 {
     $dsn = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $host, $port);
-    $pdo = new PDO($dsn, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_STRINGIFY_FETCHES => false,
-    ]);
+    $pdo = new PDO($dsn, $user, $pass, $options);
     $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec("SET time_zone = '+00:00'");
     $pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     return $pdo;
 }
 
-function connectDatabase(string $host, int $port, string $dbName, string $user, string $pass): PDO
+function connectDatabase(string $host, int $port, string $dbName, string $user, string $pass, array $options): PDO
 {
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $host, $port, $dbName);
-    $pdo = new PDO($dsn, $user, $pass, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_STRINGIFY_FETCHES => false,
-    ]);
+    $pdo = new PDO($dsn, $user, $pass, $options);
     $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec("SET time_zone = '+00:00'");
     $pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
