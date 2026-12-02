@@ -43,3 +43,7 @@ Browse categories and search discussions, then sign in to post, vote, save a thr
 ThreadHub was built for Project 06, Forum or Discussion Board. The Software Requirements Specification and project report document all 20 functional and eight non-functional requirements.
 
 [Requirements document](SRS/SRS_ThreadHub_v1.docx)
+
+## Licensing
+
+All rights reserved for ThreadHub’s original work. Third-party dependencies and assets retain their respective licenses and attribution. See the [asset licenses and credits](frontend/prototype/shared/ASSET_LICENSING.md) and the dependency license entries in [composer.lock](composer.lock).
