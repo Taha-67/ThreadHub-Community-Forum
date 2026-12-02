@@ -11,7 +11,7 @@ Implement user authentication to control access.
 
 ## Requirements
 
-- Treat the SRS as the authoritative detailed specification.
+- Treat `SRS/SRS_ThreadHub_v1.docx` as the authoritative assignment specification.
 - Implement all 20 functional and 8 non-functional requirements.
 - Do not silently remove or simplify required functionality.
 

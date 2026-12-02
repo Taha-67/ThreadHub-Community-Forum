@@ -1,6 +1,6 @@
 # ThreadHub SRS verification
 
-The [approved Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx) defines 20 functional requirements and eight non-functional requirements. The evidence below comes from the integrated PHP app, isolated MariaDB fixtures and Chrome. The GitHub Pages prototype runs on browser data.
+The [Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx) is the authoritative academic specification. Its 20 functional and eight non-functional requirements agree with the 12-page reference PDF and are mapped below. The evidence records checks on the local PHP app, isolated MariaDB databases, and Chrome. GitHub Pages serves the browser-only preview.
 
 ## Functional requirements
 
@@ -25,7 +25,7 @@ The [approved Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx)
 | FR-17 | List the member's threads and replies with management links | `api/my-posts.php`, shared feed store | Chrome verified two pages from one thread and 21 replies, and opened a reply from page two without repeating the thread. |
 | FR-18 | Provide compact attachment, GIF, emoji and avatar controls | `MediaService`, shared composer and profile studio | Unit and HTTP tests covered media type and upload validation plus stored and bundled media. Chrome verified emoji cursor insertion, GIF search, favorite state and lazy batch size. Physical keyboards remain outside the local test evidence. |
 | FR-19 | Provide useful feedback and preserve recoverable input | PHP validation, JSON response handling and shared UI | Isolated HTTP verified validation and authorization errors. Chrome verified session feedback, empty inbox feedback and reply draft preservation. |
-| FR-20 | Provide responsive, accessible navigation and forms | Obsidian Bordeaux UI and shared overlays | Chrome checked authentication across eight sizes, mobile navigation and community drawers, keyboard search and notification focus, and a nested reply deep link. |
+| FR-20 | Provide responsive, accessible navigation and forms | Obsidian Bordeaux UI and shared overlays | Chrome checked login, signup, and recovery at nine viewport sizes. Earlier checks covered mobile drawers, keyboard search, notification focus, and a nested reply deep link. |
 
 ## Non-functional requirements
 
@@ -35,9 +35,9 @@ The [approved Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx)
 | NFR-02 | Hash passwords, require 12 characters and throttle login | `PasswordHasher`, `Validator`, `RateLimiter` | Unit and v2 passed password length, long passphrase and throttle checks. Mailpit recovery passed expiration, replay rejection and independent session revocation checks. |
 | NFR-03 | Safely validate and store permitted media | `MediaService`, `media.php`, asset allowlist | Unit and HTTP checks passed size, format, truncated GIF, traversal and stored media checks. A valid animation retained the same bytes. Concurrent text edits preserved the last committed attachment. |
 | NFR-04 | Readable contrast, labelled forms and keyboard usability | Shared auth, typography, themes and controls | The 20 Light handle colors measured at least 4.94:1 against four sampled Light surfaces. Chrome verified reduced motion, Ctrl+K, Enter and Escape focus behavior. Full WCAG conformance and physical-device keyboard behavior were outside the verification scope. |
-| NFR-05 | Feed performance and 20 discussions per page | Indexed schema, `ThreadService` and mounted feed | Five isolated HTTP feed reads with 1,000 temporary threads had a 40.38 ms median. The latest v2 database-only median was 7.36 ms. One Chrome reload on the Apache development site rendered its first cards at about 502 ms. |
+| NFR-05 | Feed performance and 20 discussions per page | Indexed schema, `ThreadService` and mounted feed | The clean-checkout suite measured a 7.53 ms median across five service queries over 1,000 temporary threads. The earlier local audit recorded a 40.38 ms median for five HTTP feed reads and about 502 ms to render the first cards on one Chrome reload. |
 | NFR-06 | Relational integrity and correct parent, vote and deletion behavior | Baseline schema, migration, reply and vote transactions | v2 tests covered nested relationships and deletion. The development database had zero invalid parent links, score discrepancies or reply count discrepancies. |
-| NFR-07 | Maintainable configuration and graceful GIF fallback | Environment config, CLI setup, shared presentation and asset manifest | The installer and seeder honor runtime DB settings. The 730-file local GIF library is the approved variation from the SRS provider integration. Optional external provider credentials and hosted responses remain environment-dependent. |
+| NFR-07 | Maintainable configuration and graceful GIF fallback | Environment config, CLI setup, shared presentation and asset manifest | The clean checkout initialized and seeded using repository files. The approved local GIF variation searches 730 bundled animations through catalog IDs and preserves attribution. The SRS treats external GIF search as optional. |
 | NFR-08 | Desktop and mobile compatibility from 360 px | Responsive CSS and viewport-aware overlays | Chrome emulation covered the requested authentication viewports from 360×640 to 1920×1080, with representative feed, discussion and overlay checks. Safari, Firefox and physical devices were outside local verification. |
 
 ## Later additions
@@ -45,7 +45,7 @@ The [approved Software Requirements Specification](../SRS/SRS_ThreadHub_v1.docx)
 - **Recovery and session lifecycle.** The HTTP suite passed through an isolated Apache instance with Mailpit. It verified generic responses, the fragment-based recovery URL, reset, old-password and replay rejection, separate session revocation, and absence of the token in the checked app and Apache logs.
 - **Notifications and moderation.** The HTTP suite checked recipient isolation, mention and upvote delivery, deduplication, administrator promotion and moderated deletion. Chrome verified All and Unread filters, individual and bulk marking, deep links and closure after logout.
 - **Themes and layout.** The browser loads member preferences from PHP. The HTTP suite checked separate session persistence. Chrome checked independent desktop controls, mobile drawers and Light display contrast.
-- **Dataset.** The prepared export matched the recorded import and all compared development rows. There are 20 imported profiles with login disabled, 112 threads, 103 replies, seven categories, 41 nested parent links and two deleted parents. The development database contains one additional account. It was preserved.
+- **Demo import.** A clean checkout imported the bundled dataset into an isolated schema. A dry run rolled back and a repeated import used its receipt. The dataset contains 20 disabled fixture profiles, 112 discussions across seven categories, 118 active replies, and two deleted-parent records. The [development refresh](COMMUNITY_DEMO.md#refreshing-an-existing-local-import) preserved independent activity in an isolated test and retained the existing development account and interactions.
 
 ## Repeat the checks
 

@@ -16,7 +16,7 @@
   <source media="(max-width: 600px)" srcset="docs/readme/mobile-replies.webp">
   <img src="docs/readme/desktop-feed.webp" alt="Integrated ThreadHub forum in the OLED theme" width="896">
 </picture>
-<p>Captured from the PHP application with the demonstration dataset. <a href="docs/readme/desktop-feed.webp">Desktop discussion feed</a> · <a href="docs/readme/mobile-replies.webp">Mobile nested replies</a></p>
+<p>Captured from the PHP application with the demonstration dataset. <a href="docs/COMMUNITY_DEMO.md">Demo content and sources</a> · <a href="docs/readme/desktop-feed.webp">Desktop discussion feed</a> · <a href="docs/readme/mobile-replies.webp">Mobile nested replies</a></p>
 <ul>
   <li><strong>Browse and discover.</strong> Browse seven categories, search discussions, filter by tag or solved status, and sort the feed.</li>
   <li><strong>Participate.</strong> Create, edit and manage posts. Follow nested reply branches, vote, save discussions and mark threads solved. Add images, emoji and GIFs from a bundled library.</li>
