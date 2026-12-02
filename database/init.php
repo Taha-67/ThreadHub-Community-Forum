@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * ThreadHub Neon v2.0.0 | CLI Database Initializer & Schema Verifier.
+ * ThreadHub CLI database initializer and schema verifier.
  *
  * Usage:
  *   php database/init.php [--db=threadhub_v2] [--host=127.0.0.1] [--port=3306] [--user=...] [--pass=...]
@@ -41,7 +41,7 @@ const SYSTEM_SCHEMAS = ['mysql', 'information_schema', 'performance_schema', 'sy
 
 $args = parseCliArgs(array_slice($argv ?? [], 1));
 if ($args['help']) {
-    echo "ThreadHub Neon v2.0.0 Schema Initializer\n\n";
+    echo "ThreadHub schema initializer\n\n";
     echo "Usage:\n";
     echo "  php database/init.php [--db=<name>] [--host=<host>] [--port=<port>] [--user=<user>] [--pass=<pass>]\n\n";
     echo "Options:\n";

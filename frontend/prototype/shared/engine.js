@@ -447,8 +447,8 @@ export function createThreadHubStore({ conceptName = 'ThreadHub', conceptSlug = 
 
     const threadCount = userThreads.length;
     const replyCount = userReplies.length;
-    const threadXp = threadCount * 50; // SRS / Prompt spec: 50 XP per eligible thread
-    const replyXp = replyCount * 20;   // SRS / Prompt spec: 20 XP per eligible reply
+    const threadXp = threadCount * 50;
+    const replyXp = replyCount * 20;
     const xp = threadXp + replyXp;
 
     const netScore =

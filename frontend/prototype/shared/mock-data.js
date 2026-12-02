@@ -1,5 +1,5 @@
 // ThreadHub — Shared Community Dataset (112 Discussions across 7 Categories)
-// Clearly designated demonstration data inspired by public community discussion patterns (see RESEARCH-CONTENT-SOURCES.md).
+// See docs/COMMUNITY_DEMO.md for the discussion and media sources.
 
 import { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg, makeAvatarSvg, THREADS_PART_A } from './data-threads-a.js';
 import { THREADS_PART_B } from './data-threads-b.js';

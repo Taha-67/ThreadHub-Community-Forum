@@ -1,4 +1,4 @@
--- ThreadHub Neon v2.0.0 | Database Schema
+-- ThreadHub database schema v2.0.0
 -- Target: MariaDB 10.11+ / MySQL 8.0.16+ (InnoDB, enforced CHECK constraints, utf8mb4).
 -- Intended to be imported into a fresh, empty database selected by database/init.php.
 -- No CREATE DATABASE, USE, DROP, TRUNCATE, or IF NOT EXISTS statements.
@@ -231,7 +231,7 @@ START TRANSACTION;
 
 INSERT INTO `schema_meta` (`meta_key`, `meta_value`) VALUES
     ('schema_version', '2.0.0'),
-    ('spec_name', 'ThreadHub Neon v2.0.0');
+    ('spec_name', 'ThreadHub v2.0.0');
 
 INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `icon_key`, `accent_color`, `sort_order`) VALUES
     (1, 'General', 'general', 'Everyday stories, craft hobbies, rituals, reflections, and open questions.', 'message-square', '#EAE2E5', 1),

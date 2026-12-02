@@ -1,6 +1,6 @@
-# ThreadHub Neon v2.0.0 — Backend Specification
+# ThreadHub backend
 
-This document is the authoritative backend specification for **ThreadHub Neon v2.0.0** (PHP 8.3 + PDO + MariaDB 10.11 / MySQL 8.0+), extending the v1.0 SRS contracts with reputation, badges, layout preferences, DB-backed rate limiting, password reset, full-text search with fallback, and hardened concurrency/security invariants.
+ThreadHub uses PHP 8.3, PDO, and MariaDB 10.11 or MySQL 8.0.16 and later. This guide documents the backend for database schema v2.0.0, including accounts, posts, search, reputation, badges, and preferences. The [academic SRS](../SRS/SRS_ThreadHub_v1.docx) defines the assignment requirements.
 
 ---
 
@@ -17,7 +17,7 @@ This document is the authoritative backend specification for **ThreadHub Neon v2
 - **Least-Privilege Database User:**
   - Runtime connections and `.env.example` MUST use the dedicated `threadhub_app` account (`SELECT, INSERT, UPDATE, DELETE` only on `threadhub_v2.*` and `threadhub_v2_test.*`), **never** `root`.
   - Administrative DDL (`CREATE DATABASE`, `CREATE TABLE`, `GRANT`) is restricted to local provisioning / `database/init.php`.
-  - Legacy databases (`threadhub_db`, `threadhub_test`, `forum_db`) and v1 files (`database/schema.sql`, `database/seed.sql`) remain untouched.
+  - The initializer and seeder protect the legacy databases `threadhub_db`, `threadhub_test`, and `forum_db`.
 
 ---
 
@@ -40,7 +40,7 @@ All persisted timestamps and time-window comparisons MUST operate in UTC:
 
 - `schema_meta` stores `(meta_key, meta_value, updated_at)` with:
   - `('schema_version', '2.0.0')`
-  - `('spec_name', 'ThreadHub Neon v2.0.0')`
+  - `('spec_name', 'ThreadHub v2.0.0')` is the descriptive name for fresh schemas. Compatibility checks use `schema_version`.
 - `Database::assertCompatibleSchema(string $expected = '2.0.0')` verifies `schema_meta.meta_key = 'schema_version'` equals `'2.0.0'`, throwing `IncompatibleSchemaException` if missing or mismatched.
 - Legacy databases without `schema_meta` (such as `threadhub_db`) are rejected cleanly with a non-zero exit code by `database/init.php` and `database/seed.php` without modifying any table or row.
 
