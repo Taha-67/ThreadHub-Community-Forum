@@ -13,6 +13,7 @@ vendor/
 /storage/uploads/
 /storage/cache/
 /storage/sessions/
+/storage/backups/
 
 # Testing artifacts
 test-results/

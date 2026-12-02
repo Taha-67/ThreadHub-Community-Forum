@@ -1267,8 +1267,8 @@ v2Check('T-23: database CLI honors runtime configuration and protects existing d
     assertCond($r4['exit'] !== 0, 'seed.php into non-empty DB must abort non-zero');
 });
 
-// T-24: 1,000-thread feed benchmark (< 2000ms) + seed.php compatibility against ThreadHub-Concepts/shared/
-v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php compatibility with Concepts dataset', function () use ($pdo, $threads, $replies, $tmpStorage, $phpExe, $rootDir, $cliTestEnv): void {
+// T-24: 1,000-thread feed benchmark (< 2000ms) + seed.php compatibility with the shared community dataset
+v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php compatibility with shared community dataset', function () use ($pdo, $threads, $replies, $tmpStorage, $phpExe, $rootDir, $cliTestEnv): void {
     $benchUserId = (int) $pdo->query('SELECT id FROM users ORDER BY id ASC LIMIT 1')->fetchColumn();
     assertCond($benchUserId > 0, 'Have user for benchmark threads');
 
@@ -1301,163 +1301,24 @@ v2Check('T-24: 1,000-thread feed benchmark (<2000ms median) + database/seed.php 
     echo sprintf("       1,000-thread feed median: %.2f ms (runs: %s ms)\n", $medianMs, implode(', ', array_map(fn ($v) => sprintf('%.2f', $v), $timingsMs)));
     assertCond($medianMs < 2000.0, 'Feed median response exceeded 2000 ms');
 
-    // Extract temporary JSON from C:\Projects\ThreadHub-Concepts\shared\ into sys_get_temp_dir()
-    $nodeExe = 'C:\\Program Files\\nodejs\\node.exe';
-    assertCond(is_file($nodeExe), 'Node.js available for extracting Concepts dataset');
+    $dataset = $tmpStorage . '/community-demo.json';
+    $generate = 'node ' . escapeshellarg($rootDir . '/database/prepare-community.mjs') . ' ' . escapeshellarg($dataset);
+    $generated = runSubprocess($generate);
+    assertEq(0, $generated['exit'], 'Generate community dataset: ' . $generated['stderr']);
+    assertCond(is_file($dataset), 'Temporary community dataset was generated');
 
-    $extractJs = $tmpStorage . '/extract_concepts.mjs';
-    $conceptsJson = $tmpStorage . '/concepts_seed.json';
-    file_put_contents($extractJs, <<<'JS'
-import fs from 'node:fs';
-import {
-  CATEGORIES,
-  USERNAME_COLOR_PRESETS,
-  INITIAL_USERS,
-  INITIAL_THREADS,
-  INITIAL_REPLIES,
-  INITIAL_VOTES_BY_USER,
-  INITIAL_SAVES_BY_USER,
-} from 'file:///C:/Projects/ThreadHub-Concepts/shared/mock-data.js';
-
-const outPath = process.argv[2];
-const colorMap = Object.fromEntries(USERNAME_COLOR_PRESETS.map((c) => [c.id, c.hex]));
-const catMap = Object.fromEntries(
-  CATEGORIES.filter((c) => c.slug !== 'all').map((c, idx) => [c.id, idx + 1])
-);
-const userMap = {};
-const toMysqlDt = (iso) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '2026-11-30 00:00:00';
-  return d.toISOString().slice(0, 19).replace('T', ' ');
-};
-
-// Precomputed bcrypt hash for 'ConceptDemoPass123!' to seed quickly without Argon2id CPU loop
-const demoHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
-
-const users = INITIAL_USERS.map((u, idx) => {
-  const numId = idx + 1;
-  userMap[u.id] = numId;
-  return {
-    id: numId,
-    username: u.handle,
-    display_name: u.displayName,
-    email: `${u.handle}@threadhub.demo`,
-    password_hash: demoHash,
-    bio: u.bio,
-    username_color: colorMap[u.nameColorId] || '#F3ECEE',
-    reputation_xp: 100 + idx * 25,
-    created_at: toMysqlDt(u.joinedAt),
-  };
-});
-
-const threads = INITIAL_THREADS.map((t) => {
-  let mediaPath = t.mediaPath || null;
-  let mediaKind = t.mediaKind || null;
-  if (!mediaPath || mediaPath.length > 2048 || mediaPath.startsWith('data:') || mediaPath.startsWith('../../')) {
-    mediaPath = null;
-    mediaKind = null;
-  } else if (mediaKind === 'gif') {
-    mediaKind = 'gif_remote';
-  }
-  return {
-    id: Number(t.id),
-    user_id: userMap[t.userId] || 1,
-    category_id: catMap[t.categoryId] || 1,
-    title: t.title,
-    content: t.content,
-    media_path: mediaPath,
-    media_kind: mediaKind,
-    views: Number(t.views || 0),
-    is_solved: Boolean(t.isSolved),
-    is_featured: Boolean(t.isFeatured),
-    created_at: toMysqlDt(t.createdAt),
-    updated_at: toMysqlDt(t.updatedAt),
-  };
-});
-
-const replyIdMap = {};
-INITIAL_REPLIES.forEach((r, idx) => {
-  replyIdMap[r.id] = idx + 1;
-});
-
-const replies = INITIAL_REPLIES.map((r) => {
-  const isDeleted = Boolean(r.isDeletedPlaceholder);
-  let mediaPath = isDeleted ? null : (r.mediaPath || null);
-  let mediaKind = isDeleted ? null : (r.mediaKind || null);
-  if (!mediaPath || mediaPath.length > 2048 || mediaPath.startsWith('data:') || mediaPath.startsWith('../../')) {
-    mediaPath = null;
-    mediaKind = null;
-  } else if (mediaKind === 'gif') {
-    mediaKind = 'gif_remote';
-  }
-  return {
-    id: replyIdMap[r.id],
-    thread_id: Number(r.threadId),
-    user_id: userMap[r.userId] || 1,
-    parent_id: r.parentId ? replyIdMap[r.parentId] : null,
-    content: isDeleted ? null : r.content,
-    media_path: mediaPath,
-    media_kind: mediaKind,
-    deleted_at: isDeleted ? toMysqlDt(r.createdAt) : null,
-    created_at: toMysqlDt(r.createdAt),
-    updated_at: isDeleted ? null : toMysqlDt(r.updatedAt),
-  };
-});
-
-const threadVotes = [];
-const replyVotes = [];
-for (const [uKey, votesObj] of Object.entries(INITIAL_VOTES_BY_USER)) {
-  const uid = userMap[uKey];
-  if (!uid) continue;
-  for (const [targetKey, val] of Object.entries(votesObj)) {
-    if (targetKey.startsWith('thread:')) {
-      threadVotes.push({ user_id: uid, thread_id: Number(targetKey.slice(7)), value: Number(val) });
-    } else if (targetKey.startsWith('reply:')) {
-      const rid = replyIdMap[targetKey.slice(6)];
-      if (rid) replyVotes.push({ user_id: uid, reply_id: rid, value: Number(val) });
-    }
-  }
-}
-
-const savedPosts = [];
-for (const [uKey, tIds] of Object.entries(INITIAL_SAVES_BY_USER)) {
-  const uid = userMap[uKey];
-  if (!uid) continue;
-  for (const tid of tIds) {
-    savedPosts.push({ user_id: uid, thread_id: Number(tid) });
-  }
-}
-
-fs.writeFileSync(outPath, JSON.stringify({
-  users,
-  threads,
-  replies,
-  thread_votes: threadVotes,
-  reply_votes: replyVotes,
-  saved_posts: savedPosts,
-}, null, 2));
-JS
-    );
-
-    $extRes = runSubprocess('"' . $nodeExe . '" "' . $extractJs . '" "' . $conceptsJson . '"');
-    @unlink($extractJs);
-    assertEq(0, $extRes['exit'], 'Extract Concepts dataset failed: ' . $extRes['stderr']);
-    assertCond(is_file($conceptsJson), 'Temporary concepts JSON written');
-
-    // Reset threadhub_v2_test and run database/seed.php against the temporary extracted JSON
     resetV2TestTables($pdo);
-    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $conceptsJson . '"';
+    $seedCmd = '"' . $phpExe . '" "' . $rootDir . '/database/seed.php" --dataset="' . $dataset . '"';
     $seedRes = runSubprocess($seedCmd, $cliTestEnv);
-    @unlink($conceptsJson);
+    @unlink($dataset);
     assertEq(0, $seedRes['exit'], 'seed.php exited non-zero: ' . $seedRes['stderr']);
 
     $seededUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
     $seededThreads = (int) $pdo->query('SELECT COUNT(*) FROM threads')->fetchColumn();
     $seededReplies = (int) $pdo->query('SELECT COUNT(*) FROM replies')->fetchColumn();
-    assertEq(20, $seededUsers, 'Concepts seed users count');
-    assertEq(112, $seededThreads, 'Concepts seed threads count');
-    assertEq(103, $seededReplies, 'Concepts seed replies count');
+    assertEq(20, $seededUsers, 'Community seed users count');
+    assertEq(112, $seededThreads, 'Community seed threads count');
+    assertEq(120, $seededReplies, 'Community seed replies count');
 
     $t101 = $threads->getThread(101, 1, false);
     assertEq(true, $t101['is_featured']);

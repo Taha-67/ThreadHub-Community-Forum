@@ -3,9 +3,9 @@
 
 import { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg, makeAvatarSvg, THREADS_PART_A } from './data-threads-a.js';
 import { THREADS_PART_B } from './data-threads-b.js';
-import { INITIAL_REPLIES } from './data-replies.js';
+import { INITIAL_REPLIES as REPLY_FIXTURES } from './data-replies.js';
 
-export { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg, INITIAL_REPLIES };
+export { REFERENCE_NOW, minsAgo, hoursAgo, daysAgo, makeGifSvg };
 
 export const CATEGORIES = [
   {
@@ -331,8 +331,6 @@ export const DEMO_ADMIN_USER = {
   isAdminDemo: true,
 };
 
-export const INITIAL_THREADS = [...THREADS_PART_A, ...THREADS_PART_B];
-
 export const MOCK_GIFS = [
   {
     id: 'gif_clearcoat_sweep',
@@ -547,6 +545,23 @@ export const INITIAL_SAVES_BY_USER = {
   u_alex: [201, 501, 602, 701, 703],
 };
 
+const voteTotals = new Map();
+for (const votes of Object.values(INITIAL_VOTES_BY_USER)) {
+  for (const [target, value] of Object.entries(votes)) {
+    voteTotals.set(target, (voteTotals.get(target) ?? 0) + value);
+  }
+}
+
+export const INITIAL_THREADS = [...THREADS_PART_A, ...THREADS_PART_B].map((thread) => ({
+  ...thread,
+  score: voteTotals.get(`thread:${thread.id}`) ?? 0,
+}));
+
+export const INITIAL_REPLIES = REPLY_FIXTURES.map((reply) => ({
+  ...reply,
+  score: voteTotals.get(`reply:${reply.id}`) ?? 0,
+}));
+
 export const INITIAL_NOTIFICATIONS = [
   {
     id: 'n_1',
@@ -555,7 +570,7 @@ export const INITIAL_NOTIFICATIONS = [
     threadId: 101,
     replyId: 'r_101_1',
     title: 'Jordan Vance replied in Wet-sanding deep metallic burgundy clearcoat',
-    excerpt: 'I would skip 2000 dry/hand completely on dark metallic and open with damp 3000 Trizact.',
+    excerpt: 'Test a flat spot away from the edge before deciding how much clear to take off.',
     createdAt: new Date(Date.now() - 18 * 60_000).toISOString(),
     isRead: false,
   },
@@ -599,8 +614,8 @@ export const INITIAL_NOTIFICATIONS = [
     actorId: 'u_maya',
     threadId: 212,
     replyId: 'r_212_2',
-    title: 'Maya Kapoor replied to Steam Deck OLED 9W TDP tuning',
-    excerpt: 'Keeping GPU clock locked stopped tiny frame-time spikes during heavy scenes.',
+    title: 'Maya Kapoor replied in the Steam Deck power-cap discussion',
+    excerpt: 'I tried a busier room instead of standing at the save point and my 9 W profile started to hitch.',
     createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
     isRead: true,
   },
@@ -616,71 +631,3 @@ export const INITIAL_NOTIFICATIONS = [
     isRead: true,
   },
 ];
-
-// Export helper mapping prototype dataset to the production database/seed.php JSON contract.
-export function buildHydrogenSeedExport({ users = INITIAL_USERS, threads = INITIAL_THREADS, replies = INITIAL_REPLIES } = {}) {
-  const catIdMap = {
-    general: 1,
-    gaming: 2,
-    anime: 3,
-    'web-novels': 4,
-    fitness: 5,
-    comics: 6,
-    'tech-setup': 7,
-  };
-  const userIdMap = new Map();
-  users.forEach((u, idx) => userIdMap.set(u.id, idx + 1));
-
-  const replyIdMap = new Map();
-  replies.forEach((r, idx) => replyIdMap.set(r.id, idx + 1));
-
-  const toMysqlDate = (iso) => (iso ? new Date(iso).toISOString().slice(0, 19).replace('T', ' ') : null);
-
-  return {
-    schema_version: '2.0.0',
-    users: users.map((u, idx) => ({
-      id: idx + 1,
-      username: u.handle,
-      display_name: u.displayName,
-      email: `${u.handle}@example.test`,
-      password_hash: '$2y$12$demoPlaceholderHashNotForProductionUse00000000000000000',
-      avatar_path: u.avatar,
-      bio: u.bio,
-      username_color: '#F3ECEE',
-      reputation_xp: 0,
-      session_version: 1,
-      created_at: `${u.joinedAt || '2025-01-01'} 12:00:00`,
-    })),
-    threads: threads
-      .filter((t) => !t.isDeleted)
-      .map((t) => ({
-        id: Number(t.id),
-        user_id: userIdMap.get(t.userId) || 1,
-        category_id: catIdMap[t.categoryId] || 1,
-        title: t.title,
-        content: t.content,
-        media_path: t.mediaPath || null,
-        media_kind: t.mediaKind || null,
-        views: t.views || 0,
-        is_solved: t.isSolved ? 1 : 0,
-        is_featured: t.isFeatured ? 1 : 0,
-        vote_score: t.score || 0,
-        reply_count: replies.filter((r) => r.threadId === t.id && !r.isDeletedPlaceholder).length,
-        created_at: toMysqlDate(t.createdAt),
-        updated_at: toMysqlDate(t.updatedAt),
-      })),
-    replies: replies.map((r) => ({
-      id: replyIdMap.get(r.id),
-      thread_id: Number(r.threadId),
-      user_id: userIdMap.get(r.userId) || 1,
-      parent_id: r.parentId ? replyIdMap.get(r.parentId) || null : null,
-      content: r.isDeletedPlaceholder ? null : r.content,
-      media_path: r.mediaPath || null,
-      media_kind: r.mediaKind || null,
-      vote_score: r.score || 0,
-      deleted_at: r.isDeletedPlaceholder ? toMysqlDate(r.createdAt) : null,
-      created_at: toMysqlDate(r.createdAt),
-      updated_at: toMysqlDate(r.updatedAt),
-    })),
-  };
-}

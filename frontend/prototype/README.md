@@ -26,6 +26,6 @@ Then open:
 ## Simulated Functionality (Prototype Scope)
 
 - **Authentication & Recovery:** Sign-in, 12-character minimum registration, and password reset (`TH-9482`) run locally in memory. No real emails are sent and no backend database is modified.
-- **Dataset & Reputation:** Contains 20 demonstration users, 112 discussions, 103 replies and seven categories. The static engine calculates prototype XP in memory. The PHP site uses its reputation ledger.
+- **Dataset & Reputation:** Contains 20 fictional profiles, 112 discussions, 118 active replies, two deleted-parent records, and seven categories. The static engine calculates XP from the demo posts. The PHP site uses its reputation ledger.
 - **GIF Picker:** Uses 730 local animations. [Sources and licenses](shared/ASSET_LICENSING.md).
 - **Typography:** Inter, Space Grotesk and JetBrains Mono.

@@ -1,8 +1,10 @@
-// Shared demonstration nested replies (~146 replies) spanning all 7 community categories.
-// Includes Thread #101's 17-reply 5-depth reference tree (deleted parent, collapsed GIF reply, >3 sibling pagination, @mentions, edits)
-// plus multi-level nested conversations across General, Gaming, Anime, Web Novels, Fitness, Comics, and Tech & Setup.
+// Seeded replies include deleted parents, edited posts, and multi-level branches.
+// Keep established records in order because their positions map to database fixture IDs.
 
-import { minsAgo, hoursAgo, daysAgo, makeGifSvg } from './data-threads-a.js';
+import { minsAgo, hoursAgo, daysAgo } from './data-threads-a.js';
+import { GIF_CATALOG } from './gif-catalog.js';
+
+const racingCar = GIF_CATALOG.find((gif) => gif.id === 'gif_random_574');
 
 export const INITIAL_REPLIES = [
   // =========================================================
@@ -13,8 +15,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: null,
     userId: 'u_jordan',
-    content:
-      'At 138 microns total film build you still have healthy breathing room, @alex — assuming your clear accounts for ~50–55 microns of that reading. I would skip 2000 dry/hand completely on dark metallic and open with damp 3000 Trizact by hand with very light cross-hatch strokes first. You just want to knock down top orange peel peaks, not flatten the whole clear plane to mirror glass.',
+    content: "That 138 is the whole stack, @alex. I would ask the painter about the clear before deciding what you can take off. Test a flat spot away from the edge. I would try the gentler paper there first and stop if the texture is only visible under the inspection light.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -29,8 +30,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: 'r_101_1',
     userId: 'u_kael',
-    content:
-      'Seconding this. Also watch the upper fender crown closely — spray bounce makes clear slightly thinner along sharp creases even when the flat center reads 138 microns. Tape the body line with 3mm finesse tape until your final pass.',
+    content: "Especially at the fender crown. Mine read fine in the middle and still looked thin on the line. I taped the crease and left it alone on the first pass.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -61,8 +61,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: 'r_101_3',
     userId: 'u_jordan',
-    content:
-      'One tiny drop of neutral pH car shampoo in 500ml distilled water keeps slurry releasing cleanly without softening the foam interface pad.',
+    content: "Plain water with the pad I used. I would go by the abrasive instructions because some discs behave differently wet. A spray bottle was enough to keep it from loading up.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -77,8 +76,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: 'r_101_4',
     userId: 'u_mira',
-    content:
-      'Squeegeeing after every three passes is huge here too — seeing the matte slurry dull spots evenly tells you when to stop way sooner than polishing blind.',
+    content: "I keep a little squeegee nearby, too. Clear the slurry and look across the surface before you make another pass. It is so easy to keep sanding because you cannot see what you have already done.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -94,8 +92,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: 'r_101_2',
     userId: 'u_devon',
-    content:
-      'Double-check panel temperature if your bay gets warm sunlight through a window; soft fresh clear clogs 3000 discs in seconds if it hasn’t cured a full 48 hours.',
+    content: "I would wait until the clear is ready to handle according to the paint sheet. Mine still wanted to gum up even though it looked dry and the room felt warm.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -110,8 +107,7 @@ export const INITIAL_REPLIES = [
     threadId: 101,
     parentId: 'r_101_2',
     userId: 'u_riley',
-    content:
-      'Microfiber cutting pad on medium speed cleans up 3000 haze almost effortlessly without heating up edges.',
+    content: "And if you tape the line for sanding, remember it for polishing. I forgot halfway through a door and gave myself a lovely little shiny reminder.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -272,18 +268,11 @@ export const INITIAL_REPLIES = [
     parentId: 'r_101_12',
     userId: 'u_jordan',
     content:
-      'Quick animated light-sweep gauge from last month’s test panel — warm Kelvin picks up directional trails immediately:',
-    mediaPath: makeGifSvg({
-      title: 'Clearcoat Check',
-      subtitle: 'Warm 3500K raking reflection inspection · @jordan',
-      bg: '#110a0c',
-      fg: '#ece4e7',
-      accent: '#9d243b',
-      mode: 'pulse',
-    }),
+      'Warm light caught those little spirals for me, too. I think that coupe has earned the racing-car reaction.',
+    mediaPath: racingCar.url,
     mediaKind: 'gif',
-    mediaAlt: 'Animated pulse diagram demonstrating warm raking light inspection on dark burgundy clearcoat',
-    mediaAttribution: 'Simulated GIF · ThreadHub Craft Loop',
+    mediaAlt: 'Animated red racing-car emoji',
+    mediaAttribution: racingCar.attribution,
     score: 11,
     createdAt: minsAgo(17),
     updatedAt: null,
@@ -415,8 +404,7 @@ export const INITIAL_REPLIES = [
     threadId: 201,
     parentId: null,
     userId: 'u_alex',
-    content:
-      'Your instinct is spot-on for 1440p OLED: prioritize GPU headroom first (9070 XT / 5070 Ti tier) and pair with a 9600X or 7700. With DLSS 4 / FSR 4 Quality on high single-player settings, GPU bandwidth stays the bottleneck 85% of the time unless they mainly grind 400fps CS2 or Tarkov.',
+    content: "Balatro. I set out to fill the twenty minutes before the rice cooker finished, burned the rice, and still have no idea when to sell my first Joker.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -431,8 +419,7 @@ export const INITIAL_REPLIES = [
     threadId: 201,
     parentId: 'r_201_1',
     userId: 'u_tomas',
-    content:
-      'Makes total sense, @alex — mostly action RPGs, Elden Ring, Cyberpunk, plus occasional co-op shooters on weekends.',
+    content: "Same problem here. Are you finding a run where the early Jokers are mostly utility, or should I actually be holding out for a scoring one?",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -447,8 +434,7 @@ export const INITIAL_REPLIES = [
     threadId: 201,
     parentId: 'r_201_2',
     userId: 'u_kael',
-    content:
-      'Only asterisk: if they play simulation builders like Factorio megabases or Stellaris late-game, X3D L3 cache slices frame hitching in half. Otherwise step up the GPU and enjoy ray tracing cleanly.',
+    content: "I buy whatever gets me through the next blind. Had much better luck when I stopped building for an imaginary combo that was going to show up four shops later.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -463,8 +449,7 @@ export const INITIAL_REPLIES = [
     threadId: 201,
     parentId: 'r_201_3',
     userId: 'u_devon',
-    content:
-      'Seconding that — plus AM5 leaves an easy drop-in X3D upgrade path three years from now without swapping board or RAM.',
+    content: "That got me my first win. The unglamorous +mult Joker rode along all the way because every time I nearly sold it, I did the math and got scared.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -479,8 +464,7 @@ export const INITIAL_REPLIES = [
     threadId: 201,
     parentId: null,
     userId: 'u_jordan',
-    content:
-      'Also budget a clean matte monitor arm and hide bright LED status lights under an OLED panel — eliminates glossy desk glare completely.',
+    content: "Just started Pentiment. I thought I would miss combat after work. Turns out a conversation over soup with a very suspicious man is exactly the level of excitement I need.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -511,8 +495,7 @@ export const INITIAL_REPLIES = [
     threadId: 202,
     parentId: 'r_202_1',
     userId: 'u_devon',
-    content:
-      'Yes! @marcus nailed it — *Outer Wilds* and *Ghost of Tsushima’s* wind gusts prove you can guide players seamlessly without turning a fantasy vista into satellite navigation.',
+    content: "The thing I miss when I turn it off is the road to a quest giver I have already found. Ghost’s wind felt like a nice halfway point. I could ask for a heading and then just look up.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -558,8 +541,7 @@ export const INITIAL_REPLIES = [
     threadId: 203,
     parentId: null,
     userId: 'u_kael',
-    content:
-      'Zero magnetic sensor drift on my 15-month TMR pad (~1,100 hrs across fighting games and shooters), @sam. The actual wear item ends up being the metal centering spring and silicone face-button membranes rather than the sensor itself.',
+    content: "My TMR pad still centers fine after a year, @sam. The one thing I notice is the left spring feels a little softer than the right now. Swapping the modules over helped me tell that from something in the game’s deadzone setting.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -574,8 +556,7 @@ export const INITIAL_REPLIES = [
     threadId: 203,
     parentId: 'r_203_1',
     userId: 'u_sam',
-    content:
-      'Good to hear spring tension stays tight too — ordering a modular pair tomorrow.',
+    content: "Good detail about swapping sides. I will get a pad with replaceable modules and check the feel before I touch the deadzone.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -590,8 +571,7 @@ export const INITIAL_REPLIES = [
     threadId: 204,
     parentId: null,
     userId: 'u_tomas',
-    content:
-      'Frame-time graph flatlining at 11.1ms gives stronger dopamine than 80% of Steam sales honestly.',
+    content: "I did this with a reshade preset, uninstalled it the next day, then played three hours at default settings. The game won eventually.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -610,8 +590,7 @@ export const INITIAL_REPLIES = [
     threadId: 301,
     parentId: null,
     userId: 'u_elena',
-    content:
-      'Toshiyuki Inoue and Hiromasa Yonebayashi cuts where a character’s weight settles subtly into a chair cushion tell you more about their exhaustion than a two-minute monologue ever could, @yuki.',
+    content: "If you have avoided spoilers, try Odd Taxi. It was one of the few shows where I wanted to go back and see what the first episode had told me in plain sight. The finale leaves one question hanging, though.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -626,8 +605,7 @@ export const INITIAL_REPLIES = [
     threadId: 301,
     parentId: 'r_301_1',
     userId: 'u_yuki',
-    content:
-      'Exactly that! Shooting quiet acting on irregular 2s and 3s with slight fingertip overshoot sells weight cleanly without feeling over-animated.',
+    content: "A little ambiguity is fine. It is the big character threads getting waved away that bugs me. Is the movie something I need to watch right after?",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -642,8 +620,7 @@ export const INITIAL_REPLIES = [
     threadId: 301,
     parentId: 'r_301_2',
     userId: 'u_mira',
-    content:
-      'Also shoutout to *Liz and the Blue Bird* — basically ninety minutes of masterclass character acting built out of glances, shoe-heel taps, and oboe reeds.',
+    content: "I would finish the series and sit with it first. Most of the film is a retelling. The extra bit at the end might be what you want if that last scene gets under your skin.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -658,8 +635,7 @@ export const INITIAL_REPLIES = [
     threadId: 301,
     parentId: null,
     userId: 'u_nadia',
-    content:
-      'Even inside action series like *Frieren* or *Dungeon Meshi*, those tiny domestic moments between fights make the heavy sequences land twice as hard.',
+    content: "A Place Further Than the Universe. It has an ending I would call complete, and it gives the quiet stuff the time it needs. I think I cried before anyone got to the destination.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -706,8 +682,7 @@ export const INITIAL_REPLIES = [
     threadId: 303,
     parentId: null,
     userId: 'u_devon',
-    content:
-      '*Fool Night*’s oppressive rainy charcoal palette translated surprisingly well to screen. Paired with *Steel Ball Run* horse animation holding strong so far, weekends feel full again.',
+    content: "Fool Night has been my lunch-break read. The city looks like it smells of wet concrete. I am putting Steel Ball Run off until I can give it a proper weekend.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -722,8 +697,7 @@ export const INITIAL_REPLIES = [
     threadId: 303,
     parentId: 'r_303_1',
     userId: 'u_yuki',
-    content:
-      'Just keeping fingers crossed the mid-season schedule stays healthy for *Draw This, Then Die!* — the mangaka passion scenes look gorgeous.',
+    content: "Wet concrete is exactly it. I keep catching myself reading the empty backgrounds before the balloons.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -758,8 +732,7 @@ export const INITIAL_REPLIES = [
     threadId: 401,
     parentId: null,
     userId: 'u_kael',
-    content:
-      'Treat Tingen City as moody Victorian slice-of-life noir rather than rushing for monster fights, @nadia. Once Ince Zangwill’s feather drops at the end of Volume 1, every mundane detail about the bakery and ledger snaps together.',
+    content: "I nearly dropped it before the first volume ended. It clicked once I started reading it as a city mystery. All the errands and people Klein keeps bumping into made more sense when I stopped waiting for the next power-up.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -774,8 +747,7 @@ export const INITIAL_REPLIES = [
     threadId: 401,
     parentId: 'r_401_1',
     userId: 'u_nadia',
-    content:
-      'Careful with feather hint drops for newcomers, @kael! Though honestly yes — those quiet morning streetcars with Klein and his siblings end up carrying emotional weight for the whole next thousand chapters.',
+    content: "Same. The roommates and what things cost tell you how tight their lives are. I would still warn anyone starting it to stay off character wikis until they are way further in.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -790,8 +762,7 @@ export const INITIAL_REPLIES = [
     threadId: 401,
     parentId: 'r_401_2',
     userId: 'u_elena',
-    content:
-      'Keeping a single two-column markdown table of the 22 Pathways (without wiki-diving spoilers!) is the cleanest companion trick.',
+    content: "Even the suggested searches got me once. My notebook now has one line per character with only what I know so far. If I forget somebody for a few chapters, so be it.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -874,8 +845,7 @@ export const INITIAL_REPLIES = [
     threadId: 501,
     parentId: null,
     userId: 'u_devon',
-    content:
-      'Leaving lifting shoes, chalk, and notebook staged beside the rack the night before cuts morning startup inertia down to almost zero, @marcus. Half the battle at 6 AM is making your sleepy brain take zero decisions.',
+    content: "I log the two machines on separate lines. The plates might both say kilograms, but the cable path and the lever you are pulling against can be different. Are those two models at the same gym?",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -890,8 +860,7 @@ export const INITIAL_REPLIES = [
     threadId: 501,
     parentId: 'r_501_1',
     userId: 'u_marcus',
-    content:
-      '100%, @devon — adding a dedicated Bluetooth garage speaker paired only to an offline playlist kept my phone out in the kitchen altogether.',
+    content: "Different gyms, and I just noticed the seated one has a completely different pivot. I will treat the 35 as a new baseline. I was worried I had somehow lost ground that week.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -906,8 +875,7 @@ export const INITIAL_REPLIES = [
     threadId: 501,
     parentId: 'r_501_2',
     userId: 'u_nadia',
-    content:
-      'Magnetic kitchen timer clipped right onto the rack upright + fractional 0.5kg plates were my single best home-gym dollar-per-rep upgrades.',
+    content: "That is what I would do. I write the seat and pad settings beside the weight, too. One notch makes the same machine feel like a different one to me.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -922,8 +890,7 @@ export const INITIAL_REPLIES = [
     threadId: 502,
     parentId: null,
     userId: 'u_tomas',
-    content:
-      'Completely normal at the start, @nadia! Cardiac drift plus humid weather pushes novice Zone 2 right toward 7:15–7:45/km for the first 6–8 weeks. Keep strides quick and short (168+ spm rather than lumbering) and ignore watch pace entirely until autumn temperatures drop.',
+    content: "I walk up the first hill on my easy loop and jog the flat part. It felt silly for about a week. Now I mostly check whether I can finish a sentence without rushing the words.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -938,8 +905,7 @@ export const INITIAL_REPLIES = [
     threadId: 502,
     parentId: 'r_502_1',
     userId: 'u_nadia',
-    content:
-      'Switching focus to quick light foot-strikes instead of worrying about km splits unlocked today’s run — breathing stayed nasal almost the whole 40 minutes!',
+    content: "Tried taking the hill out of today’s loop. Kept the walk breaks when I needed them and the whole run felt less like a failed pace test.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -954,8 +920,7 @@ export const INITIAL_REPLIES = [
     threadId: 503,
     parentId: null,
     userId: 'u_riley',
-    content:
-      '90/90 active liftoffs + hanging scapular shrugs changed my desk-worker posture faster than a standing desk ever did, @devon.',
+    content: "I like open books as a break between calls. The timer helped me get up before I got stiff, which probably did as much for me as the actual sequence.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -970,8 +935,7 @@ export const INITIAL_REPLIES = [
     threadId: 505,
     parentId: null,
     userId: 'u_marcus',
-    content:
-      'A ripe banana plus 25g whey shaken in cold water digests in twenty minutes flat with zero heavy slosh during deep squats, @riley.',
+    content: "Half a banana and water sits okay for me if I only have time to pull on shoes and go. I eat the rest after. A shake right before squats was too much sloshing for me.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1002,8 +966,7 @@ export const INITIAL_REPLIES = [
     threadId: 512,
     parentId: null,
     userId: 'u_marcus',
-    content:
-      'Pull double-overhand through every warmup up to your grip limit, then put on figure-8 or cotton straps for working sets so back and hamstrings never get held hostage by tired fingers, @elena.',
+    content: "I log mornings as their own thing. I spent the first week trying to match my evening top sets and made myself dread getting out of bed. The second week I picked a starting weight I could actually get moving at six.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1022,8 +985,7 @@ export const INITIAL_REPLIES = [
     threadId: 601,
     parentId: null,
     userId: 'u_yuki',
-    content:
-      'Notice how dry brush bristles split cleanly across toothy paper grain on Toppi coats, @tomas — when artists paint digital they often rely on perfectly opaque vector edges that stop the eye instead of guiding it along shadow rhythms.',
+    content: "Try The Fable if you are okay with slow stretches between action. The room usually stays readable even after people start moving. I can tell where the door is and who is closest to it.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1038,8 +1000,7 @@ export const INITIAL_REPLIES = [
     threadId: 601,
     parentId: 'r_601_1',
     userId: 'u_tomas',
-    content:
-      'That split-bristle randomness is tough to fake cleanly, @yuki! Closest digital feel I’ve seen lately is Sean Phillips’ rough graphite-plus-digital wash textures.',
+    content: "That is what I like about it, too. I would add Ajin for the way it shows the plan before it goes wrong. The violence is a lot heavier, though.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1054,8 +1015,7 @@ export const INITIAL_REPLIES = [
     threadId: 601,
     parentId: 'r_601_2',
     userId: 'u_elena',
-    content:
-      'Plus scanning analog inks at 600dpi bitmap rather than softened grayscale preserves every razor hair of the Pentel pocket brush.',
+    content: "Ajin is a good second pick for that. If @hana wants something closer to The Boxer, I would start with Hajime no Ippo. You can usually see the footwork a punch came from.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1070,8 +1030,7 @@ export const INITIAL_REPLIES = [
     threadId: 602,
     parentId: null,
     userId: 'u_jordan',
-    content:
-      'Grab *The Fade Out* (12 issues, 1940s Hollywood noir) and Greg Rucka’s *Stumptown Vol. 1* right away, @elena. Also David Lapham’s *Stray Bullets: Sunshine & Roses* hits absurdly hard without needing any prior universe lore.',
+    content: "The Fade Out is right at 12, so it is maybe a hair over your limit, but easy to get in one book. For a smaller commitment I would start with The Good Asian, or the first Stumptown case if you want more PI work than period noir.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1086,8 +1045,7 @@ export const INITIAL_REPLIES = [
     threadId: 602,
     parentId: 'r_602_1',
     userId: 'u_elena',
-    content:
-      '*The Fade Out* complete trade just moved to the very top of Friday’s pickup stack — thank you, @jordan!',
+    content: "I can make an exception for one book. Put The Fade Out on hold at the library, and they have The Good Asian on the same shelf.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1134,8 +1092,7 @@ export const INITIAL_REPLIES = [
     threadId: 611,
     parentId: null,
     userId: 'u_alex',
-    content:
-      'Skip plastic matte screen protectors on OLED — keep native anti-reflective coating clean and rotate landscape on a 13" panel for seamless two-page spreads, @riley.',
+    content: "Open one of your own double-page spreads on a display model if you can. I liked 13 inches for lettering and 11 for holding it in bed. I would try it without a protector first to see whether the glare is even a problem in your room.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1150,8 +1107,7 @@ export const INITIAL_REPLIES = [
     threadId: 614,
     parentId: null,
     userId: 'u_yuki',
-    content:
-      'Pick up *A Bride’s Story* or *Aria* Masterpieces, plus *Barakamon* — cozy, sunlit pages from cover to cover.',
+    content: "Try the Our Dining Table manga. It is a small story mostly built around making food with someone else. For watercolor and a slow pace, The Tea Dragon Society is one I have actually reread on a Sunday.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1170,8 +1126,7 @@ export const INITIAL_REPLIES = [
     threadId: 701,
     parentId: null,
     userId: 'u_alex',
-    content:
-      'Did you lube the POM switches lightly on the stem rails or leave them stock dry? Olive tactile/linear stems on flex-cut POM usually break in wonderfully after two weeks dry, @jordan.',
+    content: "The riser was it for me, too. My keyboard is whatever came with an old office PC. Is the little stand in the photo deep enough to get the board out of the way when you want to write?",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1186,8 +1141,7 @@ export const INITIAL_REPLIES = [
     threadId: 701,
     parentId: 'r_701_1',
     userId: 'u_jordan',
-    content:
-      'Tiny veil of 205g0 strictly on spring ends to mute crunch, stems completely dry so travel stays snappy.',
+    content: "On mine it is. I would measure the keyboard with the cable plugged in, though. My first stand had room for the case and then exactly no room for the plug.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1202,8 +1156,7 @@ export const INITIAL_REPLIES = [
     threadId: 701,
     parentId: 'r_701_2',
     userId: 'u_kael',
-    content:
-      'And Staebies / TX clip-in stabilizers tuned with Dielectric grease on the wire bends stay silent for two years without overlubing.',
+    content: "A right-angle cable bought me that last little bit of depth. Before that the cheap fix was taking the stand off its rubber feet and sliding it back against the wall.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1218,8 +1171,7 @@ export const INITIAL_REPLIES = [
     threadId: 702,
     parentId: null,
     userId: 'u_riley',
-    content:
-      'Explains why matte TVs look chalky next to an angled window while nano-coated multi-layer AR glass keeps deep obsidian shadows intact unless a bare bulb sits right behind your shoulder, @kael.',
+    content: "I can see my window as a shape in glossy glass. On matte it disappears, but the whole dark part of the image looks a bit hazy. I had been calling both things glare without thinking about the difference.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1234,8 +1186,7 @@ export const INITIAL_REPLIES = [
     threadId: 702,
     parentId: 'r_702_1',
     userId: 'u_kael',
-    content:
-      'Precisely — positioning a linear 3000K task bar perpendicular to the bezel beats brute-forcing heavy frosted coatings every time.',
+    content: "Right, those were the two things I was trying to describe. Turning my desk lamp toward the wall made a bigger difference to that haze than switching the filters.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1250,8 +1201,7 @@ export const INITIAL_REPLIES = [
     threadId: 703,
     parentId: null,
     userId: 'u_devon',
-    content:
-      'We kept SQLite WAL + `PRAGMA busy_timeout = 5000` + `synchronous = NORMAL` well past 350 concurrent readers/min without a single lock timeout, @alex. The real cheat code is queuing batched view-count flushes every 10s instead of updating row counters on every GET request.',
+    content: "The read query looked fine on our little SQLite forum. What changed the feel was writing a view counter every time someone opened a thread. I would test that with the actual write traffic before choosing between the two.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1266,8 +1216,7 @@ export const INITIAL_REPLIES = [
     threadId: 703,
     parentId: 'r_703_1',
     userId: 'u_alex',
-    content:
-      'Debouncing view-counter writes out of GET paths completely removes write-lock contention during traffic spikes — adopting that pattern cleanly.',
+    content: "That explains why my read-only run looked spotless. I am going to replay the same feed traffic with the view writes enabled before I call the test done.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1282,8 +1231,7 @@ export const INITIAL_REPLIES = [
     threadId: 703,
     parentId: 'r_703_2',
     userId: 'u_mira',
-    content:
-      'Also cap SQL `depth < 6` only if your UI folds deeper children cleanly into parent trails so users never think a reply disappeared.',
+    content: "Keep the tree shape the same between tests, too. A few deep branches and a long list of top-level replies are very different things for the UI, even if both have 80 rows.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1298,8 +1246,7 @@ export const INITIAL_REPLIES = [
     threadId: 704,
     parentId: null,
     userId: 'u_mira',
-    content:
-      'Warm ivory/sand body ink (`#EBE3E5` rather than stark `#FFFFFF`) paired with `#080708` cards stops crisp serif ascenders from blooming into OLED blacks completely, @riley.',
+    content: "66 characters is about where I stop losing my place across the longer replies on my monitor. On the phone, it is the line spacing I notice first. Might be worth changing those independently.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1346,8 +1293,7 @@ export const INITIAL_REPLIES = [
     threadId: 710,
     parentId: null,
     userId: 'u_devon',
-    content:
-      'Start with an 10–12 degree tenting puck and keep standard QWERTY alphas on day one, @alex. Moving symbols to thumb-layer clusters takes roughly five days and saves wrists immediately.',
+    content: "I made a folded cardboard shim and moved it a notch every few days. Starting with my normal keymap helped me tell if I liked the angle itself. It took longer to get used to the thumb keys than the tilt.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1366,8 +1312,7 @@ export const INITIAL_REPLIES = [
     threadId: 114,
     parentId: null,
     userId: 'u_sam',
-    content:
-      'Walking through unfamiliar grocery aisles looking for spice jars beats every streaming recommendation queue when creative burn hits.',
+    content: "The stitches stayed really even around the corner. Did you change the tension on the last stitch, or is that just the smaller spacing at the turn?",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1382,8 +1327,7 @@ export const INITIAL_REPLIES = [
     threadId: 115,
     parentId: null,
     userId: 'u_nadia',
-    content:
-      'Two 6-minute evening walks before dusk + leaving dish sinks empty cut my morning stress in half more reliably than giant Sunday cleanups.',
+    content: "Was it scratchy in one direction or both? Mine only catches on a left-to-right stroke, so I am going to look at the tines before putting anything through the slit.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1398,8 +1342,7 @@ export const INITIAL_REPLIES = [
     threadId: 116,
     parentId: null,
     userId: 'u_kael',
-    content:
-      'Hand-written index cards beat digital Todo lists purely because running out of card space forces ruthless honesty about what actually fits today.',
+    content: "Bought a used slide projector for a box of my dad’s photos. I now own a second projector specifically for parts and a shoebox full of slides of somebody else’s holiday in Wales.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1414,8 +1357,7 @@ export const INITIAL_REPLIES = [
     threadId: 205,
     parentId: null,
     userId: 'u_jordan',
-    content:
-      'Tight 18-hour focused indie games feel precious in a decade obsessed with padded 100-hour checklists.',
+    content: "Titanfall 2 if you are okay with a shooter on the shorter end. Otherwise try a Dishonored run. I finished it in two weekends because I could pick a mission and stop when it wrapped up.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1430,8 +1372,7 @@ export const INITIAL_REPLIES = [
     threadId: 206,
     parentId: null,
     userId: 'u_alex',
-    content:
-      'Capping shader compile waits cleanly on first launch beats sporadic traversal stutter in boss arenas every single time.',
+    content: "I settled on 40 for Dead Cells, too. I gave up on a shared profile though. Stable in one game did not tell me anything about how it would feel in another.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1446,8 +1387,7 @@ export const INITIAL_REPLIES = [
     threadId: 305,
     parentId: null,
     userId: 'u_tomas',
-    content:
-      'Physical hand-painted gouache background art in *Sonny Boy* and Studio Fantasia OVAs still ages exponentially cleaner than digital gradients.',
+    content: "Try Shirobako if the workplace part is what you are after. It is more production deadlines than mystery. For something tenser, ACCA spends a lot of time letting adults talk around what they really mean.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1462,8 +1402,7 @@ export const INITIAL_REPLIES = [
     threadId: 405,
     parentId: null,
     userId: 'u_nadia',
-    content:
-      'Give me an author who drops 2 polished 4,000-word chapters twice a week over daily 1,500-word filler recaps.',
+    content: "Mage Errant. The first book is very much a school story, but the world opens up later. I liked watching the cast work inside particular limits instead of finding a convenient new power every time.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1478,8 +1417,7 @@ export const INITIAL_REPLIES = [
     threadId: 504,
     parentId: null,
     userId: 'u_marcus',
-    content:
-      'Planned deload every fifth week when barbell velocity drops ~8% works best for me — guarantees joints catch up before ego overrides wisdom, @tomas.',
+    content: "I like booking an easier week when I know work is going to be rough. Otherwise I usually back off a session or two when several lifts feel unusually heavy, then see how the next week goes.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1542,8 +1480,7 @@ export const INITIAL_REPLIES = [
     threadId: 711,
     parentId: null,
     userId: 'u_kael',
-    content:
-      '`nvm` lazy-loading plus switching to fast native `starship` prompt got me under 22ms instantaneously, @nadia.',
+    content: "The biggest jump for mine came from loading the version manager when I called it. I measured with a clean shell and then added things back one at a time. Turned out my prompt was doing very little.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1558,8 +1495,7 @@ export const INITIAL_REPLIES = [
     threadId: 713,
     parentId: null,
     userId: 'u_mira',
-    content:
-      'Checking contrast in bright ambient glare rather than a dark monitor booth catches 90% of subtle slate grey typography traps.',
+    content: "I check the timestamp color against the actual card surface, especially when the hovered row has a different background. Looking at it by the window helps me spot the places I want to measure, but I still use the contrast tool for the ratio.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1578,8 +1514,7 @@ export const INITIAL_REPLIES = [
     threadId: 212,
     parentId: null,
     userId: 'u_leo',
-    content:
-      'Dropping GPU clock manually to 800 MHz alongside a 9W cap stabilized *Into the Breach* and *Slay the Spire* at dead-silent fan speeds — barely touches 18% battery per hour.',
+    content: "I would start with the in-game cap and only change one of the power settings at a time. Into the Breach never gave me a reason to lock the GPU clock. In another game, a limit that felt fine in the menu stuttered as soon as I got into a fight.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1594,8 +1529,7 @@ export const INITIAL_REPLIES = [
     threadId: 212,
     parentId: 'r_212_1',
     userId: 'u_maya',
-    content:
-      'Good call on locking the GPU clock, @leo_f — keeping it off auto stopped the tiny frame-time spikes during heavy particle effects too.',
+    content: "That was it. I tried a busier room instead of standing at the save point and my 9 W profile started to hitch. Saved the low limit for tactics games and left the action one on auto.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1610,8 +1544,7 @@ export const INITIAL_REPLIES = [
     threadId: 212,
     parentId: null,
     userId: 'u_darius',
-    content:
-      'Half-rate shading + 40 Hz refresh lock on older AA titles gives nearly 5.5 hours without noticeably softening UI text.',
+    content: "I turned half-rate shading back off pretty quickly. Text in the inventory was what bothered me. Lower shadows was a better trade for that game.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1626,8 +1559,7 @@ export const INITIAL_REPLIES = [
     threadId: 314,
     parentId: null,
     userId: 'u_yuki',
-    content:
-      'Yutaka Yamada’s acoustic guitar themes and Masaru Yokoyama’s strings in *Your Lie in April* are timeless, and Kevin Penkin’s *Made in Abyss* ambient cues hit hard too, @ren_t.',
+    content: "The low-key cues in Yuru Camp are my pick. I hear the guitar and think of someone getting the stove out before it gets properly cold.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1642,8 +1574,7 @@ export const INITIAL_REPLIES = [
     threadId: 314,
     parentId: 'r_314_1',
     userId: 'u_ren',
-    content:
-      'Completely agree — acoustic instrumentation mixed slightly under room ambience always ages way better than heavy synth swells.',
+    content: "That is the sound I was trying to put into words. You can have the music playing and still hear the little hiss from the stove. It makes the campsite feel occupied.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1658,8 +1589,7 @@ export const INITIAL_REPLIES = [
     threadId: 512,
     parentId: null,
     userId: 'u_marcus',
-    content:
-      'Give it about 3 weeks for circadian core temp to shift, @claire_w. Adding 500 ml lightly salted water + a banana 20 minutes before warming up plus two extra ramp-up sets brought my morning squat numbers right back.',
+    content: "One thing I forgot: an extra light set helped more than my preworkout did. I leave room for it instead of rushing from the empty bar to the first plate.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1674,8 +1604,7 @@ export const INITIAL_REPLIES = [
     threadId: 512,
     parentId: 'r_512_1_fresh',
     userId: 'u_claire',
-    content:
-      'Tried extra electrolytes and an unhurried 8-minute ramp-up this morning and bar speed on bench jumped noticeably already.',
+    content: "I gave myself time for that extra set this morning. Bench felt a lot less abrupt. Going to keep it in for a couple weeks before I worry about the old numbers.",
     mediaPath: null,
     mediaKind: null,
     mediaAlt: null,
@@ -1702,3 +1631,44 @@ export const INITIAL_REPLIES = [
     defaultCollapsed: false,
   },
 ];
+
+const followUps = [
+  [101, 'r_101_1', 'u_alex', 'I tried the fine pad on a flat test spot and left the fender line alone. After polish it looks even from the sidewalk, which was all I wanted. Thanks for talking me out of trying to level the entire fender.'],
+  [114, 'r_114_1', 'u_kael', 'A little of both. I drew the last two holes closer together and stopped cinching as soon as the thread sat flush. My first corner puckered pretty badly.'],
+  [115, 'r_115_1', 'u_riley', 'Left to right for mine as well. The rinse was enough in my case. If I could see one tine sitting higher, I would ask the shop before trying to bend it back.'],
+  [116, 'r_116_1', 'u_nadia', 'A whole other family’s holiday slides is a level of commitment I respect. Were any of them labelled?'],
+  [205, 'r_205_1', 'u_marcus', 'Played through the first Dishonored mission Saturday. Being able to put it down at a clean stopping point is exactly what I was after.'],
+  [206, 'r_206_1', 'u_riley', 'I tried carrying the same limits into a much busier game this weekend. You were right. Now I have two profiles and a fan I cannot hear over the kettle.'],
+  [301, 'r_301_4', 'u_yuki', 'Watched it this week. I was ready to call it another nice road trip for half the season and then the last few episodes got me. That is the kind of ending I meant.'],
+  [305, 'r_305_1', 'u_elena', 'Started ACCA. Everyone is talking over snacks like there is nothing at stake, which somehow makes it feel like there is a lot at stake. Good call.'],
+  [405, 'r_405_1', 'u_mira', 'Started Mage Errant on the train. The early library scenes sold me. A character knowing the local rules and still getting them wrong is exactly what I wanted.'],
+  [505, 'r_505_1', 'u_riley', 'A small banana worked better for me than forcing down a bowl of anything. I tried it on my easier squat day first and kept the rest for after.'],
+  [512, 'r_512_1', 'u_claire', 'Putting AM beside those sets in my log helped. A week later I can see the new sessions trending up instead of staring at what I used to do at five.'],
+  [601, 'r_601_3', 'u_hana', 'Ippo for the boxing and The Fable for how they stage a room. That gives me two very different things to try. I read the first chapter of The Fable at lunch and already want another.'],
+  [611, 'r_611_1', 'u_riley', 'The shop let me open one of my own files. I kept the smaller tablet and read single pages most of the time. On the spreads I care about I rotate it and deal with the smaller type.'],
+  [614, 'r_614_1', 'u_elena', 'Our Dining Table was the right call. I liked that the food was an excuse to keep showing up, not a vehicle for twenty pages of recipes.'],
+  [701, 'r_701_3', 'u_darius', 'Measured with the cable in this time. Right-angle plug fits under the riser, and I can finally open a notebook without putting my keyboard on the chair.'],
+  [703, 'r_703_3', 'u_alex', 'I added a mixed read/write replay and two tree shapes to the little test. They surfaced a pause I was missing. I am keeping SQLite for this version and leaving the test in place for when the traffic grows.'],
+  [710, 'r_710_1', 'u_alex', 'Cardboard was the right call. I went down a notch and kept my normal layout. It made the experiment cheap enough that I could leave the flat board next to it and switch back whenever I wanted.'],
+];
+
+const priorReplies = new Map(INITIAL_REPLIES.map((reply) => [reply.id, reply]));
+for (const [index, [threadId, parentId, userId, content]] of followUps.entries()) {
+  INITIAL_REPLIES.push({
+    id: `${parentId}_followup`,
+    // Earlier installations can retain history for deleted auto-increment IDs.
+    fixtureId: 10_000 + index,
+    threadId,
+    parentId,
+    userId,
+    content,
+    mediaPath: null,
+    mediaKind: null,
+    mediaAlt: null,
+    score: 0,
+    createdAt: new Date(Date.parse(priorReplies.get(parentId).createdAt) + 2 * 60_000).toISOString(),
+    updatedAt: null,
+    isDeletedPlaceholder: false,
+    defaultCollapsed: false,
+  });
+}
