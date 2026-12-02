@@ -10,7 +10,7 @@ The authentication scene uses two traced SVG compositions. ResizeObserver adjust
 
 The repository includes [the demonstration dataset](../database/datasets/community-demo.json). Its source is shared with the static preview. It holds 20 fictional profiles, 112 discussions across seven categories, 118 active replies, two deleted parents, five thread votes, four reply votes, and 11 saves. The [community notes](COMMUNITY_DEMO.md) list the research and media sources.
 
-From the repository root, initialize the target schema with the configured maintenance account. A fresh schema gets the baseline and migration together. For an existing schema, take a backup before applying the migration separately as the maintenance account.
+From the repository root, run `composer install`. Copy [the environment example](../.env.example) to `.env`, set `APP_URL`, and configure the [dedicated runtime database account](../database/app_user.example.sql). Keep maintenance credentials in the private environment. A fresh schema gets the baseline and migration together. For an existing schema, take a backup before applying the migration separately as the maintenance account.
 
 ```sh
 php database/init.php

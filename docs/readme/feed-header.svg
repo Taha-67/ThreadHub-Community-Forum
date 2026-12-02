@@ -1,28 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="896" height="116" viewBox="0 0 640 83" role="img" aria-labelledby="title">
-  <title id="title">ThreadHub · Project documentation</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="134" viewBox="0 0 880 134" role="img" aria-labelledby="title desc">
+  <title id="title">ThreadHub project documentation</title>
+  <desc id="desc">ThreadHub Continuous Thread emblem and wordmark.</desc>
+  <style>
+    .heading { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -1px; fill: #f5edf0; }
+    .body { font-family: Inter, system-ui, sans-serif; font-weight: 400; fill: #c2afb6; }
+    .label, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 500; }
+    .label { letter-spacing: 1.1px; fill: #e58aa2; }
+    .mono { fill: #f1dbe2; }
+    .outline { fill: none; stroke: #6b3445; stroke-width: 1.3; }
+  </style>
   <defs>
-    <!-- Header wordmark stops and Continuous Thread emblem from shared/base.css and shared/ui-helpers.js. -->
-    <linearGradient id="wordmark" x2="1" y2=".34" gradientUnits="objectBoundingBox">
+    <linearGradient id="surface" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#140a0e"/>
+      <stop offset=".62" stop-color="#090708"/>
+      <stop offset="1" stop-color="#060506"/>
+    </linearGradient>
+    <linearGradient id="wordmark" x1="0" x2="1" y1="0" y2=".13" gradientUnits="objectBoundingBox">
       <stop stop-color="#f6eaee"/>
-      <stop offset=".22" stop-color="#f1a3b3"/>
-      <stop offset=".48" stop-color="#c63450"/>
-      <stop offset=".72" stop-color="#881b32"/>
-      <stop offset="1" stop-color="#f4ccd4"/>
+      <stop offset=".58" stop-color="#e9a1b3"/>
+      <stop offset="1" stop-color="#cf597b"/>
     </linearGradient>
   </defs>
-  <rect x=".5" y=".5" width="639" height="82" rx="11" fill="#000" stroke="#ffe0e8" stroke-opacity=".13"/>
-  <path d="M8 58H632" stroke="#ffe0e8" stroke-opacity=".08"/>
-  <path d="M388 58V42Q388 30 400 30H516Q528 30 528 18V1M454 30V45Q454 58 467 58H589Q603 58 603 72V82M528 18H578Q590 18 590 30V34Q590 46 602 46H639" fill="none" stroke="#8e1f36" stroke-width="1.5" stroke-opacity=".55"/>
-  <g fill="#b63a5d">
-    <circle cx="454" cy="30" r="2"/>
-    <circle cx="528" cy="18" r="2"/>
-    <circle cx="603" cy="72" r="2"/>
-  </g>
-  <path d="M475 30h24" stroke="#f1a3b3" stroke-opacity=".65" stroke-width="1.8" stroke-linecap="round"/>
-  <g transform="translate(21 13) scale(.36) translate(-36 -13)" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="0.5" y="0.5" width="879" height="133" rx="18" fill="url(#surface)" stroke="#34222a"/>
+  <g transform="translate(29 33) scale(0.78) translate(-45 -23)" fill="none" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M48 25H105Q124 25 124 44V50H79Q61 50 61 68V85" stroke="#e8dee2"/>
     <path d="M86 50V66Q86 84 104 84H132 M86 66H111" stroke="#b63a5d"/>
   </g>
-  <text x="71" y="41" fill="url(#wordmark)" font-family="Inter, system-ui, sans-serif" font-size="35" font-weight="700" letter-spacing="-1">ThreadHub</text>
-  <text x="22" y="75" fill="#b9adb1" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" letter-spacing="1.5">PROJECT DOCUMENTATION</text>
+  <text class="heading" x="111" y="74" font-size="52" style="fill:url(#wordmark)">ThreadHub</text>
+  <text class="label" x="32" y="106" font-size="13">PROJECT DOCUMENTATION</text>
+  <path d="M483 134v-21q0-18 18-18h88q19 0 19-19V60q0-19 20-19h111q18 0 18-18V0m-18 41h84q17 0 17 17v6q0 17 17 17h23M590 95h108q17 0 17 17v22" class="outline"/><path d="M663 41h47m-174 54h24m261-54h6" fill="none" stroke="#d96988" stroke-width="2.5" stroke-linecap="round"/><g fill="#d06381"><circle cx="608" cy="76" r="3.5"/><circle cx="739" cy="41" r="3.5"/><circle cx="698" cy="95" r="3.5"/></g>
 </svg>
