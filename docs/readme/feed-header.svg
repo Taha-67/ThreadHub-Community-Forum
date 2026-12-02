@@ -1,32 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="134" viewBox="0 0 880 134" role="img" aria-labelledby="title desc">
-  <title id="title">ThreadHub project documentation</title>
-  <desc id="desc">ThreadHub Continuous Thread emblem and wordmark.</desc>
-  <style>
-    .heading { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -1px; fill: #f5edf0; }
-    .body { font-family: Inter, system-ui, sans-serif; font-weight: 400; fill: #c2afb6; }
-    .label, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 500; }
-    .label { letter-spacing: 1.1px; fill: #e58aa2; }
-    .mono { fill: #f1dbe2; }
-    .outline { fill: none; stroke: #6b3445; stroke-width: 1.3; }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="290" viewBox="0 0 880 290" role="img" aria-labelledby="title desc">
+  <title id="title">ThreadHub</title>
+  <desc id="desc">A Bordeaux-accented discussion graph with a thread branching into three replies.</desc>
   <defs>
-    <linearGradient id="surface" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#140a0e"/>
-      <stop offset=".62" stop-color="#090708"/>
-      <stop offset="1" stop-color="#060506"/>
+    <linearGradient id="surface" x2="1" y2="1">
+      <stop stop-color="#070607"/><stop offset="1" stop-color="#16090f"/>
     </linearGradient>
-    <linearGradient id="wordmark" x1="0" x2="1" y1="0" y2=".13" gradientUnits="objectBoundingBox">
-      <stop stop-color="#f6eaee"/>
-      <stop offset=".58" stop-color="#e9a1b3"/>
-      <stop offset="1" stop-color="#cf597b"/>
+    <linearGradient id="word" x2="1" y2=".25">
+      <stop stop-color="#fff6f8"/><stop offset=".62" stop-color="#edaabb"/><stop offset="1" stop-color="#c96082"/>
     </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#3d2430" stroke-opacity=".42"/>
+    </pattern>
   </defs>
-  <rect x="0.5" y="0.5" width="879" height="133" rx="18" fill="url(#surface)" stroke="#34222a"/>
-  <g transform="translate(29 33) scale(0.78) translate(-45 -23)" fill="none" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M48 25H105Q124 25 124 44V50H79Q61 50 61 68V85" stroke="#e8dee2"/>
-    <path d="M86 50V66Q86 84 104 84H132 M86 66H111" stroke="#b63a5d"/>
+  <style>
+    .pulse { stroke-dasharray: 13 530; stroke-dashoffset: 0; opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .pulse { animation: reply-path 2.3s ease-out 2; }
+      .branch { animation-delay: .3s; }
+      @keyframes reply-path {
+        0% { opacity: 0; stroke-dashoffset: 13; }
+        14% { opacity: 1; }
+        72% { opacity: .9; }
+        100% { opacity: 0; stroke-dashoffset: -280; }
+      }
+    }
+  </style>
+  <rect x=".5" y=".5" width="879" height="289" rx="18" fill="url(#surface)" stroke="#3e2430"/>
+  <path d="M45 169h460" stroke="#5a293d"/>
+  <text x="45" y="124" fill="url(#word)" font-family="system-ui, sans-serif" font-size="92" font-weight="740" letter-spacing="-6">ThreadHub</text>
+  <text x="47" y="204" fill="#e3cbd4" font-family="system-ui, sans-serif" font-size="22">A community discussion forum</text>
+  <text x="47" y="239" fill="#bda2af" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="1">PHP · PDO · MARIADB</text>
+  <g transform="translate(560 48)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="290" height="155" rx="14" fill="#100a0e" stroke="#4c2939"/>
+    <rect x="1" y="1" width="288" height="153" rx="13" fill="url(#grid)"/>
+    <path d="M52 76h28q12 0 12-12V38q0-12 12-12h53M52 76h105M52 76h28q12 0 12 12v26q0 12 12 12h53" stroke="#7d4057" stroke-width="2"/>
+    <path class="pulse" d="M52 76h28q12 0 12-12V38q0-12 12-12h66" stroke="#ffc9da" stroke-width="2.5"/>
+    <path class="pulse branch" d="M52 76h28q12 0 12 12v26q0 12 12 12h66" stroke="#ffc9da" stroke-width="2.5"/>
+    <circle cx="34" cy="76" r="16" fill="#321322" stroke="#d17794"/>
+    <path d="M28 74h12v6h-8l-4 3z" stroke="#ffbed1" stroke-width="1.5"/>
+    <g fill="#1c1118" stroke="#794359">
+      <rect x="146" y="12" width="124" height="28" rx="7"/>
+      <rect x="146" y="62" width="124" height="28" rx="7"/>
+      <rect x="146" y="112" width="124" height="28" rx="7"/>
+    </g>
+    <g stroke="#d488a2" stroke-width="2">
+      <path d="M158 22h45m-45 8h72m-72 42h71m-71 8h31m-31 42h36m-36 8h63"/>
+    </g>
   </g>
-  <text class="heading" x="111" y="74" font-size="52" style="fill:url(#wordmark)">ThreadHub</text>
-  <text class="label" x="32" y="106" font-size="13">PROJECT DOCUMENTATION</text>
-  <path d="M483 134v-21q0-18 18-18h88q19 0 19-19V60q0-19 20-19h111q18 0 18-18V0m-18 41h84q17 0 17 17v6q0 17 17 17h23M590 95h108q17 0 17 17v22" class="outline"/><path d="M663 41h47m-174 54h24m261-54h6" fill="none" stroke="#d96988" stroke-width="2.5" stroke-linecap="round"/><g fill="#d06381"><circle cx="608" cy="76" r="3.5"/><circle cx="739" cy="41" r="3.5"/><circle cx="698" cy="95" r="3.5"/></g>
 </svg>

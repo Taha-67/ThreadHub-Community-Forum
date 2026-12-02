@@ -1,38 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="380" height="328" viewBox="0 0 380 328" role="img" aria-labelledby="title desc">
-  <title id="title">Pinned discussion — ThreadHub</title>
-  <desc id="desc">Project 06 is a PHP and MySQL-compatible community forum with a separate static demo.</desc>
-  <style>
-    .heading { font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -1px; fill: #f5edf0; }
-    .body { font-family: Inter, system-ui, sans-serif; font-weight: 400; fill: #c2afb6; }
-    .label, .mono { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-weight: 500; }
-    .label { letter-spacing: 1.1px; fill: #e58aa2; }
-    .mono { fill: #f1dbe2; }
-    .outline { fill: none; stroke: #6b3445; stroke-width: 1.3; }
-  </style>
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="148" viewBox="0 0 380 148" role="img" aria-labelledby="title">
+  <title id="title">Open the live ThreadHub forum</title>
   <defs>
-    <linearGradient id="surface" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#140a0e"/>
-      <stop offset=".62" stop-color="#090708"/>
-      <stop offset="1" stop-color="#060506"/>
-    </linearGradient>
-    <linearGradient id="wordmark" x1="0" x2="1" y1="0" y2=".13" gradientUnits="objectBoundingBox">
-      <stop stop-color="#f6eaee"/>
-      <stop offset=".58" stop-color="#e9a1b3"/>
-      <stop offset="1" stop-color="#cf597b"/>
-    </linearGradient>
+    <linearGradient id="card"><stop stop-color="#230e1a"/><stop offset="1" stop-color="#0c080c"/></linearGradient>
   </defs>
-  <rect x="0.5" y="0.5" width="379" height="327" rx="18" fill="url(#surface)" stroke="#34222a"/>
-  <rect x="22" y="24" width="69" height="24" rx="8" fill="#35111d" stroke="#643044"/><text class="label" x="32" y="40" font-size="11">Pinned</text>
-  <rect x="101" y="24" width="78" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="111" y="40" font-size="11">General</text>
-  <text class="heading" x="22" y="95" font-size="42">ThreadHub</text>
-  <text class="body" x="22" y="128" font-size="15">A community forum for starting discussions,</text>
-  <text class="body" x="22" y="151" font-size="15">following nested replies, and managing your</text>
-  <text class="body" x="22" y="174" font-size="15">own posts. Built for Project 06.</text>
-  <rect x="22" y="195" width="64" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="32" y="211" font-size="11">PHP 8.3</text>
-  <rect x="96" y="195" width="52" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="106" y="211" font-size="11">PDO</text>
-  <rect x="158" y="195" width="150" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="168" y="211" font-size="11">MariaDB / MySQL</text>
-  <rect x="22" y="226" width="198" height="24" rx="8" fill="#130e11" stroke="#312229"/><text class="body" x="32" y="242" font-size="11">HTML, CSS &amp; JavaScript</text>
-  <path d="M22 268H358" class="outline" opacity=".55"/>
-  <text class="body" x="22" y="291" font-size="14">GitHub Pages serves a static demo.</text>
-  <text class="body" x="22" y="312" font-size="14">PHP stores accounts, discussions, and replies.</text>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .signal { transform-box: fill-box; transform-origin: center; animation: signal 2s ease-out 2; }
+      @keyframes signal { from { opacity: .9; transform: scale(.75); } to { opacity: 0; transform: scale(2.2); } }
+    }
+  </style>
+  <rect x=".5" y=".5" width="379" height="147" rx="16" fill="url(#card)" stroke="#7b3c57"/>
+  <circle class="signal" cx="30" cy="34" r="7" fill="#e186a4" opacity="0"/>
+  <circle cx="30" cy="34" r="4.5" fill="#f6a2bd"/>
+  <text x="44" y="39" fill="#f4b3c8" font-family="ui-monospace, Consolas, monospace" font-size="13" letter-spacing="1">LIVE FORUM</text>
+  <text x="24" y="85" fill="#fff1f6" font-family="system-ui, sans-serif" font-size="29" font-weight="680">Open ThreadHub</text>
+  <text x="25" y="115" fill="#d4b9c5" font-family="system-ui, sans-serif" font-size="16">Real accounts and discussions</text>
+  <path d="M318 68h26v26m0-26-28 28" fill="none" stroke="#f0a5bd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
