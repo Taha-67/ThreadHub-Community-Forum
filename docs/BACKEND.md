@@ -1,6 +1,6 @@
 # ThreadHub backend
 
-ThreadHub uses PHP 8.3, PDO, and MariaDB 10.11 or MySQL 8.0.16 and later. This guide documents the backend for database schema v2.0.0, including accounts, posts, search, reputation, badges, and preferences. The [academic SRS](../SRS/SRS_ThreadHub_v1.docx) defines the assignment requirements.
+ThreadHub requires PHP 8.2 or later (verified on PHP 8.3), PDO, and MariaDB 10.11+ or MySQL 8.0.16+ (with Composer 2.x for dependency autoloading). This guide documents the backend for database schema v2.0.0, including accounts, posts, search, reputation, badges, and preferences. The [academic SRS](../SRS/SRS_ThreadHub_v1.docx) defines the assignment requirements.
 
 ---
 
@@ -123,13 +123,13 @@ Rules:
 ### Password Reset (`PasswordResetService` & `Mailer`)
 - **Anti-enumeration:** `requestReset()` always returns the same generic success message regardless of email existence.
 - **Token storage:** Generates 32 random bytes (64-char hex), hashes with `hash('sha256', $rawToken)`, and stores ONLY `token_hash` in `password_reset_tokens` with a **30-minute** UTC TTL.
-- **Browser delivery:** Mailpit or TLS SMTP delivers a link containing the credential in its fragment. The browser clears the fragment and submits the credential with the new password in a CSRF-protected POST. Apache receives the reset page path without the fragment.
+- **Browser delivery:** Mailpit, TLS SMTP, or the private local capture provides a link containing the credential in its fragment. The browser clears the fragment and submits the credential with the new password in a CSRF-protected POST. Apache receives the reset page path without the fragment. If delivery fails, the service logs the failure and revokes the undelivered token without changing the public response.
 - **No token leakage:**
-  - The local-only `MAIL_DRIVER=log` redacts recovery links. Use Mailpit for a usable local reset link.
+  - The diagnostic `MAIL_DRIVER=log` redacts recovery links. Use the [private loopback capture or Mailpit](FRONTEND_HANDOFF.md#local-development-in-xampp) for a usable local reset link.
   - Raw reset tokens, SMTP passwords, and email bodies MUST NEVER be written to `app.log` or HTTP responses.
   - `Mailer` enforces `SMTPDebug = 0` on PHPMailer and catches/sanitizes transport errors without exposing credentials or message payloads.
 - **Atomic consumption & session invalidation:**
-  - `consumeReset()` validates the 12-char minimum password, atomically claims the token (`UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()`, requiring `rowCount() === 1`), updates `users.password_hash` and increments `users.session_version = session_version + 1`.
+  - `consumeReset()` validates the environment's password minimum, atomically claims the token (`UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()`, requiring `rowCount() === 1`), updates `users.password_hash` and increments `users.session_version = session_version + 1`.
   - Immediately clears any stale authenticated session on the current client (`Session::clearAuth()`) and regenerates the session ID so the user must sign in cleanly with the new password.
 
 ---
@@ -196,7 +196,7 @@ Notification events are written alongside replies, original post mentions, upvot
 
 ## 11. Deploy on Apache and PHP
 
-1. Install PHP 8.3 with PDO MySQL, fileinfo, mbstring, GD and OpenSSL. Run `composer install --no-dev` from the repository root.
+1. Install PHP 8.2 or later (verified on PHP 8.3) with PDO MySQL, fileinfo, mbstring, GD and OpenSSL. Run `composer install --no-dev` from the repository root.
 2. Set the Apache document root to `public/`. Enable `mod_rewrite` and `mod_headers`, allow the included `public/.htaccess` rules, and serve `index.php` as the directory index. Keep `config/`, `src/`, `database/`, `vendor/` and `storage/` outside the document root.
 3. Set `APP_ENV=production`, `APP_DEBUG=false` and the externally reachable HTTPS origin in `APP_URL`, such as `https://forum.example.org`. For a subdirectory installation, specify the path separately in `APP_BASE_PATH`. Redirect HTTP to HTTPS at Apache or the proxy. The PHP application uses Secure cookies for production or a configured HTTPS origin.
 4. Provision the database using the steps above. Use private runtime credentials. Set `DB_TLS_CA` to an absolute path to a trusted CA bundle for certificate-verified database TLS. Make `storage/uploads`, `storage/sessions`, and `storage/logs` writable by PHP. Set a writable PHP upload temporary directory, `upload_max_filesize` of at least 5 MiB, and `post_max_size` of at least 8 MiB. Disable `display_errors` and `display_startup_errors` in PHP and keep `log_errors` enabled.

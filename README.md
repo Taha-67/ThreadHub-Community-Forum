@@ -36,13 +36,17 @@ Browse categories and search discussions, then sign in to post, vote, save a thr
   </picture>
 </a>
 
-[Setup and database](docs/FRONTEND_HANDOFF.md#database-import) · [Run the tests](docs/FRONTEND_HANDOFF.md#verification) · [Apache deployment](docs/BACKEND.md#11-deploy-on-apache-and-php) · [API contracts](docs/BACKEND_INTEGRATION.md)
+The local development setup uses XAMPP (PHP 8.2+ and MariaDB) with Mailpit (`127.0.0.1:1025` SMTP, `http://127.0.0.1:8025/` web inbox). The hosted installation uses AlwaysData TLS SMTP. Local registration, password changes, and resets accept eight-character passwords in `APP_ENV=local`; production enforces 12 characters.
+
+Runtime security relies on PDO prepared statements, Argon2id/bcrypt password hashing, session-bound CSRF tokens, rate limiting, hashed 30-minute single-use recovery tokens, and outside-webroot media storage served through `public/media.php`.
+
+[Local setup](docs/FRONTEND_HANDOFF.md#local-development-in-xampp) · [Run the tests](docs/FRONTEND_HANDOFF.md#verification) · [Apache deployment](docs/BACKEND.md#11-deploy-on-apache-and-php) · [API contracts](docs/BACKEND_INTEGRATION.md)
 
 ## Academic specification
 
 ThreadHub was built for Project 06, Forum or Discussion Board. The Software Requirements Specification and project report document all 20 functional and eight non-functional requirements.
 
-[Requirements document](SRS/SRS_ThreadHub_v1.docx)
+[Requirements Word document](SRS/SRS_ThreadHub_v1.docx) · [Requirements PDF](SRS/SRS_ThreadHub_v1.pdf) · [Project report Word](Report/ThreadHub_Project_Report_v2.docx) · [Project report PDF](Report/ThreadHub_Project_Report_v2.pdf)
 
 ## Licensing
 
