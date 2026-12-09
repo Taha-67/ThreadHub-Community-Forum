@@ -183,7 +183,7 @@ final class ProfileService
     public function updateOwnProfile(int $userId, array $input, ?array $avatarFile = null): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, display_name, username_color, avatar_path, bio FROM users WHERE id = :id LIMIT 1'
+            'SELECT id FROM users WHERE id = :id LIMIT 1'
         );
         $stmt->execute([':id' => $userId]);
         $current = $stmt->fetch();
@@ -193,7 +193,7 @@ final class ProfileService
 
         $errors = [];
 
-        $nextDisplayName = (string) $current['display_name'];
+        $nextDisplayName = null;
         if (array_key_exists('display_name', $input)) {
             $minDisplay = (int) $this->config->get('forum.display_name_min_length', 2);
             $maxDisplay = (int) $this->config->get('forum.display_name_max_length', 60);
@@ -205,8 +205,9 @@ final class ProfileService
             }
         }
 
-        $nextBio = $current['bio'] !== null ? (string) $current['bio'] : null;
-        if (array_key_exists('bio', $input)) {
+        $nextBio = null;
+        $hasBio = array_key_exists('bio', $input);
+        if ($hasBio) {
             $bio = Validator::cleanText($input['bio'] ?? '');
             $maxBio = (int) $this->config->get('forum.bio_max_length', 1000);
             if (Validator::length($bio) > $maxBio) {
@@ -216,7 +217,7 @@ final class ProfileService
             }
         }
 
-        $nextColor = (string) $current['username_color'];
+        $nextColor = null;
         if (array_key_exists('username_color', $input) && is_string($input['username_color']) && trim($input['username_color']) !== '') {
             [$validColor, $colorErr] = Validator::validateUsernameColor($input['username_color']);
             if ($colorErr !== null) {
@@ -231,52 +232,47 @@ final class ProfileService
         }
 
         $removeAvatar = Validator::parseBool($input['remove_avatar'] ?? false, false) ?? false;
-        $oldAvatarPath = $current['avatar_path'] !== null ? (string) $current['avatar_path'] : null;
-        $newAvatarPath = $oldAvatarPath;
-        $uploadedPathToCleanupOnFail = null;
-        $oldPathToCleanupOnSuccess = null;
-
         $hasUpload = $avatarFile !== null && ((int) ($avatarFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
-        if ($hasUpload) {
-            $stored = $this->media->storeUpload($avatarFile, 'avatars', 'avatar');
-            $newAvatarPath = $stored['path'];
-            $uploadedPathToCleanupOnFail = $newAvatarPath;
-            if ($oldAvatarPath !== null && $oldAvatarPath !== $newAvatarPath) {
-                $oldPathToCleanupOnSuccess = $oldAvatarPath;
-            }
-        } elseif ($removeAvatar) {
-            $newAvatarPath = null;
-            if ($oldAvatarPath !== null) {
-                $oldPathToCleanupOnSuccess = $oldAvatarPath;
-            }
-        }
+        $uploadedPath = $hasUpload ? $this->media->storeUpload($avatarFile, 'avatars', 'avatar')['path'] : null;
 
         try {
+            $this->pdo->beginTransaction();
+            $lock = $this->pdo->prepare('SELECT avatar_path FROM users WHERE id = ? FOR UPDATE');
+            $lock->execute([$userId]);
+            $row = $lock->fetch();
+            if (!is_array($row)) {
+                throw new NotFoundException('Account not found.');
+            }
+            $oldAvatarPath = $row['avatar_path'];
+            $newAvatarPath = $uploadedPath ?? ($removeAvatar ? null : $oldAvatarPath);
             $update = $this->pdo->prepare(
                 'UPDATE users
-                 SET display_name = :display_name,
-                     bio = :bio,
-                     username_color = :username_color,
+                 SET display_name = COALESCE(:display_name, display_name),
+                     bio = IF(:has_bio, :bio, bio),
+                     username_color = COALESCE(:username_color, username_color),
                      avatar_path = :avatar_path,
                      updated_at = NOW()
                  WHERE id = :id'
             );
             $update->execute([
                 ':display_name' => $nextDisplayName,
+                ':has_bio' => (int) $hasBio,
                 ':bio' => $nextBio,
                 ':username_color' => $nextColor,
                 ':avatar_path' => $newAvatarPath,
                 ':id' => $userId,
             ]);
+            $this->pdo->commit();
         } catch (\Throwable $e) {
-            if ($uploadedPathToCleanupOnFail !== null) {
-                $this->media->deleteLocalFile($uploadedPathToCleanupOnFail);
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
             }
+            $this->media->deleteLocalFile($uploadedPath);
             throw $e;
         }
 
-        if ($oldPathToCleanupOnSuccess !== null) {
-            $this->media->deleteLocalFile($oldPathToCleanupOnSuccess);
+        if ($oldAvatarPath !== $newAvatarPath) {
+            $this->media->deleteLocalFile($oldAvatarPath);
         }
 
         return $this->getProfileById($userId, $userId);

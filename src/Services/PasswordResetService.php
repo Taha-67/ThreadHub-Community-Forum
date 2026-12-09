@@ -18,7 +18,7 @@ use ThreadHub\ValidationException;
 
 final class PasswordResetService
 {
-    private const GENERIC_REQUEST_MESSAGE = 'If an account with that email address exists, a password reset link has been sent.';
+    private const GENERIC_REQUEST_MESSAGE = 'Check your inbox and spam folder for a reset link. If nothing arrives, check the address and try again later.';
 
     private RateLimiter $rateLimiter;
 
@@ -111,13 +111,23 @@ final class PasswordResetService
                 "Open this link within {$ttlMinutes} minutes to set a new password:\n{$resetUrl}",
                 'If you did not request a password reset, you can safely ignore this email.',
             ]);
+            $htmlBody = $this->renderResetEmail($appName, $recipient['name'], $resetUrl, $ttlMinutes);
 
             try {
                 $this->mailer->send(
-                    $recipient['email'], "{$appName} — Password Reset Instructions", $textBody, null, $recipient['name']
+                    $recipient['email'], "{$appName} — Reset your password", $textBody, $htmlBody, $recipient['name']
                 );
             } catch (AppException) {
                 error_log('ThreadHub password recovery email delivery failed.');
+                try {
+                    $revoke = $this->pdo->prepare(
+                        'UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = ? AND used_at IS NULL'
+                    );
+                    $revoke->execute([hash('sha256', $rawToken)]);
+                } catch (\Throwable) {
+                    // Keep the same public response even if cleanup after delivery failure also fails.
+                    error_log('ThreadHub could not revoke an undelivered password reset token.');
+                }
             }
         }
 
@@ -125,6 +135,27 @@ final class PasswordResetService
             'ok' => true,
             'message' => self::GENERIC_REQUEST_MESSAGE,
         ];
+    }
+
+    private function renderResetEmail(string $app, string $name, string $url, int $minutes): string
+    {
+        $app = htmlspecialchars($app, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $name = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $url = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        return <<<HTML
+        <!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#f6f4f5;color:#191214;font:16px/1.55 Arial,sans-serif">
+        <main style="max-width:540px;margin:auto;background:#fff;border:1px solid #ded4d8;border-radius:12px;padding:24px">
+          <p style="margin-top:0;color:#80182e;font-weight:bold">{$app}</p>
+          <h1 style="font-size:24px">Reset your password</h1>
+          <p>Hello {$name},</p>
+          <p>We received a request to reset your {$app} password. This link expires in {$minutes} minutes and can be used once.</p>
+          <p><a href="{$url}" style="display:inline-block;background:#80182e;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">Reset password</a></p>
+          <p>If the button does not work, paste this address into your browser.</p>
+          <p style="overflow-wrap:anywhere"><a style="color:#80182e;word-break:break-all" href="{$url}">{$url}</a></p>
+          <p>If you did not request a reset, you can ignore this email.</p>
+        </main></body></html>
+        HTML;
     }
 
     /**
@@ -164,7 +195,7 @@ final class PasswordResetService
             $errors['token'] = 'This password reset link is invalid or has expired.';
         }
 
-        $minLen = (int) $this->config->get('security.password_min_length', 12);
+        $minLen = $this->config->passwordMinLength();
         $pwErr = Validator::validatePassword($newPassword, $minLen);
         if ($pwErr !== null) {
             $errors['password'] = $pwErr;

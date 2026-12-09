@@ -263,7 +263,7 @@ final class ReplyService
         }
         $parentId = $parentCheck['value'];
 
-        $content = Validator::cleanText($input['content'] ?? '');
+        $content = $this->cleanContent($input['content'] ?? '');
         $maxLen = (int) $this->config->get('forum.reply_content_max_length', 10000);
         if (Validator::length($content) > $maxLen) {
             throw new ValidationException(['content' => "Reply cannot exceed {$maxLen} characters."]);
@@ -385,7 +385,7 @@ final class ReplyService
             }
         }
 
-        $content = Validator::cleanText($input['content'] ?? '');
+        $content = $this->cleanContent($input['content'] ?? '');
         $maxLen = (int) $this->config->get('forum.reply_content_max_length', 10000);
         if (Validator::length($content) > $maxLen) {
             throw new ValidationException(['content' => "Reply cannot exceed {$maxLen} characters."]);
@@ -701,6 +701,12 @@ final class ReplyService
         }
 
         return $row;
+    }
+
+    private function cleanContent(mixed $raw): string
+    {
+        $content = Validator::cleanText($raw);
+        return preg_match('/\A[\p{Z}\s\x{FEFF}]*\z/u', $content) === 1 ? '' : $content;
     }
 
     private function normalizeSort(mixed $raw): string

@@ -16,6 +16,7 @@ import {
   createMemberAvatar,
   readableHandleColor,
   readClipboardOrFileImage,
+  newPasswordError,
   copyText,
 } from './ui-helpers.js';
 import { formatRelativeTime } from './presentation.js';
@@ -106,20 +107,21 @@ export const ICONS = {
   award: [{ tag: 'circle', cx: '12', cy: '8', r: '6' }, 'M15.477 12.89 17 22l-5-3-5 3 1.523-9.11'],
 };
 
-function evaluatePasswordStrength(pw) {
+function evaluatePasswordStrength(pw, minimum) {
   const s = String(pw || '');
-  const len = s.length;
+  const len = Array.from(s).length;
   const hasLower = /[a-z]/.test(s);
   const hasUpper = /[A-Z]/.test(s);
   const hasNum = /\d/.test(s);
   const hasSym = /[^a-zA-Z0-9\s]/.test(s);
   const variety = [hasLower, hasUpper, hasNum, hasSym].filter(Boolean).length;
 
-  if (!len) return { score: 0, label: 'Enter password (12+ chars required)', valid: false };
-  if (len < 12) return { score: 1, label: `${len}/12 characters minimum needed`, valid: false };
-  if (len >= 16 && variety >= 3) return { score: 4, label: 'Strong passphrase', valid: true };
-  if (len >= 14 || variety >= 3) return { score: 3, label: 'Good strength · Meets SRS', valid: true };
-  return { score: 2, label: 'Acceptable · Add uppercase/symbols for stronger security', valid: true };
+  if (!len) return { score: 0, label: `Enter password (${minimum}+ characters)` };
+  const error = newPasswordError(s, minimum);
+  if (error) return { score: 1, label: error };
+  if (len >= 16 && variety >= 3) return { score: 4, label: 'Strong passphrase' };
+  if (len >= 14 || variety >= 3) return { score: 3, label: 'Good strength' };
+  return { score: 2, label: 'Meets the minimum length' };
 }
 
 export function createOverlayManager(store, { rootContainer, conceptSlug = 'threadhub' } = {}) {
@@ -133,6 +135,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   let activePopoverAnchor = null;
   let activePopoverKind = '';
   let lastFocusedComposerKey = null;
+  const pendingReplies = new Set();
 
   function destroyPopover(p) {
     const cleanups = popoverCleanups.get(p);
@@ -184,6 +187,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       closeAllPopovers();
     }
     lastOverlayRouteSig = nextSig;
+    if (activePopoverKind === 'actions') {
+      queueMicrotask(() => {
+        if (activePopoverKind === 'actions' && !activePopoverAnchor?.isConnected) closeAllPopovers();
+      });
+    }
   });
 
   document.addEventListener(
@@ -416,8 +424,11 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
   // =========================================================
   function showMoreMenu(anchorEl, opts = {}) {
     const { canModify = false, permalink = '', onEdit, onDelete, extraItems = [], items = [] } = opts;
+    const wasOpen = activePopoverAnchor === anchorEl && activePopoverKind === 'actions';
     closeAllPopovers();
-    const menu = el('div', { className: 'th-menu-popover', role: 'menu' });
+    if (wasOpen) return;
+    const menu = el('div', { className: 'th-menu-popover th-context-menu', role: 'menu',
+      'aria-label': anchorEl.getAttribute('aria-label') || 'Actions' });
 
     const addItem = (label, iconPaths, onClick, { danger = false } = {}) => {
       menu.appendChild(
@@ -426,10 +437,12 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           {
             type: 'button',
             role: 'menuitem',
+            tabindex: '-1',
             className: `th-menu-item ${danger ? 'is-danger' : ''}`,
             onClick: (e) => {
               e.stopPropagation();
               closeAllPopovers();
+              anchorEl.focus({ preventScroll: true });
               onClick?.();
             },
           },
@@ -457,9 +470,43 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       }
     }
 
+    if (!menu.childElementCount) return;
+    const actions = Array.from(menu.children);
+    menu.addEventListener('keydown', (event) => {
+      const current = actions.indexOf(document.activeElement);
+      if (event.key === 'Tab') {
+        closeAllPopovers();
+        anchorEl.focus({ preventScroll: true });
+        return;
+      }
+      const next = { ArrowDown: (current + 1) % actions.length,
+        ArrowUp: (current + actions.length - 1) % actions.length, Home: 0, End: actions.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      actions[next].focus();
+    });
+
+    const position = () => {
+      if (!anchorEl.isConnected) {
+        destroyPopover(menu);
+        return;
+      }
+      showAnchoredPopover(menu, anchorEl, { align: 'right', maxWidth: 225 });
+    };
     getPopoverMountHost(anchorEl).appendChild(menu);
     activePopovers.add(menu);
-    showAnchoredPopover(menu, anchorEl, { align: 'right', maxWidth: 225 });
+    activePopoverAnchor = anchorEl;
+    activePopoverKind = 'actions';
+    anchorEl.setAttribute('aria-expanded', 'true');
+    window.addEventListener('scroll', position, true);
+    window.addEventListener('resize', position);
+    popoverCleanups.set(menu, [() => {
+      anchorEl.setAttribute('aria-expanded', 'false');
+      window.removeEventListener('scroll', position, true);
+      window.removeEventListener('resize', position);
+    }]);
+    position();
+    actions[0].focus({ preventScroll: true });
   }
 
   function getPopoverMountHost(anchorEl) {
@@ -1322,6 +1369,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     const dialog = el('dialog', { className: 'th-dialog th-auth-showcase-dialog', 'aria-label': 'ThreadHub Authentication' });
     let activeTab = ['login', 'signup', 'forgot', 'reset'].includes(initialTab) ? initialTab : 'login';
     const live = Boolean(store.isProduction);
+    const minimum = store.passwordMinLength || 12;
     const resetToken = typeof initialArg === 'object' ? initialArg?.resetToken : null;
     const onAuthenticated = typeof initialArg === 'object' ? initialArg?.onAuthenticated : null;
     let showPassword = false;
@@ -1516,13 +1564,13 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 el('span', { className: 'th-pw-bar' }),
                 el('span', { className: 'th-pw-bar' }),
               ]),
-              el('div', { className: 'th-pw-label' }, '12-character minimum (SRS NFR-02)'),
+              el('div', { className: 'th-pw-label' }),
             ])
           : null;
 
         const updateMeter = (val) => {
           if (!meter) return;
-          const st = evaluatePasswordStrength(val);
+          const st = evaluatePasswordStrength(val, minimum);
           meter.dataset.score = String(st.score);
           meter.querySelector('.th-pw-label').textContent = st.label;
         };
@@ -1686,8 +1734,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           },
         });
         const pwField = buildPasswordField({
-          labelText: 'Password (12+ chars)',
-          placeholder: 'At least 12 characters',
+          labelText: `Password (${minimum}+ chars)`,
+          placeholder: `At least ${minimum} characters`,
           showStrength: true,
           onInputCb: (v) => { pwVal = v; },
         });
@@ -1710,9 +1758,9 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
                 handleInput.focus();
                 return;
               }
-              const check = evaluatePasswordStrength(pwVal);
-              if (!check.valid) {
-                showAuthToast('Password too short', 'Password must be at least 12 characters per ThreadHub SRS.', 'error');
+              const passwordError = newPasswordError(pwVal, minimum);
+              if (passwordError) {
+                showAuthToast('Password check', passwordError, 'error');
                 pwField.input.focus();
                 return;
               }
@@ -1814,8 +1862,8 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           onInput: (e) => { codeVal = e.target.value; },
         });
         const pwField = buildPasswordField({
-          labelText: 'New Password (12+ chars)',
-          placeholder: 'Choose a 12+ character passphrase',
+          labelText: `New Password (${minimum}+ chars)`,
+          placeholder: `At least ${minimum} characters`,
           showStrength: true,
         });
 
@@ -1828,6 +1876,12 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
             onSubmit: async (e) => {
               e.preventDefault();
               if (submit.disabled) return;
+              const passwordError = newPasswordError(pwField.input.value, minimum);
+              if (passwordError) {
+                showAuthToast('Password check', passwordError, 'error');
+                pwField.input.focus();
+                return;
+              }
               submit.disabled = true;
               const res = await store.completePasswordReset({
                 handleOrEmail: resetIdentifier,
@@ -2502,9 +2556,10 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
       'aria-label': replyingToLabel || placeholder,
     });
     textarea.value = saved?.text ?? initialText;
+    textarea.readOnly = pendingReplies.has(draftKey);
 
     const mediaPreviewEl = el('div', { className: 'th-media-preview th-media-preview--inline', hidden: !media });
-    const errLine = el('div', { className: 'th-form-error', hidden: true });
+    const errLine = el('div', { className: 'th-form-error', role: 'status', hidden: true });
 
     const autoSize = () => {
       textarea.style.height = 'auto';
@@ -2653,7 +2708,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
     );
 
     const triggerSubmit = async () => {
-      if (submitBtn.disabled) return;
+      if (pendingReplies.has(draftKey)) return;
       errLine.hidden = true;
       const clean = textarea.value.trim();
       if (!clean && !media) {
@@ -2663,16 +2718,30 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         textarea.focus();
         return;
       }
+      pendingReplies.add(draftKey);
       submitBtn.disabled = true;
-        const res = await onSubmit?.({
+      textarea.readOnly = true;
+      let result;
+      try {
+        result = await onSubmit({
+          draftKey,
           content: clean,
           mediaPath: media?.url || null,
           mediaKind: media?.kind || null,
           mediaAlt: media?.alt || null,
           mediaAttribution: media?.attribution || null,
         });
-        submitBtn.disabled = false;
-        if (res && res.ok) {
+      } catch {
+        result = { ok: false, error: 'Unable to submit this reply. Try again.' };
+      } finally {
+        pendingReplies.delete(draftKey);
+      }
+      const current = document.querySelector(`[data-reply-draft="${CSS.escape(draftKey)}"]`);
+      const currentTextarea = current?.querySelector('textarea') ?? textarea;
+      const currentSubmit = current?.querySelector('.th-inline-actions button') ?? submitBtn;
+      currentTextarea.readOnly = false;
+      currentSubmit.disabled = false;
+      if (result?.ok) {
           textarea.value = '';
           media = null;
           lastFocusedComposerKey = null;
@@ -2680,18 +2749,20 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
           renderPreview();
           autoSize();
           if (!isTargetedMobileDock) setExpanded(false);
-        } else if (res && res.error) {
-          errLine.textContent = res.error;
-          errLine.hidden = false;
+      } else {
+        const currentError = current?.querySelector('.th-form-error') ?? errLine;
+        currentError.textContent = result?.error || 'Unable to submit this reply. Try again.';
+        currentError.hidden = false;
         }
     };
 
+    submitBtn.disabled = pendingReplies.has(draftKey);
     submitBtn.addEventListener('click', triggerSubmit);
     textarea.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isImeComposing(e)) {
-        e.preventDefault();
-        triggerSubmit();
-      }
+      if (e.key !== 'Enter' || e.shiftKey || e.altKey || isImeComposing(e)) return;
+      if (editReply && !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (!e.repeat) void triggerSubmit();
     });
 
     const startsExpanded = Boolean(isTargetedMobileDock || textarea.value.trim() || media);
@@ -2725,6 +2796,7 @@ export function createOverlayManager(store, { rootContainer, conceptSlug = 'thre
         className: `th-inline-composer ${startsExpanded ? 'is-expanded' : 'is-compact'} ${
           isTargetedMobileDock ? 'is-mobile-docked' : ''
         }`,
+        dataset: { replyDraft: draftKey },
         onDragover: (e) => {
           if (e.dataTransfer?.types?.includes('Files')) {
             e.preventDefault();

@@ -38,15 +38,18 @@ function attachmentMetadata(row) {
   };
 }
 
-async function uploadForm(fields, mediaPath, existing, inputName = 'media') {
+function uploadForm(fields, mediaPath, existing, inputName = 'media') {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) {
     if (value !== null && value !== undefined) form.set(key, String(value));
   }
   if (mediaPath && mediaPath !== existing) {
-    if (mediaPath.startsWith('data:image/') || mediaPath.startsWith('blob:')) {
-      const blob = await (await fetch(mediaPath)).blob();
-      const ext = blob.type.split('/')[1];
+    const preview = /^data:(image\/(?:jpeg|png|webp|gif));base64,([\s\S]+)$/.exec(mediaPath);
+    if (preview) {
+      const [, mime, encoded] = preview;
+      const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const blob = new Blob([bytes], { type: mime });
+      const ext = mime.split('/')[1];
       form.set(inputName, blob, `attachment.${ext}`);
     } else {
       const file = new URL(mediaPath, location.href).pathname.split('/').pop();
@@ -57,7 +60,7 @@ async function uploadForm(fields, mediaPath, existing, inputName = 'media') {
   return form;
 }
 
-export async function createForumStore({ root, initialView, initialThread, initialUser }) {
+export async function createForumStore({ root, initialView, initialThread, initialUser, passwordMinLength }) {
   const base = new URL(root, location.origin);
   let csrf;
   let viewer = null;
@@ -503,7 +506,7 @@ export async function createForumStore({ root, initialView, initialThread, initi
     });
   }
   function updateThreadPayload(action, id, payload) {
-    return mutate(async () => post('threads', await uploadForm({
+    return mutate(() => post('threads', uploadForm({
       action, thread_id: id, title: payload.title, content: payload.content,
       category_id: categories.find((cat) => cat.slug === payload.categoryId)?.dbId,
       tags: payload.tags.join(','), remove_media: action === 'update' && !payload.mediaPath ? 1 : 0,
@@ -511,10 +514,11 @@ export async function createForumStore({ root, initialView, initialThread, initi
       ? (data) => selectThread(data.id) : background, action === 'create' ? 'Discussion published' : 'Discussion updated');
   }
   function updateReplyPayload(action, id, payload) {
-    return mutate(async () => post('replies', await uploadForm({
+    return mutate(() => post('replies', uploadForm({
       action, reply_id: id, thread_id: payload.threadId, parent_id: payload.parentId,
       content: payload.content, remove_media: action === 'edit' && !payload.mediaPath ? 1 : 0,
     }, payload.mediaPath, replies.find((item) => item.id === String(id))?.mediaPath)), async (data) => {
+      drafts.delete(payload.draftKey);
       state.activeComposer = null;
       await background();
       jumpToReply(data.id);
@@ -541,7 +545,7 @@ export async function createForumStore({ root, initialView, initialThread, initi
   if (state.highlightedReplyId) setTimeout(() => jumpToReply(state.highlightedReplyId), 0);
 
   return {
-    isProduction: true, login, register,
+    isProduction: true, passwordMinLength, login, register,
     getState: () => state, getCurrentUser: () => viewer, getActiveThread: () => activeThread,
     getUsers: () => [...users.values()], getCategory: (id) => categories.find((cat) => cat.id === id) ?? categories[0],
     getCategories: () => categories, getCommunityStats: () => community,
@@ -630,12 +634,16 @@ export async function createForumStore({ root, initialView, initialThread, initi
     toggleThreadFeatured: (id) => feedback(mutate(() => post('moderation', { action: 'feature', thread_id: id, is_featured: !threads.get(Number(id))?.isFeatured }), background)),
     removeThreadModeration: (id) => deleteThread(id, true),
     removeReplyModeration: (id) => feedback(mutate(() => post('moderation', { action: 'delete_reply', reply_id: id }), background, 'Reply removed')),
-    updateProfile: (payload) => mutate(async () => post('profile', await uploadForm({
+    updateProfile: (payload) => mutate(() => post('profile', uploadForm({
       display_name: payload.displayName, bio: payload.bio, username_color: payload.nameColorId,
+      remove_avatar: payload.avatar === null ? 1 : undefined,
     }, payload.avatar, viewer.avatar, 'avatar')), async (data) => { viewer = member(data); await background(); }, 'Profile saved'),
     changeUsername: (username, password) => mutate(() => post('profile', {
       action: 'change_username', new_username: username, current_password: password,
     }), async (data) => { viewer = member(data); history.replaceState({}, '', routeHref()); await background(); }, 'Username updated'),
+    changePassword: (currentPassword, password, confirm) => mutate(() => post('profile', {
+      action: 'change_password', current_password: currentPassword, password, password_confirm: confirm,
+    }), (data) => { csrf = data.csrf_token; }, 'Password changed'),
     async searchGlobal(q) {
       try {
         const result = await api('search-suggest', { q });

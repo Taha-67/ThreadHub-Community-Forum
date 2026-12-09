@@ -73,7 +73,7 @@ final class AuthService
             $errors['email'] = $emailErr;
         }
 
-        $minLen = (int) $this->config->get('security.password_min_length', 12);
+        $minLen = $this->config->passwordMinLength();
         $pwErr = Validator::validatePassword($password, $minLen);
         if ($pwErr !== null) {
             $errors['password'] = $pwErr;
@@ -240,6 +240,53 @@ final class AuthService
         }
 
         return $this->formatSelfUser($user);
+    }
+
+    public function changePassword(int $userId, string $current, string $password, string $confirm, string $ip): void
+    {
+        $errors = [];
+        if ($current === '') {
+            $errors['current_password'] = 'Enter your current password.';
+        }
+        $passwordError = Validator::validatePassword($password, $this->config->passwordMinLength());
+        if ($passwordError !== null) {
+            $errors['password'] = $passwordError;
+        }
+        if ($password !== $confirm) {
+            $errors['password_confirm'] = 'Passwords do not match.';
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
+        $identifier = 'password-change:' . $userId;
+        $this->assertLoginAllowed($identifier, $ip);
+
+        $this->pdo->beginTransaction();
+        try {
+            $select = $this->pdo->prepare('SELECT username, password_hash, session_version FROM users WHERE id = ? FOR UPDATE');
+            $select->execute([$userId]);
+            $user = $select->fetch();
+            if (!is_array($user) || !PasswordHasher::verify($current, (string) $user['password_hash'])) {
+                $this->recordLoginFailure($identifier, $ip);
+                throw new ValidationException(['current_password' => 'Current password is incorrect.']);
+            }
+            $version = (int) $user['session_version'] + 1;
+            $update = $this->pdo->prepare('UPDATE users SET password_hash = ?, session_version = ?, updated_at = NOW() WHERE id = ?');
+            $update->execute([PasswordHasher::hash($password), $version, $userId]);
+            $revoke = $this->pdo->prepare('UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL');
+            $revoke->execute([$userId]);
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+
+        Session::clearPendingResetToken();
+        Session::regenerateAfterAuth($userId, $version, (string) $user['username']);
+        $this->clearLoginFailures($identifier, $ip);
     }
 
     public function logout(): void

@@ -67,6 +67,15 @@ check('Validator enforces >= 12 character password and rejects null bytes', func
     assertTrue(Validator::validatePassword("ValidPassword123\0", 12) !== null);
 });
 
+check('Only the local environment permits eight-character passwords', function (): void {
+    $local = new Config(['app' => ['env' => 'local']]);
+    assertSameValue(8, $local->passwordMinLength());
+    assertSameValue(null, Validator::validatePassword('classday', $local->passwordMinLength()));
+    assertTrue(Validator::validatePassword('classda', $local->passwordMinLength()) !== null);
+    $production = new Config(['app' => ['env' => 'production'], 'security' => ['password_min_length' => 8]]);
+    assertSameValue(12, $production->passwordMinLength());
+});
+
 check('Validator rejects invalid usernames including @ and HTML', function (): void {
     [$u1, $e1] = Validator::validateUsername('alex_01-dev');
     assertSameValue('alex_01-dev', $u1);

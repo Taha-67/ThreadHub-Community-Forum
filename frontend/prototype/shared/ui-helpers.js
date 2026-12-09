@@ -459,9 +459,13 @@ export function readClipboardOrFileImage(file) {
       reject(new Error('No file provided'));
       return;
     }
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      reject(new Error('Choose a JPEG, PNG, WebP, or GIF image.'));
+      return;
+    }
     const maxBytes = 5 * 1024 * 1024;
     if (file.size > maxBytes) {
-      reject(new Error('Image exceeds the 5 MB demo upload limit.'));
+      reject(new Error('Image exceeds the 5 MB upload limit.'));
       return;
     }
     const reader = new FileReader();
@@ -469,4 +473,13 @@ export function readClipboardOrFileImage(file) {
     reader.onerror = () => reject(new Error('Could not read the selected image file.'));
     reader.readAsDataURL(file);
   });
+}
+
+export function newPasswordError(value, minimum) {
+  if (!value) return 'Enter a new password.';
+  if (value.includes('\0')) return 'Password contains invalid characters.';
+  const length = Array.from(value).length;
+  if (length < minimum) return `Password must be at least ${minimum} characters long.`;
+  if (length > 128) return 'Password must not exceed 128 characters.';
+  return '';
 }

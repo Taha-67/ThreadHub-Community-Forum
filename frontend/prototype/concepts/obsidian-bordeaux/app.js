@@ -82,6 +82,7 @@ if (production) {
     store = await createForumStore({
       root: appEl.dataset.forumRoot, initialView: appEl.dataset.initialView,
       initialThread: appEl.dataset.initialThread, initialUser: appEl.dataset.initialUser,
+      passwordMinLength: Number(appEl.dataset.passwordMinLength),
     });
     appEl.replaceChildren();
   } catch (error) {
@@ -685,7 +686,10 @@ function buildFeedCard(thread, snap) {
             label: 'Remove (Moderation)',
             icon: ICONS.trash,
             danger: true,
-            onClick: () => store.removeThreadModeration(thread.id),
+            onClick: () => overlays.openConfirmDialog({
+              title: 'Remove discussion?', message: 'This discussion and its replies will be removed.',
+              confirmLabel: 'Remove discussion', onConfirm: () => store.removeThreadModeration(thread.id),
+            }),
           },
         ]
       : [];
@@ -696,6 +700,8 @@ function buildFeedCard(thread, snap) {
       type: 'button',
       className: 'card-action-icon-btn',
       'aria-label': 'Thread actions',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
       dataset: { popoverTrigger: 'true', navStop: 'true' },
       onClick: (e) => {
         e.stopPropagation();
@@ -1226,8 +1232,10 @@ function renderCommentNode(node, snap, thread, depth = 0, { hasNextSibling = fal
         'button',
         {
           type: 'button',
-          className: 'comment-act-btn comment-secondary-actions',
+          className: 'comment-act-btn comment-more-btn',
           'aria-label': 'More reply actions',
+          'aria-haspopup': 'menu',
+          'aria-expanded': 'false',
           dataset: { popoverTrigger: 'true' },
           onClick: () => {
             overlays.showMoreMenu(moreBtn, {
@@ -1427,7 +1435,10 @@ function renderThreadView(snap) {
             label: 'Remove (Moderation)',
             icon: ICONS.trash,
             danger: true,
-            onClick: () => store.removeThreadModeration(thread.id),
+            onClick: () => overlays.openConfirmDialog({
+              title: 'Remove discussion?', message: 'This discussion and its replies will be removed.',
+              confirmLabel: 'Remove discussion', onConfirm: () => store.removeThreadModeration(thread.id),
+            }),
           },
         ]
       : [];
@@ -1437,6 +1448,9 @@ function renderThreadView(snap) {
     {
       type: 'button',
       className: 'card-action-btn',
+      'aria-label': 'Discussion actions',
+      'aria-haspopup': 'menu',
+      'aria-expanded': 'false',
       dataset: { popoverTrigger: 'true' },
       onClick: () => {
         overlays.showMoreMenu(opMoreBtn, {
@@ -2019,17 +2033,13 @@ function ensureShell() {
     rightReopenBtn,
   ]);
 
-  appEl.append(
-    globalHeaderEl,
-    activeShell,
-    mobileDockEl,
-    mountDemoSwitcher
-      ? mountDemoSwitcher(store, {
-          activeSlug: 'obsidian-bordeaux',
-          onOpenAuth: (tab) => overlays.openAuthModal(tab),
-        })
-      : null
-  );
+  appEl.append(globalHeaderEl, activeShell, mobileDockEl);
+  if (mountDemoSwitcher) {
+    appEl.append(mountDemoSwitcher(store, {
+      activeSlug: 'obsidian-bordeaux',
+      onOpenAuth: (tab) => overlays.openAuthModal(tab),
+    }));
+  }
 
   window.addEventListener(
     'scroll',
@@ -2053,7 +2063,6 @@ appEl.appendChild(toastHost);
 function applyResolvedTheme() {
   const resolved = store.getResolvedTheme();
   document.documentElement.dataset.theme = resolved;
-  document.documentElement.style.colorScheme = resolved === 'light' ? 'light' : 'dark';
 }
 
 if (window.matchMedia) {

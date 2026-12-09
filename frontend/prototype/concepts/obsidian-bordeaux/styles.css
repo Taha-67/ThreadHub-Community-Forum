@@ -7,6 +7,7 @@
 
 :root,
 [data-theme="oled"] {
+  color-scheme: dark;
   --bg-canvas: #000000;
   --bg-surface: #080607;
   --bg-panel: #0e0a0c;
@@ -21,6 +22,7 @@
 
   --accent: #8e1f36;
   --accent-hover: #a62641;
+  --accent-ink: #ef8a9f;
   --accent-soft: rgba(142, 31, 54, 0.16);
   --border-subtle: rgba(255, 224, 232, 0.08);
   --border-default: rgba(255, 224, 232, 0.13);
@@ -31,6 +33,7 @@
   --caution-bg: rgba(168, 28, 46, 0.16);
   --caution-border: rgba(224, 96, 114, 0.36);
   --caution-text: #ffc8d0;
+  --shadow-float: rgba(0, 0, 0, 0.58);
 
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -46,6 +49,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg-canvas: #0f0c0e;
   --bg-surface: #161215;
   --bg-panel: #1d171a;
@@ -57,6 +61,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg-canvas: #f6f4f5;
   --bg-surface: #ffffff;
   --bg-panel: #f0eced;
@@ -71,6 +76,7 @@
 
   --accent: #80182e;
   --accent-hover: #982039;
+  --accent-ink: #8c233b;
   --accent-soft: rgba(128, 24, 46, 0.1);
   --border-subtle: rgba(25, 18, 20, 0.09);
   --border-default: rgba(25, 18, 20, 0.14);
@@ -81,6 +87,12 @@
   --caution-bg: rgba(185, 28, 46, 0.08);
   --caution-border: rgba(185, 28, 46, 0.3);
   --caution-text: #8c1626;
+  --shadow-float: rgba(54, 27, 37, 0.18);
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 body {
@@ -1504,6 +1516,7 @@ body {
   flex-shrink: 0;
   display: inline-flex;
   border-radius: 50%;
+  text-decoration: none;
 }
 
 .comment-avatar {
@@ -1903,12 +1916,28 @@ body {
   color: var(--text-secondary);
 }
 
+.rc-author-head .th-member-link {
+  max-width: 100%;
+}
+
+.rc-author-head .th-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rc-author-head .th-member-handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rc-stat-strip {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #df7b8e;
+  color: var(--accent-ink);
 }
 
 /* =========================================================
@@ -2265,7 +2294,7 @@ body {
   color: var(--text-ivory);
   font-size: 12.5px;
   font-weight: 600;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 18px 44px var(--shadow-float);
 }
 
 @media (max-width: 767px) {

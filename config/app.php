@@ -30,6 +30,7 @@ return [
     ],
     'security' => [
         'password_min_length' => 12,
+        'local_password_min_length' => 8,
         'username_change_cooldown_days' => 14,
         'reset_token_ttl_seconds' => 1800,
         'login_throttle' => [
@@ -83,7 +84,7 @@ return [
         'reply_visual_depth_mobile' => 2,
     ],
     'mail' => [
-        'driver' => 'mailpit', // 'mailpit' | 'smtp' | 'log' (local/demo only)
+        'driver' => 'mailpit', // 'mailpit' | 'smtp' | 'capture' (local loopback) | 'log' (local/demo diagnostic)
         'host' => '127.0.0.1',
         'port' => 1025,
         'username' => '',

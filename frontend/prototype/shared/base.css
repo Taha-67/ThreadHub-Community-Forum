@@ -327,9 +327,8 @@ dialog::backdrop {
   transition: opacity 140ms ease;
 }
 
-.comment-main:hover .comment-secondary-actions,
-.comment-main:focus-within .comment-secondary-actions,
-.comment-main.is-menu-open .comment-secondary-actions {
+.comment-card-surface:hover .comment-secondary-actions,
+.comment-card-surface:focus-within .comment-secondary-actions {
   opacity: 1;
 }
 
@@ -377,7 +376,9 @@ dialog::backdrop {
   --th-muted: var(--text-muted, #8e8086);
   --th-accent: var(--accent, #9d243b);
   --th-accent-bright: var(--accent-hover, #c23650);
-  --th-accent-soft: var(--accent-tint, rgba(157, 36, 59, 0.16));
+  --th-accent-soft: var(--accent-soft, rgba(157, 36, 59, 0.16));
+  --th-accent-ink: var(--accent-ink, #ef8a9f);
+  --th-shadow-float: var(--shadow-float, rgba(0, 0, 0, 0.58));
   --th-hairline: var(--border-subtle, rgba(255, 232, 238, 0.08));
   --th-hairline-strong: var(--border-strong, rgba(255, 232, 238, 0.16));
   --th-logo-primary: #e8dee2;
@@ -480,17 +481,17 @@ dialog::backdrop {
   font-size: 0.88em;
   padding: 0.12em 0.42em;
   border-radius: 5px;
-  background: rgba(255, 224, 232, 0.07);
-  border: 1px solid rgba(255, 224, 232, 0.1);
-  color: #f3dce2;
+  background: var(--th-hover);
+  border: 1px solid var(--th-hairline);
+  color: var(--th-text);
 }
 
 .th-code-block {
   margin: 0.9rem 0;
   border-radius: 10px;
   overflow: hidden;
-  background: #070506;
-  border: 1px solid rgba(255, 224, 232, 0.1);
+  background: var(--th-surface);
+  border: 1px solid var(--th-hairline);
 }
 
 .th-code-head {
@@ -498,15 +499,15 @@ dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  border-bottom: 1px solid rgba(255, 224, 232, 0.07);
-  background: rgba(157, 36, 59, 0.08);
+  border-bottom: 1px solid var(--th-hairline);
+  background: var(--th-accent-soft);
 }
 
 .th-code-lang {
   font-family: var(--th-font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: #df9daa;
+  color: var(--th-accent-ink);
 }
 
 .th-code-pre {
@@ -516,11 +517,11 @@ dialog::backdrop {
   font-family: var(--th-font-mono);
   font-size: 12.5px;
   line-height: 1.58;
-  color: #ebe2e5;
+  color: var(--th-text-2);
 }
 
 .mention-token {
-  color: #ef8a9f;
+  color: var(--th-accent-ink);
   font-weight: 500;
   text-decoration: none;
   border-bottom: 1px solid rgba(239, 138, 159, 0.28);
@@ -530,9 +531,9 @@ dialog::backdrop {
 }
 
 .mention-token:hover {
-  color: #ffd5de;
-  border-bottom-color: rgba(255, 213, 222, 0.72);
-  background: rgba(157, 36, 59, 0.18);
+  color: var(--th-accent-ink);
+  border-bottom-color: currentColor;
+  background: var(--th-accent-soft);
 }
 
 .th-navigable-card {
@@ -662,8 +663,8 @@ dialog::backdrop {
 
 .th-ghost-btn:hover,
 .th-ghost-btn-sm:hover {
-  background: rgba(255, 232, 238, 0.08);
-  border-color: rgba(255, 232, 238, 0.24);
+  background: var(--th-hover);
+  border-color: var(--th-hairline-strong);
 }
 
 .th-danger-btn {
@@ -681,7 +682,7 @@ dialog::backdrop {
   background: none;
   border: none;
   padding: 2px 0;
-  color: #ef8a9f;
+  color: var(--th-accent-ink);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
@@ -720,12 +721,21 @@ dialog::backdrop {
   box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid var(--th-hairline-strong);
-  background: #080607;
+  background: var(--th-surface);
   color: var(--th-text);
   font-family: var(--th-font-sans);
   font-size: 14px;
   padding: 10px 12px;
   transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.th-input::placeholder,
+.th-textarea::placeholder,
+.th-inline-textarea::placeholder,
+.th-picker-search::placeholder,
+.th-cmd-input::placeholder {
+  color: var(--th-muted);
+  opacity: 1;
 }
 
 .th-input:focus,
@@ -764,9 +774,9 @@ dialog::backdrop {
 .th-form-error {
   padding: 9px 12px;
   border-radius: 9px;
-  background: rgba(185, 28, 46, 0.16);
-  border: 1px solid rgba(244, 114, 128, 0.36);
-  color: #ffc8ce;
+  background: var(--caution-bg, rgba(185, 28, 46, 0.16));
+  border: 1px solid var(--caution-border, rgba(244, 114, 128, 0.36));
+  color: var(--caution-text, #ffc8ce);
   font-size: 12.5px;
   line-height: 1.4;
 }
@@ -778,7 +788,7 @@ dialog::backdrop {
   background: var(--bg-panel, #100c0e);
   border: 1px solid var(--border-strong, var(--th-hairline-strong));
   border-radius: 14px;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 22px 54px var(--th-shadow-float);
   color: var(--th-text);
   padding: 12px;
 }
@@ -792,7 +802,7 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -22px 56px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 -22px 56px var(--th-shadow-float);
   animation: thSheetUp 190ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -847,6 +857,22 @@ dialog::backdrop {
   gap: 2px;
 }
 
+.th-context-menu {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 24px);
+  min-width: min(190px, calc(100vw - 24px));
+  overflow: auto;
+}
+
+.th-context-menu .th-menu-item {
+  flex: 0 0 auto;
+}
+
+.th-context-menu .th-menu-item:focus-visible {
+  outline: 2px solid var(--th-accent-bright);
+  outline-offset: -2px;
+}
+
 .th-menu-item {
   width: 100%;
   display: flex;
@@ -866,8 +892,9 @@ dialog::backdrop {
   background: var(--th-hover);
 }
 
-.th-menu-item.is-danger {
-  color: #ff99a4;
+.th-menu-item.is-danger,
+.th-menu-item.is-danger:hover {
+  color: var(--caution-text, #ff99a4);
 }
 
 .th-member-hovercard {
@@ -2757,7 +2784,7 @@ dialog::backdrop {
   font-family: var(--th-font-mono);
   font-size: 10.5px;
   letter-spacing: 0.1em;
-  color: #e18499;
+  color: var(--th-accent-ink);
   margin-bottom: 10px;
 }
 
@@ -3788,7 +3815,6 @@ dialog::backdrop {
 [data-theme="light"] .th-menu-item:hover,
 [data-theme="light"] .th-cmd-row.is-active {
   background: #f5f2f3;
-  color: #191214;
 }
 
 [data-theme="light"] .th-cmd-row-badge,

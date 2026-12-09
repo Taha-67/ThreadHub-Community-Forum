@@ -8,7 +8,7 @@ use ThreadHub\AppException;
 use ThreadHub\Config;
 
 /**
- * Outbound mailer supporting Mailpit, authenticated SMTP (via PHPMailer), and local-only log sink.
+ * Outbound mailer supporting Mailpit, authenticated SMTP, and private loopback capture.
  * Never enables SMTPDebug and never exposes raw reset tokens, SMTP passwords, or email bodies in exceptions/app.log.
  */
 final class Mailer
@@ -30,6 +30,11 @@ final class Mailer
 
         if ($driver === 'log') {
             $this->writeLocalLog($toEmail, $toName, $fromAddress, $fromName, $subject, $textBody);
+            throw new AppException('The diagnostic log does not deliver email.', 500);
+        }
+
+        if ($driver === 'capture') {
+            $this->captureLocally($toEmail, $subject, $textBody);
             return;
         }
 
@@ -96,6 +101,28 @@ final class Mailer
         }
     }
 
+    private function captureLocally(string $toEmail, string $subject, string $textBody): void
+    {
+        $env = strtolower(trim((string) $this->config->get('app.env')));
+        $client = $_SERVER['REMOTE_ADDR'] ?? '';
+        if ($env !== 'local' || !in_array($client, ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true)) {
+            throw new AppException('Local mail capture requires a loopback request in the local environment.', 500);
+        }
+
+        // This fixed directory is outside the web root and Apache denies direct access to storage.
+        $directory = dirname(__DIR__, 2) . '/storage/logs';
+        if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw new AppException('Unable to initialize the local mail capture directory.', 500);
+        }
+        $path = $directory . '/mail-capture.txt';
+        $entry = sprintf("[%s UTC] To: %s | Subject: %s\n%s\n\n", gmdate('Y-m-d H:i:s'),
+            $this->sanitizeHeader($toEmail), $this->sanitizeHeader($subject), $textBody);
+        if (@file_put_contents($path, $entry, FILE_APPEND | LOCK_EX) !== strlen($entry)) {
+            throw new AppException('Unable to write the local mail capture.', 500);
+        }
+        @chmod($path, 0600);
+    }
+
     private function writeLocalLog(
         string $toEmail,
         ?string $toName,
@@ -153,7 +180,7 @@ final class Mailer
 
         if (!class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
             throw new AppException(
-                'PHPMailer dependency is not installed. Run "composer install" or use MAIL_DRIVER=log for local testing.',
+                'PHPMailer dependency is not installed. Run "composer install" or use MAIL_DRIVER=capture for local testing.',
                 500
             );
         }

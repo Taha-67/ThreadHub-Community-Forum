@@ -12,7 +12,7 @@ return [
         'debug' => false,
         // Set explicitly if auto-detection differs under a reverse proxy or alias:
         // 'base_path' => '/ThreadHub-Community-Forum/public',
-        // 'url' => 'http://localhost/ThreadHub-Community-Forum/public',
+        // 'url' => 'http://localhost', // Origin only. Set the subdirectory with base_path.
     ],
     'db' => [
         'host' => '127.0.0.1',
@@ -23,7 +23,7 @@ return [
         'require_schema_version' => '2.0.0',
     ],
     'mail' => [
-        'driver' => 'mailpit',
+        'driver' => 'mailpit', // Local browser inbox. Use capture explicitly for file-based testing.
         'host' => '127.0.0.1',
         'port' => 1025,
         'username' => '',

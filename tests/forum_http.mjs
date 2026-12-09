@@ -12,7 +12,6 @@ assert(identity.ok, 'The listening PHP server must advertise its test schema.');
 assert.equal((await identity.json()).database, database, 'The PHP server must use the same isolated schema as the HTTP tests.');
 
 const api = (name) => `api/${name}.php`;
-const makePassword = () => 'Test-' + randomBytes(16).toString('hex');
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class BrowserSession {
@@ -52,7 +51,7 @@ const newMember = async () => {
   const client = new BrowserSession();
   const username = 'http_' + randomBytes(5).toString('hex');
   const email = username + '@example.test';
-  const password = makePassword();
+  const password = 'classday';
   await client.send(api('auth'));
   await client.send(api('auth'), { action: 'register', username, email, display_name: 'HTTP verification', password, password_confirm: password, role: 'admin' }, 201);
   const signedIn = await client.signIn(username, password);
@@ -107,6 +106,10 @@ assert.equal((await new BrowserSession().send(countedThread)).thread.views, firs
 const root = await b.client.send(api('replies'), {
   thread_id: first.id, content: `Reply for @${a.username} about the indoor plan.`,
 }, 201);
+await a.client.send(api('replies'), { thread_id: first.id, content: ' \n\t\u00a0\u2003' }, 422);
+await a.client.send(api('replies'), { action: 'edit', reply_id: root.id, content: 'Forbidden edit' }, 403);
+await a.client.send(api('replies'), { action: 'delete', reply_id: root.id }, 403);
+await guest.send(api('replies'), { thread_id: first.id, content: 'Guest reply' }, 401);
 const child = await a.client.send(api('replies'), {
   thread_id: first.id, parent_id: root.id, content: 'A nested reply with a catalog animation 🎉', catalog_gif: 'gif_angry_102',
 }, 201);
@@ -156,6 +159,23 @@ const prefs = await secondA.send(api('preferences'));
 assert.deepEqual([prefs.theme, prefs.left_sidebar_collapsed, prefs.right_sidebar_collapsed], ['dark', true, true]);
 const profile = await a.client.send(api('profile'), { display_name: 'Updated member', bio: 'Verification bio', username_color: '#90D4B0' });
 assert.equal(profile.display_name, 'Updated member');
+const svg = new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'], { type: 'image/svg+xml' });
+const invalidDiscussion = new FormData();
+invalidDiscussion.set('title', 'Invalid image test');
+invalidDiscussion.set('category_id', '1');
+invalidDiscussion.set('content', 'Only approved formats are accepted.');
+invalidDiscussion.set('media', svg, 'image.svg');
+await a.client.send(api('threads'), invalidDiscussion, 422);
+const avatarForm = new FormData();
+avatarForm.set('avatar', svg, 'avatar.svg');
+await a.client.send(api('profile'), avatarForm, 422);
+avatarForm.set('avatar', new Blob([image], { type: 'image/jpeg' }), 'avatar.jpg');
+const avatar = await a.client.send(api('profile'), avatarForm);
+assert.equal((await fetch(new URL(avatar.avatar_url, base))).headers.get('content-type'), 'image/jpeg');
+assert.equal((await secondA.send(api('auth'))).user.avatar_url, avatar.avatar_url);
+const removedAvatar = await a.client.send(api('profile'), { remove_avatar: true });
+assert.equal(removedAvatar.avatar_url, null);
+assert.equal((await fetch(new URL(avatar.avatar_url, base))).status, 404);
 assert((await secondA.send(api('my-posts'))).replies.items.some((row) => row.id === child.id));
 assert((await guest.send(api('search-suggest') + '?q=' + encodeURIComponent('@' + a.username))).members.some((member) => member.id === profile.id));
 
@@ -190,18 +210,26 @@ const recovery = new BrowserSession();
 await recovery.send(api('auth'));
 const generic = await recovery.send('forgot-password.php', { email: 'missing-' + a.email });
 assert.deepEqual(await recovery.send('forgot-password.php', { email: a.email }), generic);
+const linkPattern = /https?:\/\/\S+\/reset-password\.php#token=[a-f0-9]{64}/;
 let link;
-const mailpit = new URL('http://127.0.0.1:8025/');
-for (let i = 0; !link && i < 40; i++) {
-  const mail = await (await fetch(new URL('api/v1/messages', mailpit))).json();
-  const match = (mail.messages ?? []).find((message) => message.To.some((recipient) => recipient.Address === a.email));
-  if (match) {
-    const content = await (await fetch(new URL('api/v1/message/' + match.ID, mailpit))).json();
-    link = content.Text.match(/https?:\/\/\S+\/reset-password\.php#token=[a-f0-9]{64}/)?.[0];
+if (process.env.MAIL_DRIVER === 'capture') {
+  const captured = await readFile('storage/logs/mail-capture.txt', 'utf8');
+  const message = captured.split(/(?=^\[\d{4}-\d{2}-\d{2} [\d:]+ UTC\] To: )/m)
+    .find((entry) => entry.split('\n', 1)[0].includes(`To: ${a.email} | Subject:`));
+  link = message?.match(linkPattern)?.[0];
+} else {
+  const mailpit = new URL('http://127.0.0.1:8025/');
+  for (let i = 0; !link && i < 40; i++) {
+    const mail = await (await fetch(new URL('api/v1/messages', mailpit))).json();
+    const match = (mail.messages ?? []).find((message) => message.To.some((recipient) => recipient.Address === a.email));
+    if (match) {
+      const content = await (await fetch(new URL('api/v1/message/' + match.ID, mailpit))).json();
+      link = content.Text.match(linkPattern)?.[0];
+    }
+    if (!link) await delay(100);
   }
-  if (!link) await delay(100);
 }
-assert(link, 'Mailpit captured an actual reset email');
+assert(link, 'Local mail capture contains a reset email for the registered account');
 const resetUrl = new URL(link);
 const token = new URLSearchParams(resetUrl.hash.slice(1)).get('token');
 assert.equal(resetUrl.search, '');
@@ -209,13 +237,21 @@ assert.equal(resetUrl.origin, base.origin);
 const resetPage = await fetch(resetUrl);
 assert.equal(resetPage.headers.get('referrer-policy'), 'no-referrer');
 assert(resetPage.headers.get('cache-control').includes('no-store'));
-const nextPassword = makePassword();
+const nextPassword = 'newclass';
 await recovery.send('reset-password.php', { token, password: nextPassword, password_confirm: nextPassword });
 assert.equal((await secondA.send(api('auth'))).authenticated, false);
 await recovery.send(api('auth'));
 await recovery.send('reset-password.php', { token, password: nextPassword, password_confirm: nextPassword }, 422);
 await recovery.signIn(a.username, a.password, 401);
 await recovery.signIn(a.email, nextPassword);
+const change = { action: 'change_password', current_password: nextPassword, password: 'finalday', password_confirm: 'finalday' };
+await recovery.send(api('profile'), { ...change, current_password: 'wrong-password' }, 422);
+await secondA.signIn(a.email, nextPassword);
+await recovery.send(api('profile'), change);
+assert.equal((await secondA.send(api('auth'))).authenticated, false);
+assert.equal((await recovery.send(api('auth'), { action: 'logout' })).authenticated, false);
+await recovery.signIn(a.username, nextPassword, 401);
+await recovery.signIn(a.username, change.password);
 assert.equal((await recovery.send(api('auth'), { action: 'logout' })).authenticated, false);
 await recovery.send(api('save'), undefined, 401);
 
@@ -223,4 +259,4 @@ for (const path of ['C:/xampp/apache/logs/threadhub-access.log', 'C:/xampp/apach
   const log = await readFile(path, 'utf8').catch((error) => error.code === 'ENOENT' ? '' : Promise.reject(error));
   assert(!log.includes(token), 'Reset credential appeared in an application or Apache log');
 }
-console.log('HTTP integration passed: session and roles, CRUD and nesting, votes and saves, uploads and GIFs, profile, search, notifications, and Mailpit recovery.');
+console.log('HTTP integration passed: session and roles, CRUD and nesting, votes and saves, uploads and GIFs, profile, search, notifications, recovery and password changes.');

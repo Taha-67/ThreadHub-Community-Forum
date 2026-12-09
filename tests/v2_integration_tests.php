@@ -49,6 +49,7 @@ $dbUser = trim((string) (getenv('THREADHUB_V2_TEST_USER') ?: ''));
 $dbPass = (string) (getenv('THREADHUB_V2_TEST_PASS') ?: '');
 $dbHost = trim((string) (getenv('THREADHUB_V2_TEST_HOST') ?: '127.0.0.1'));
 $dbPort = (int) (getenv('THREADHUB_V2_TEST_PORT') ?: 3306);
+$mailDriver = getenv('MAIL_DRIVER') === 'capture' ? 'capture' : 'mailpit';
 
 if ($dbName === '' || $dbUser === '') {
     fwrite(STDERR, "Set THREADHUB_V2_TEST_DB=threadhub_v2_test and THREADHUB_V2_TEST_USER=threadhub_app.\n");
@@ -92,7 +93,7 @@ $appOverrides = [
         'storage_dir' => $tmpStorage . '/uploads',
     ],
     'mail' => [
-        'driver' => 'mailpit',
+        'driver' => $mailDriver,
         'host' => '127.0.0.1',
         'port' => 1025,
     ],
@@ -339,7 +340,7 @@ v2Check('T-01..T-03: Registration, login, DB rate_limits throttle, session_versi
 
     assertEq('Alice Mercer', $state['alice']['display_name']);
     assertThrows(ValidationException::class, fn () => $auth->register('alice_dev', 'other@example.test', 'SuperSecure123!', 'SuperSecure123!'));
-    assertThrows(ValidationException::class, fn () => $auth->register('shortpw_u', 'short@example.test', 'TooShort11!', 'TooShort11!'));
+    assertThrows(ValidationException::class, fn () => $auth->register('shortpw_u', 'short@example.test', 'shortpw', 'shortpw'));
 
     $logged = $auth->login('alice@example.test', 'SuperSecure123!', '10.0.0.10', true);
     assertEq($state['alice']['id'], $logged['id']);
@@ -754,6 +755,20 @@ v2Check('T-14: All 6 achievement badges, idempotent user_badges, accurate Profil
 // T-15: Recovery through Mailpit, with an isolated account and reset credential.
 function recoveryMailToken(string $email, ?string $previous = null): string
 {
+    if (getenv('MAIL_DRIVER') === 'capture') {
+        $capture = file_get_contents(dirname(__DIR__) . '/storage/logs/mail-capture.txt');
+        $messages = preg_split('/(?=^\[\d{4}-\d{2}-\d{2} [\d:]+ UTC\] To: )/m', $capture ?: '');
+        foreach (array_reverse($messages) as $message) {
+            $header = explode("\n", $message, 2)[0];
+            if (str_contains($header, "To: {$email} | Subject:")
+                && preg_match('/reset-password\.php#token=([a-f0-9]{64})/', $message, $match) === 1
+                && $match[1] !== $previous) {
+                return $match[1];
+            }
+        }
+        throw new RuntimeException('The private local capture did not contain a recovery link.');
+    }
+
     for ($attempt = 0; $attempt < 30; $attempt++) {
         $messages = @file_get_contents('http://127.0.0.1:8025/api/v1/messages');
         foreach (json_decode($messages ?: '{}', true)['messages'] ?? [] as $message) {
@@ -785,8 +800,29 @@ v2Check('T-15: PasswordResetService anti-enumeration, SHA-256 hash, no app.log l
     $appLog = $rootDir . '/storage/logs/app.log';
     $appLogBeforeLen = is_file($appLog) ? filesize($appLog) : 0;
 
-    $rUnknown = $passwordReset->requestReset('does_not_exist@example.test', '10.0.0.55');
-    $rKnown = $passwordReset->requestReset($email, '10.0.0.55');
+    $offlineConfig = new \ThreadHub\Config(['mail' => ['driver' => 'mailpit', 'host' => '127.0.0.1', 'port' => unusedLoopbackPort()]]);
+    $offlineRecovery = new PasswordResetService($pdo, $offlineConfig, new Mailer($offlineConfig));
+    $offlineUnknown = $offlineRecovery->requestReset('no_offline_account@example.test', '10.0.0.53');
+    assertEq($offlineUnknown, $offlineRecovery->requestReset($email, '10.0.0.53'), 'A transport failure must retain the generic response');
+    $deadToken = $pdo->prepare('SELECT used_at FROM password_reset_tokens WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+    $deadToken->execute([$uid]);
+    assertCond(is_string($deadToken->fetchColumn()), 'The undelivered recovery token is revoked');
+
+    $requestReset = static function (string $address, string $ip) use ($passwordReset): array {
+        $remote = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        try {
+            return $passwordReset->requestReset($address, $ip);
+        } finally {
+            if ($remote === null) {
+                unset($_SERVER['REMOTE_ADDR']);
+            } else {
+                $_SERVER['REMOTE_ADDR'] = $remote;
+            }
+        }
+    };
+    $rUnknown = $requestReset('does_not_exist@example.test', '10.0.0.55');
+    $rKnown = $requestReset($email, '10.0.0.55');
     assertEq($rUnknown, $rKnown, 'Anti-enumeration requires identical responses');
 
     $rawToken = recoveryMailToken($email);
@@ -810,7 +846,7 @@ v2Check('T-15: PasswordResetService anti-enumeration, SHA-256 hash, no app.log l
     assertThrows(ValidationException::class, fn () => $passwordReset->consumeReset($rawToken, 'BrandNewPass123!', 'BrandNewPass123!'));
 
     // Request fresh token, verify valid, consume atomically
-    $passwordReset->requestReset($email, '10.0.0.56');
+    $requestReset($email, '10.0.0.56');
     $freshToken = recoveryMailToken($email, $rawToken);
     assertCond(is_string($freshToken) && $freshToken !== $rawToken, 'Fresh token issued');
     assertEq(true, $passwordReset->verifyToken($freshToken));

@@ -13,6 +13,7 @@ import {
   renderFormattedText,
   attachCardNavigation,
   readClipboardOrFileImage,
+  newPasswordError,
 } from './ui-helpers.js';
 
 const V_ICONS = {
@@ -175,9 +176,10 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
     let studioError = '';
 
     const previewCard = el('div', { className: 'th-live-preview-card' });
-    const statusLine = el('div', { className: 'th-form-error', hidden: true });
+    const statusLine = el('div', { className: 'th-form-error', role: 'status', hidden: true });
 
     const renderLivePreview = () => {
+      removeAvatarBtn.hidden = !draftAvatar;
       const chosenHex =
         (colors.find((p) => p.id === draftColorId) || colors[0]).hex;
       previewCard.innerHTML = '';
@@ -205,6 +207,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
       className: 'visually-hidden',
       onChange: async (e) => {
         const f = e.target.files?.[0];
+        e.target.value = '';
         if (!f) return;
         try {
           draftAvatar = await readClipboardOrFileImage(f);
@@ -228,6 +231,16 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
       },
       [svgIcon(V_ICONS.upload, { size: 15 }), el('span', {}, 'Upload photo')]
     );
+
+    const removeAvatarBtn = el('button', {
+      type: 'button', className: 'th-ghost-btn',
+      onClick: () => {
+        draftAvatar = null;
+        studioError = '';
+        statusLine.hidden = true;
+        renderLivePreview();
+      },
+    }, 'Remove photo');
 
     const pasteZone = el(
       'div',
@@ -335,7 +348,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
           ]),
           el('label', { className: 'th-field-label' }, ['Community Bio', bioInput]),
           el('div', { className: 'th-field-label' }, [el('span', {}, 'Accessible Username Tint'), swatchRow]),
-          el('div', { className: 'th-avatar-upload-row' }, [fileInput, uploadBtn, pasteZone]),
+          el('div', { className: 'th-avatar-upload-row' }, [fileInput, uploadBtn, removeAvatarBtn, pasteZone]),
           statusLine,
           el('div', { className: 'th-studio-actions' }, [
             el(
@@ -356,7 +369,7 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
                     bio: draftBio,
                     specialty: draftSpecialty,
                     nameColorId: draftColorId,
-                    avatar: draftAvatar,
+                    avatar: draftAvatar === targetUser.avatar ? undefined : draftAvatar,
                   });
                   button.disabled = false;
                   if (result?.error) {
@@ -427,6 +440,39 @@ export function buildMemberProfileView(store, { showBackButton = true, showEyebr
         el('div', { className: 'th-studio-title' }, 'Change username'),
         el('label', { className: 'th-field-label' }, ['Username', username]),
         el('label', { className: 'th-field-label' }, ['Current password', password]),
+        status, save,
+      ]));
+    }
+    if (store.changePassword) {
+      const minimum = store.passwordMinLength;
+      const current = el('input', { className: 'th-input', type: 'password', autocomplete: 'current-password', required: true });
+      const password = el('input', { className: 'th-input', type: 'password', autocomplete: 'new-password', required: true });
+      const confirmation = el('input', { className: 'th-input', type: 'password', autocomplete: 'new-password', required: true });
+      const status = el('p', { className: 'th-form-error', role: 'status', hidden: true });
+      const save = el('button', { className: 'th-accent-btn', type: 'submit' }, 'Change password');
+      studioContainer.append(el('form', {
+        className: 'th-profile-studio',
+        onSubmit: async (event) => {
+          event.preventDefault();
+          if (save.disabled) return;
+          const error = newPasswordError(password.value, minimum)
+            || (password.value !== confirmation.value ? 'Passwords do not match.' : '');
+          status.textContent = error;
+          status.hidden = !error;
+          if (error) return;
+          save.disabled = true;
+          const result = await store.changePassword(current.value, password.value, confirmation.value);
+          save.disabled = false;
+          if (!result.ok) {
+            status.textContent = result.error;
+            status.hidden = false;
+          }
+        },
+      }, [
+        el('div', { className: 'th-studio-title' }, 'Change password'),
+        el('label', { className: 'th-field-label' }, ['Current password', current]),
+        el('label', { className: 'th-field-label' }, [`New password (${minimum}+ chars)`, password]),
+        el('label', { className: 'th-field-label' }, ['Confirm new password', confirmation]),
         status, save,
       ]));
     }

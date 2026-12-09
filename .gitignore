@@ -33,6 +33,7 @@ vendor/
 test-results/
 playwright-report/
 /playwright/.auth/
+/.codex-attachments/
 
 # Operating system files
 .DS_Store

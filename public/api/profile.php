@@ -39,7 +39,19 @@ if (Request::method() === 'POST') {
         Response::json(['ok' => true, 'data' => $updated]);
     }
 
-    throw new ValidationException(['action' => 'Unsupported profile action. Use update_profile or change_username.']);
+    if ($action === 'change_password') {
+        $app->auth()->changePassword(
+            (int) $user['id'],
+            (string) ($body['current_password'] ?? ''),
+            (string) ($body['password'] ?? ''),
+            (string) ($body['password_confirm'] ?? ''),
+            Request::clientIp()
+        );
+        Response::sendNoCacheNoReferrerHeaders();
+        Response::json(['ok' => true, 'data' => ['csrf_token' => csrf_token()]]);
+    }
+
+    throw new ValidationException(['action' => 'Unsupported profile action.']);
 }
 
 $viewerId = $currentUser['id'] ?? null;

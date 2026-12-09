@@ -12,14 +12,17 @@ $authModes = [
 ];
 $assetBase = app_url('ui/');
 $returnTo = !empty($redirect) ? \ThreadHub\Http\Response::safeRedirectTarget($GLOBALS['threadhub_config'], $redirect) : '';
+$savedTheme = $userPreferences['theme'] ?? '';
+$theme = in_array($savedTheme, ['oled', 'dark', 'light'], true) ? $savedTheme : 'oled';
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 ?>
 <!doctype html>
-<html lang="en" data-theme="oled">
+<html lang="en" data-theme="<?= e($theme) ?>" data-saved-theme="<?= e($savedTheme) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>ThreadHub</title>
+    <script src="<?= e(app_url('theme-init.js')) ?>"></script>
     <link rel="icon" type="image/svg+xml" href="<?= e($assetBase . 'shared/threadhub.svg') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +35,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-sr
     <div id="app"
          data-forum-root="<?= e(app_url()) ?>"
          data-forum-store="<?= e(app_url('forum-store.js')) ?>"
+         data-password-min-length="<?= e((string) $GLOBALS['threadhub_config']->passwordMinLength()) ?>"
          data-initial-view="<?= e($legacyViews[$safeTemplate] ?? '') ?>"
          data-initial-thread="<?= e($thread['id'] ?? '') ?>"
          data-initial-user="<?= e($profile['username'] ?? '') ?>"

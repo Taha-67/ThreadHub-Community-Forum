@@ -68,6 +68,15 @@ final class Config
         return in_array($environment, ['production', 'prod'], true);
     }
 
+    public function passwordMinLength(): int
+    {
+        if (strtolower(trim((string) $this->get('app.env'))) === 'local') {
+            return max(8, (int) $this->get('security.local_password_min_length', 8));
+        }
+
+        return max(12, (int) $this->get('security.password_min_length', 12));
+    }
+
     /**
      * Parse an optional .env file safely without shell execution or external dependencies,
      * mapping recognized environment keys onto config paths.
