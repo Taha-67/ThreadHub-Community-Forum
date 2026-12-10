@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 92" width="560" height="92" role="img" aria-label="06 SPECIFICATION &amp; LICENSING — Documented end to end.">
+  <defs>
+    <linearGradient id="sec-06m-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14080e"/>
+      <stop offset="1" stop-color="#070406"/>
+    </linearGradient>
+    <linearGradient id="sec-06m-line" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="540" y2="0">
+      <stop offset="0" stop-color="#ef8a9f" stop-opacity=".9"/>
+      <stop offset=".65" stop-color="#8e1f36" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#8e1f36" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eyebrow { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+    .title { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: -0.8px; }
+  </style>
+  <rect x="0.75" y="0.75" width="558.5" height="90.5" rx="14" fill="url(#sec-06m-bg)" stroke="#3e1e2b" stroke-width="1.2"/>
+  <text class="eyebrow" x="20" y="30" font-size="13" letter-spacing="2.3" fill="#c97b93"><tspan fill="#ef8a9f">06</tspan> · SPECIFICATION &amp; LICENSING</text>
+  <text class="title" x="18" y="64" font-size="27" fill="#f5edf0">Documented end to <tspan fill="#ef8a9f">end.</tspan></text>
+  <line x1="20" y1="80" x2="540" y2="80" stroke="url(#sec-06m-line)" stroke-width="1.5"/>
+</svg>

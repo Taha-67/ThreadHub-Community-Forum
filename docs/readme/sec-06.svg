@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 108" width="1200" height="108" role="img" aria-label="06 SPECIFICATION &amp; LICENSING — Documented end to end.">
+  <defs>
+    <linearGradient id="sec-06-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14080e"/>
+      <stop offset=".6" stop-color="#0b0508"/>
+      <stop offset="1" stop-color="#070406"/>
+    </linearGradient>
+    <linearGradient id="sec-06-line" gradientUnits="userSpaceOnUse" x1="28" y1="0" x2="1172" y2="0">
+      <stop offset="0" stop-color="#ef8a9f" stop-opacity=".85"/>
+      <stop offset=".55" stop-color="#8e1f36" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#8e1f36" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sec-06-sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="0">
+      <stop offset="0" stop-color="#ef8a9f"/>
+      <stop offset=".5" stop-color="#f8dce3"/>
+      <stop offset="1" stop-color="#d66886"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .eyebrow { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+    .title { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: -1.1px; }
+    @media (prefers-reduced-motion: reduce) { .pulse-anim { display: none; } }
+  </style>
+  <rect x="0.75" y="0.75" width="1198.5" height="106.5" rx="14" fill="url(#sec-06-bg)" stroke="#3e1e2b" stroke-width="1.2"/>
+  <text class="eyebrow" x="28" y="34" font-size="12.5" letter-spacing="2.8" fill="#c97b93"><tspan fill="#ef8a9f">06</tspan>   SPECIFICATION &amp; LICENSING</text>
+  <text class="eyebrow" x="1172" y="34" text-anchor="end" font-size="11" letter-spacing="2.1" fill="#9c8991">SRS V1 · PROJECT REPORT V2</text>
+  <text class="title" x="26" y="77" font-size="38" fill="#f5edf0">Documented end to <tspan fill="url(#sec-06-sheen)">end.</tspan></text>
+  <line x1="28" y1="95" x2="1172" y2="95" stroke="url(#sec-06-line)" stroke-width="1.4"/>
+  <circle class="pulse-anim" cx="28" cy="95" r="3" fill="#ef8a9f">
+    <animate attributeName="cx" values="28;1080" dur="6.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"/>
+    <animate attributeName="opacity" values="0;.95;0" keyTimes="0;.15;1" dur="6.5s" repeatCount="indefinite"/>
+  </circle>
+</svg>

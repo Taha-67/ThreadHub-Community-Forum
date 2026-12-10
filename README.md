@@ -1,53 +1,215 @@
+<div align="center">
+
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/feed-header-mobile.svg">
-  <img src="docs/readme/feed-header.svg" width="880" alt="ThreadHub, a community discussion forum">
+  <source media="(max-width: 600px)" srcset="docs/readme/banner-mobile.jpg">
+  <img src="docs/readme/banner.jpg" width="860" alt="ThreadHub — Where ideas connect. Discussions branch. Full-stack PHP 8.3 and MariaDB community forum." />
 </picture>
 
-ThreadHub is a full-stack forum built with PHP, PDO, and MariaDB. Start a discussion, follow replies as they branch, and keep track of the conversations you want to return to.
+<br/>
+<br/>
 
-<a href="https://threadhub.alwaysdata.net/">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/readme/pinned-mobile.svg">
-    <img src="docs/readme/pinned.svg" width="880" alt="Pinned discussion. Open the live ThreadHub forum backed by PHP and MariaDB.">
-  </picture>
-</a>
+<img src="docs/readme/icon.png" width="92" alt="ThreadHub" />
 
-[Live forum](https://threadhub.alwaysdata.net/) · [Static preview](https://taha-67.github.io/ThreadHub-Community-Forum/) · [Local setup](docs/FRONTEND_HANDOFF.md#database-import) · [v2.0.0 release](https://github.com/Taha-67/ThreadHub-Community-Forum/releases/tag/v2.0.0)
+# ThreadHub
 
-## Explore the forum
+A full-stack community discussion forum built with PHP 8.3, PDO, and MariaDB.<br/>
+Start focused threads, follow branching replies without losing context, and switch cleanly across four themes.
 
-Browse categories and search discussions, then sign in to post, vote, save a thread, or manage your profile. The live forum stores activity in MariaDB. The GitHub Pages preview uses simulated activity.
+<br/>
 
-<a href="docs/BACKEND_INTEGRATION.md">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/readme/interface-mobile.svg">
-    <img src="docs/readme/interface.svg" width="880" alt="Interface and Functionality. Screens from the PHP discussion feed, mobile Light theme replies, sign-in, member profile, and notification panel. Open the integration guide.">
-  </picture>
-</a>
+<p>
+  <a href="https://threadhub.alwaysdata.net/"><img src="https://img.shields.io/badge/Live-alwaysdata.net-8E1F36?style=for-the-badge&labelColor=12070C&logoColor=F5EDF0&logo=php" alt="Open live ThreadHub forum" /></a>
+  <a href="https://taha-67.github.io/ThreadHub-Community-Forum/"><img src="https://img.shields.io/badge/Preview-GitHub_Pages-4E1324?style=for-the-badge&labelColor=12070C&logoColor=F5EDF0&logo=githubpages" alt="Open static Obsidian Bordeaux preview" /></a>
+  <a href="#local-setup"><img src="https://img.shields.io/badge/Setup-Local_XAMPP-4E1324?style=for-the-badge&labelColor=12070C&logoColor=F5EDF0&logo=mariadb" alt="Local setup instructions" /></a>
+  <a href="https://github.com/Taha-67/ThreadHub-Community-Forum/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/Release-v2.0.0-4E1324?style=for-the-badge&labelColor=12070C&logoColor=F5EDF0&logo=github" alt="Release v2.0.0" /></a>
+</p>
 
-[Desktop feed](docs/readme/desktop-feed.webp) · [Mobile replies](docs/readme/mobile-replies.webp) · [Demo content and sources](docs/COMMUNITY_DEMO.md) · [Asset licenses](frontend/prototype/shared/ASSET_LICENSING.md)
+<sub>
+  <a href="https://threadhub.alwaysdata.net/">Live PHP + MariaDB forum</a> &nbsp;·&nbsp;
+  <a href="https://taha-67.github.io/ThreadHub-Community-Forum/">Static preview</a> &nbsp;·&nbsp;
+  <a href="docs/COMMUNITY_DEMO.md">Demo dataset &amp; sources</a> &nbsp;·&nbsp;
+  <a href="docs/BACKEND_INTEGRATION.md">API contracts</a>
+</sub>
 
-## Run it locally
+<br/>
+<br/>
 
-<a href="docs/FRONTEND_HANDOFF.md#database-import">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/readme/development-mobile.svg">
-    <img src="docs/readme/development.svg" width="880" alt="Installation and Development. Install Composer dependencies, initialize the database, and optionally seed the demonstration. Open the setup instructions.">
-  </picture>
-</a>
+<img src="docs/readme/card-feed.jpg" width="196" alt="Discussion Feed — Seven categories, Featured picks, and Solved answers across 112 seeded threads." />
+<img src="docs/readme/card-replies.jpg" width="196" alt="Chikari Replies — Curved reply connectors, visual depth cap, and Light theme clarity on mobile." />
+<img src="docs/readme/card-search.jpg" width="196" alt="Command Search — Ctrl+K instant palette with @member and #topic prefix routing." />
+<img src="docs/readme/card-identity.jpg" width="196" alt="Profiles and Themes — Reputation XP, six community badges, eight handle tints, and Living Thread sign-in." />
 
-The local development setup uses XAMPP (PHP 8.2+ and MariaDB) with Mailpit (`127.0.0.1:1025` SMTP, `http://127.0.0.1:8025/` web inbox). The hosted installation uses AlwaysData TLS SMTP. Local registration, password changes, and resets accept eight-character passwords in `APP_ENV=local`; production enforces 12 characters.
+</div>
 
-Runtime security relies on PDO prepared statements, Argon2id/bcrypt password hashing, session-bound CSRF tokens, rate limiting, hashed 30-minute single-use recovery tokens, and outside-webroot media storage served through `public/media.php`.
+<br/>
 
-[Local setup](docs/FRONTEND_HANDOFF.md#local-development-in-xampp) · [Run the tests](docs/FRONTEND_HANDOFF.md#verification) · [Apache deployment](docs/BACKEND.md#11-deploy-on-apache-and-php) · [API contracts](docs/BACKEND_INTEGRATION.md)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-01-mobile.svg">
+  <img src="docs/readme/sec-01.svg" width="880" alt="01 Product Tour — Built for branching conversations." />
+</picture>
 
-## Academic specification
+Browse seven topic spaces, filter by **Featured** or **Solved**, and open any thread to read branching replies framed with Chikari-style curved connectors. The **live forum** persists accounts, posts, votes, saves, notifications, and layout preferences in MariaDB; the **GitHub Pages preview** runs the exact same Obsidian Bordeaux interface with local simulated state.
 
-ThreadHub was built for Project 06, Forum or Discussion Board. The Software Requirements Specification and project report document all 20 functional and eight non-functional requirements.
+<div align="center">
 
-[Requirements Word document](SRS/SRS_ThreadHub_v1.docx) · [Requirements PDF](SRS/SRS_ThreadHub_v1.pdf) · [Project report Word](Report/ThreadHub_Project_Report_v2.docx) · [Project report PDF](Report/ThreadHub_Project_Report_v2.pdf)
+<img src="docs/readme/showcase-workspace.jpg" width="860" alt="ThreadHub three-column workspace showing OLED feed, Ctrl+K Command Palette, and Light theme." />
 
-## Licensing
+<br/>
+<br/>
 
-All rights reserved for ThreadHub’s original work. Third-party dependencies and assets retain their respective licenses and attribution. See the [asset licenses and credits](frontend/prototype/shared/ASSET_LICENSING.md) and the dependency license entries in [composer.lock](composer.lock).
+<img src="docs/readme/showcase-composer.jpg" width="860" alt="ThreadHub composer with 730 bundled GIFs, Profile Customization Studio, and Living Thread authentication." />
+
+<br/>
+
+<details>
+<summary><sub><b>Plain screenshots</b> — every screen straight off the running PHP application</sub></summary>
+<br/>
+
+<img src="docs/readme/plain-desktop-feed.jpg" width="400" alt="Desktop OLED feed" />
+<img src="docs/readme/plain-desktop-thread.jpg" width="400" alt="Desktop nested Chikari thread" />
+
+<sub><b>Desktop OLED Feed</b> &nbsp;·&nbsp; <b>Nested Reply Tree</b></sub>
+
+<br/>
+<br/>
+
+<img src="docs/readme/plain-desktop-search.jpg" width="400" alt="Desktop Ctrl+K command search" />
+<img src="docs/readme/plain-desktop-composer.jpg" width="400" alt="Desktop composer with 730-GIF picker" />
+
+<sub><b>Ctrl+K Command Search</b> &nbsp;·&nbsp; <b>Composer &amp; 730-GIF Picker</b></sub>
+
+<br/>
+<br/>
+
+<img src="docs/readme/plain-desktop-profile.jpg" width="400" alt="Desktop member profile and six badges" />
+<img src="docs/readme/plain-desktop-light.jpg" width="400" alt="Desktop Light theme feed" />
+
+<sub><b>Member Profile &amp; Badges</b> &nbsp;·&nbsp; <b>Light Theme</b></sub>
+
+<br/>
+<br/>
+
+<img src="docs/readme/plain-desktop-auth.jpg" width="400" alt="Living Thread authentication scene" />
+<img src="docs/readme/plain-desktop-rules.jpg" width="400" alt="Community handbook, rules, and FAQ" />
+
+<sub><b>Living Thread Auth</b> &nbsp;·&nbsp; <b>Rules &amp; FAQ Handbook</b></sub>
+
+<br/>
+<br/>
+
+<img src="docs/readme/plain-mobile-feed.jpg" width="196" alt="Mobile OLED feed" />
+<img src="docs/readme/plain-mobile-drawer.jpg" width="196" alt="Mobile navigation drawer" />
+<img src="docs/readme/plain-mobile-replies.jpg" width="196" alt="Mobile Light theme replies" />
+<img src="docs/readme/plain-mobile-auth.jpg" width="196" alt="Mobile Living Thread sign-in" />
+
+<sub><b>Mobile Feed</b> &nbsp;·&nbsp; <b>Drawer</b> &nbsp;·&nbsp; <b>Mobile Light Replies</b> &nbsp;·&nbsp; <b>Mobile Auth</b></sub>
+
+</details>
+
+</div>
+
+<br/>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-02-mobile.svg">
+  <img src="docs/readme/sec-02.svg" width="880" alt="02 In Motion — Search, branch, and switch themes." />
+</picture>
+
+<div align="center">
+
+<img src="docs/readme/demo-workflow.gif" width="820" alt="Live recording from ThreadHub: Ctrl+K search for burgundy, opening a solved thread, collapsing and expanding a nested reply branch, and switching between OLED and Light themes." />
+
+<br/>
+
+<sub>Recorded directly from the running PHP 8.3 &amp; MariaDB app: <code>Ctrl+K</code> instant search → nested branch collapse/expand → live <b>OLED / Light</b> theme switch.</sub>
+
+</div>
+
+<br/>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-03-mobile.svg">
+  <img src="docs/readme/sec-03.svg" width="880" alt="03 Capabilities — Everything shipped, nothing simulated." />
+</picture>
+
+### Discussions & Discovery
+
+- **Seven topic categories** (`General`, `Gaming`, `Anime`, `Web Novels`, `Fitness`, `Comics`, `Tech & Setup`) with live thread counts.
+- **Feed views & sorting**: `Everything`, `Featured`, `Solved`, `Saved`, and `My Posts`, sorted by `Recent`, `Top`, or `Discussed`.
+- **Command Palette (`Ctrl+K`)** with `@member` handle lookup, `#category` / `#tag` prefix routing, and full keyboard navigation.
+- **FULLTEXT + `LIKE` fallback** search automatically handles short tokens (`< 3` chars), symbols (`C#`, `C++`, `.NET`), and stopwords.
+- **Collapsible 3-column workspace**: left navigation rail and right **Community Pulse** + **Top Contributors** rail persist per user.
+
+### Nested Replies & Rich Media
+
+- **Chikari curved reply geometry** built from recursive trees and pre-order DFS traversal, sorted `Top`, `New`, or `Oldest`.
+- **Visual depth capping** at `4` levels on desktop and `2` on mobile, with clickable `↳ to @user` context links and branch collapse.
+- **Preserved reply trees**: deleting a parent comment with children inserts a neutral `[deleted comment]` placeholder; leaf deletion prunes empty ancestors cleanly.
+- **Rich composers**: create or edit threads and replies with **`Ctrl+V` clipboard paste**, local uploads up to **5 MB** (`JPEG`, `PNG`, `WebP`, `GIF`).
+- **730 bundled animated GIFs** (Noto Emoji Apache-2.0 & Wikimedia CC) with search, categories, favorites, recents, and a full skin-toned **Emoji Mart** picker.
+
+### Identity, XP & Moderation
+
+- **Reputation ledger**: `+50 XP` per eligible thread and `+20 XP` per eligible reply, guarded by cooldowns, 24-hour caps, self-reply exclusions, and deletion clawbacks.
+- **Six automated badges** (`First Thread`, `Active Replier`, `Problem Solver`, `Rising Member`, `Veteran Member`, `Helpful Voice`) awarded idempotently.
+- **Profile Customization Studio**: edit display name, bio, avatar, and **8 accessible username color presets** with live feed preview (`14-day` handle-change cooldown).
+- **Notifications inbox** deduplicated per `(user_id, event_key)` for replies, `@mentions`, upvotes, and badges with read-state isolation.
+- **Administrator moderation**: promote accounts via `database/promote-admin.php` to feature/unfeature threads or remove threads and replies.
+
+### Themes, Auth & Hardening
+
+- **Four adaptive themes**: **OLED** (default), **Dark**, **Light**, and **System**, synced to MariaDB for members or `localStorage` for guests.
+- **Living Thread authentication**: traced SVG scenes on desktop and portrait mobile viewports with a live password strength meter and `prefers-reduced-motion` support.
+- **Argon2id / bcrypt** (`b64sha256$` fallback) password hashing with automatic transparent rehash on login and `session_version` invalidation.
+- **Fragment-delivered recovery**: 32-byte random reset tokens stored only as `SHA-256` hashes with a **30-minute** UTC TTL and zero `Referer` leakage.
+- **Outside-webroot uploads**: validated via `finfo`, `getimagesize()`, magic bytes, and GD re-encoding, streamed through `public/media.php` with `nosniff` and `CSP: default-src 'none'`.
+
+<br/>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-04-mobile.svg">
+  <img src="docs/readme/sec-04.svg" width="880" alt="04 Architecture and Security — Hardened down to the lock order." />
+</picture>
+
+ThreadHub serves PHP page controllers and JSON API endpoints from `public/`, backed by stateless domain services in `src/Services/` and an InnoDB `utf8mb4` MariaDB/MySQL schema (`schema_v2.sql` + `migrations/001_forum.sql`).
+
+- **Database Schema (`16` tables)** — Verified at boot via `schema_meta.schema_version = '2.0.0'`, explicit UTC (`+00:00`), strict SQL mode, and `ON DELETE RESTRICT` user foreign keys · [Backend Guide](docs/BACKEND.md#4-database-schema-databaseschema_v2sql--14-tables)
+- **Concurrency & Lock Order** — Multi-table writes acquire row locks in strict global order (`threads` → `replies` → `users` ascending); rate limits commit on an isolated PDO connection · [Lock Order](docs/BACKEND.md#5-global-transaction-lock-order-deadlock-prevention)
+- **Authentication & CSRF** — `THREADHUB_SESSID` (`2h` idle / `24h` absolute), session-bound CSRF tokens on every state-changing form and JSON POST, per-action rate throttling (`429`) · [API & CSRF Contracts](docs/BACKEND_INTEGRATION.md#2-csrf--request-rules)
+- **Media & Security Headers** — `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, strict `CSP`, `5 MB` upload cap, and `public/media.php` binary streaming outside webroot · [Media & GD Gate](docs/BACKEND.md#8-media-uploads--gd-extension-gate)
+- **Demonstration Dataset** — `community-demo.json`: `20` fictional authors, `112` discussions across `7` categories, `118` active replies + `2` deleted parents, votes, and saves · [Community Notes](docs/COMMUNITY_DEMO.md)
+
+<br/>
+
+<a id="local-setup"></a>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-05-mobile.svg">
+  <img src="docs/readme/sec-05.svg" width="880" alt="05 Local Setup and Tests — Run the full stack locally." />
+</picture>
+
+Install Composer dependencies (`phpmailer/phpmailer`), copy `.env.example` to `.env`, configure the least-privilege `threadhub_app` database account from [`database/app_user.example.sql`](database/app_user.example.sql), and initialize the schema:
+
+```sh
+composer install
+php database/init.php
+php database/seed.php
+```
+
+- **Local mail &amp; passwords**: XAMPP (PHP 8.2+ and MariaDB) pairs with Mailpit (`127.0.0.1:1025` SMTP, `http://127.0.0.1:8025/` web inbox) or `MAIL_DRIVER=capture` (`storage/logs/mail-capture.txt`). `APP_ENV=local` accepts 8-character passwords; production enforces 12 characters and uses AlwaysData TLS SMTP.
+- **Verification suites**: run offline unit tests (`php tests/unit_tests.php`), isolated integration tests against `threadhub_v2_test` (`php tests/v2_integration_tests.php`), and the HTTP contract suite (`node tests/forum_http.mjs`).
+
+[XAMPP local setup](docs/FRONTEND_HANDOFF.md#local-development-in-xampp) · [Verification commands](docs/FRONTEND_HANDOFF.md#verification) · [Apache production deploy](docs/BACKEND.md#11-deploy-on-apache-and-php) · [API &amp; DTO contracts](docs/BACKEND_INTEGRATION.md)
+
+<br/>
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/sec-06-mobile.svg">
+  <img src="docs/readme/sec-06.svg" width="880" alt="06 Specification and Licensing — Documented end to end." />
+</picture>
+
+ThreadHub was built for **Project 06 — Forum or Discussion Board**. The Software Requirements Specification and Project Report document all **20 functional** and **8 non-functional** requirements.
+
+[Requirements Specification (DOCX)](SRS/SRS_ThreadHub_v1.docx) · [Requirements Specification (PDF)](SRS/SRS_ThreadHub_v1.pdf) · [Project Report v2 (DOCX)](Report/ThreadHub_Project_Report_v2.docx) · [Project Report v2 (PDF)](Report/ThreadHub_Project_Report_v2.pdf)
+
+All rights reserved for ThreadHub’s original work. Third-party dependencies and bundled media retain their respective licenses and attribution; see [asset licenses and credits](frontend/prototype/shared/ASSET_LICENSING.md) and [`composer.lock`](composer.lock).
