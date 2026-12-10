@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 112" width="1200" height="112" role="img" aria-label="01 PRODUCT ARCHITECTURE — Built for branching clarity.">
+  <defs>
+    <linearGradient id="title-01-line" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="1176" y2="0">
+      <stop offset="0" stop-color="#D45B72" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#8E1F36" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="title-01-sheen" gradientUnits="userSpaceOnUse" x1="-200" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#D45B72"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D45B72"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="0 0;1400 0;1400 0" keyTimes="0;.42;1" dur="7s" begin="1s" repeatCount="indefinite"/>
+    </linearGradient>
+    <radialGradient id="title-01-pulse"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D45B72" stop-opacity=".7"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/></radialGradient>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .draw { stroke-dasharray: 1160; stroke-dashoffset: 1160; animation: t-draw 1.6s cubic-bezier(.65,0,.35,1) .2s forwards; }
+    @keyframes t-draw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .draw { animation: none; stroke-dashoffset: 0; } .pulse { display: none; } }
+  </style>
+  <rect x="0.75" y="0.75" width="1198.5" height="110.5" rx="16" fill="#080305" stroke="#5E1225" stroke-opacity=".55"/>
+  <text class="mono" x="28" y="34" font-size="12" letter-spacing="2.8" fill="#B8334E"><tspan fill="#D45B72">01</tspan>   PRODUCT ARCHITECTURE</text>
+  <text class="mono" x="1172" y="34" text-anchor="end" font-size="10.5" letter-spacing="2.2" fill="#8C7E83">NESTED REPLIES · COMMAND SEARCH · THEMES</text>
+  <text class="serif" x="26" y="79" font-size="42" font-weight="400" letter-spacing="-0.8" fill="#F3ECEE">Built for <tspan font-style="italic" fill="url(#title-01-sheen)">branching clarity.</tspan></text>
+  <path class="draw" d="M26 96 H1174" stroke="url(#title-01-line)" stroke-width="1.3"/>
+  <circle class="pulse" cx="26" cy="96" r="6" fill="url(#title-01-pulse)" opacity="0">
+    <animate attributeName="cx" values="26;1140" dur="6s" begin="1.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .55 1"/>
+    <animate attributeName="opacity" values="0;1;0" keyTimes="0;.15;1" dur="6s" begin="1.4s" repeatCount="indefinite"/>
+  </circle>
+</svg>

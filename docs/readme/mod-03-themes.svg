@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m3-t m3-d">
+  <title id="m3-t">Themes &amp; 3-Column Shell — Switch seamlessly between OLED Black, Dark, Light, and System preference.</title>
+  <desc id="m3-d">persisted in MariaDB user_preferences + guest localStorage</desc>
+  <defs>
+    <linearGradient id="m3-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
+    </linearGradient>
+    <radialGradient id="m3-glow" cx="82%" cy="28%" r="58%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".52"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="m3-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#8E1F36" stroke-opacity=".11"/>
+    </pattern>
+    <linearGradient id="m3-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="m3-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="m3-clip"><rect width="1200" height="380" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .in { animation: m3-in .85s cubic-bezier(.16,1,.3,1) both; }
+    .draw { stroke-dasharray: 640; stroke-dashoffset: 640; animation: m3-draw 1.4s cubic-bezier(.65,0,.35,1) .25s forwards; }
+    .trace { stroke-dasharray: 560 2600; stroke-dashoffset: 3160; animation: m3-tr 7.2s linear -3.8s infinite; }
+    @keyframes m3-in { from { opacity: .01; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes m3-draw { to { stroke-dashoffset: 0; } }
+    @keyframes m3-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .in { animation: none; }
+      .draw { animation: none; stroke-dashoffset: 0; }
+      .trace, .anim-only { display: none; }
+    }
+  </style>
+  <g clip-path="url(#m3-clip)">
+    <rect width="1200" height="380" fill="url(#m3-bg)"/>
+    <rect x="690" width="510" height="380" fill="url(#m3-grid)"/>
+    <rect width="1200" height="380" fill="url(#m3-glow)"/>
+
+    <g class="in">
+      <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">03 · ADAPTIVE INTERFACE · FOUR MODES</text>
+      <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">Themes &amp; 3-Column Shell</text>
+      <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Switch seamlessly between OLED Black, Dark, Light, and System preference.</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> persisted in MariaDB user_preferences + guest localStorage</text>
+      <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
+      <g transform="translate(54 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">4 themes</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">OLED · Dark · Light · System</text>
+    </g><g transform="translate(249 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">2 rails</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">collapsible nav &amp; pulse</text>
+    </g><g transform="translate(444 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">Zero FOUC</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">theme-init.js before paint</text>
+    </g>
+      <rect x="54" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="103" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">OLED #000</text><rect x="160" y="316" width="122" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="221" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Dark #0F0C0E</text><rect x="290" y="316" width="130" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="355" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Light #F6F4F5</text><rect x="428" y="316" width="114" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="485" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Mobile Dock</text>
+    </g>
+
+    <g transform="translate(700 28)">
+      
+    <!-- Animated Browser Window morphing OLED -> Dark -> Light -> OLED (9s cycle) -->
+    <rect width="460" height="324" rx="14" stroke="#8E1F36" stroke-opacity=".55">
+      <animate attributeName="fill" values="#000000;#000000;#0F0C0E;#0F0C0E;#F6F4F5;#F6F4F5;#000000" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </rect>
+    <!-- Top Global Header -->
+    <path d="M0 14 a14 14 0 0 1 14 -14 H446 a14 14 0 0 1 14 14 V44 H0 Z">
+      <animate attributeName="fill" values="#070405;#070405;#161215;#161215;#FFFFFF;#FFFFFF;#070405" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </path>
+    <line x1="0" y1="44" x2="460" y2="44" stroke="#8E1F36" stroke-opacity=".35"/>
+    <text class="sans" x="20" y="28" font-size="13.5" font-weight="700">
+      ThreadHub
+      <animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </text>
+
+    <!-- Active Theme Pill in Header -->
+    <rect x="316" y="10" width="128" height="24" rx="12" fill="#8E1F36"/>
+    <text class="mono" x="380" y="26" text-anchor="middle" font-size="10.5" fill="#FFFFFF">
+      Theme: OLED
+      <animate attributeName="opacity" values="1;1;0;0;0;0;1" keyTimes="0;.30;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </text>
+    <text class="mono" x="380" y="26" text-anchor="middle" font-size="10.5" fill="#FFFFFF" opacity="0">
+      Theme: Dark
+      <animate attributeName="opacity" values="0;0;1;1;0;0;0" keyTimes="0;.31;.34;.61;.65;.94;1" dur="9s" repeatCount="indefinite"/>
+    </text>
+    <text class="mono" x="380" y="26" text-anchor="middle" font-size="10.5" fill="#FFFFFF" opacity="0">
+      Theme: Light
+      <animate attributeName="opacity" values="0;0;0;0;1;1;0" keyTimes="0;.31;.34;.63;.67;.94;1" dur="9s" repeatCount="indefinite"/>
+    </text>
+
+    <!-- Left Rail -->
+    <g transform="translate(14 58)">
+      <rect width="94" height="248" rx="10" stroke="#8E1F36" stroke-opacity=".28">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="8" y="12" width="78" height="24" rx="6" fill="#8E1F36" fill-opacity=".28" stroke="#8E1F36"/>
+      <text class="mono" x="18" y="28" font-size="10" fill="#D45B72">Everything</text>
+      <rect x="12" y="48" width="62" height="8" rx="4" fill="#8C7E83" fill-opacity=".35"/>
+      <rect x="12" y="68" width="52" height="8" rx="4" fill="#8C7E83" fill-opacity=".28"/>
+      <rect x="12" y="88" width="68" height="8" rx="4" fill="#8C7E83" fill-opacity=".28"/>
+      <rect x="12" y="118" width="44" height="6" rx="3" fill="#8E1F36" fill-opacity=".5"/>
+      <rect x="12" y="136" width="58" height="8" rx="4" fill="#8C7E83" fill-opacity=".28"/>
+      <rect x="12" y="156" width="50" height="8" rx="4" fill="#8C7E83" fill-opacity=".28"/>
+    </g>
+
+    <!-- Center Feed Cards -->
+    <g transform="translate(118 58)">
+      <rect width="224" height="118" rx="10" stroke="#8E1F36" stroke-opacity=".3">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="14" y="16" width="56" height="16" rx="8" fill="#8E1F36" fill-opacity=".3"/>
+      <text class="mono" x="42" y="28" text-anchor="middle" font-size="9" fill="#D45B72">GAMING</text>
+      <rect x="14" y="42" width="184" height="12" rx="4">
+        <animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="14" y="64" width="150" height="8" rx="4" fill="#8C7E83" fill-opacity=".5"/>
+      <rect x="14" y="84" width="76" height="18" rx="9" fill="#8E1F36" fill-opacity=".2"/>
+
+      <rect y="130" width="224" height="118" rx="10" stroke="#8E1F36" stroke-opacity=".3">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="14" y="146" width="58" height="16" rx="8" fill="#1F5139" fill-opacity=".4"/>
+      <text class="mono" x="43" y="158" text-anchor="middle" font-size="9" fill="#90D4B0">SOLVED</text>
+      <rect x="14" y="172" width="176" height="12" rx="4">
+        <animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="14" y="194" width="142" height="8" rx="4" fill="#8C7E83" fill-opacity=".5"/>
+    </g>
+
+    <!-- Right Community Pulse Rail -->
+    <g transform="translate(352 58)">
+      <rect width="94" height="248" rx="10" stroke="#8E1F36" stroke-opacity=".28">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <text class="mono" x="12" y="26" font-size="9" fill="#8C7E83">PULSE</text>
+      <text class="sans" x="12" y="52" font-size="16" font-weight="700" fill="#D45B72">112</text>
+      <text class="mono" x="12" y="66" font-size="8.5" fill="#8C7E83">threads</text>
+      <text class="sans" x="12" y="96" font-size="16" font-weight="700">
+        20
+        <animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </text>
+      <text class="mono" x="12" y="110" font-size="8.5" fill="#8C7E83">members</text>
+    </g>
+  
+    </g>
+
+    <rect x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".3"/>
+    <rect class="trace" x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="url(#m3-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

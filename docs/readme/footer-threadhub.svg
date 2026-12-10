@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" role="img" aria-labelledby="ft-title">
+  <title id="ft-title">ThreadHub — Where ideas connect. Discussions branch.</title>
+  <defs>
+    <linearGradient id="ft-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050203"/><stop offset="1" stop-color="#14060B"/>
+    </linearGradient>
+    <radialGradient id="ft-glow" cx="50%" cy="100%" r="72%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".65"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ft-line" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="1080" y2="0">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity="0"/><stop offset=".5" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ft-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .rule { stroke-dasharray: 960; stroke-dashoffset: 960; animation: ft-draw 1.8s cubic-bezier(.65,0,.35,1) .3s forwards; }
+    .trace { stroke-dasharray: 420 2420; stroke-dashoffset: 2840; animation: ft-tr 8s linear infinite; }
+    @keyframes ft-draw { to { stroke-dashoffset: 0; } }
+    @keyframes ft-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .rule { animation: none; stroke-dashoffset: 0; }
+      .trace, .sparks { display: none; }
+    }
+  </style>
+  <rect width="1200" height="220" rx="18" fill="url(#ft-bg)"/>
+  <rect width="1200" height="220" rx="18" fill="url(#ft-glow)"/>
+
+  <g class="sparks" fill="#D45B72">
+    <circle cx="220" cy="218" r="1.4"><animate attributeName="cy" values="220;56" dur="5.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.85;0" dur="5.8s" repeatCount="indefinite"/></circle>
+    <circle cx="390" cy="218" r="1.2"><animate attributeName="cy" values="220;88" dur="6.4s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.75;0" dur="6.4s" begin="1.2s" repeatCount="indefinite"/></circle>
+    <circle cx="810" cy="218" r="1.5"><animate attributeName="cy" values="220;64" dur="5.2s" begin=".7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.85;0" dur="5.2s" begin=".7s" repeatCount="indefinite"/></circle>
+    <circle cx="965" cy="218" r="1.2"><animate attributeName="cy" values="220;96" dur="6.8s" begin="2.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.8;0" dur="6.8s" begin="2.1s" repeatCount="indefinite"/></circle>
+  </g>
+
+  <g transform="translate(454 34)">
+    <g transform="translate(0 6) scale(0.46)" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 12H69Q88 12 88 31V37H43Q25 37 25 55V72" stroke="#F3ECEE"/>
+      <path d="M50 37V53Q50 71 68 71H96 M50 53H75" stroke="#B8334E"/>
+    </g>
+    <text class="serif" x="62" y="48" font-size="52" font-style="italic" font-weight="400" letter-spacing="-1" fill="#F3ECEE">ThreadHub</text>
+  </g>
+
+  <path class="rule" d="M120 120 H1080" stroke="url(#ft-line)" stroke-width="1.2"/>
+  <circle cx="600" cy="120" r="3" fill="#FFFFFF">
+    <animate attributeName="r" values="2.5;4.5;2.5" dur="3s" repeatCount="indefinite"/>
+  </circle>
+
+  <text class="serif" x="600" y="160" text-anchor="middle" font-size="20" font-style="italic" fill="#F3ECEE">Where ideas connect. Discussions branch.</text>
+  <text class="mono" x="600" y="190" text-anchor="middle" font-size="11" letter-spacing="2.8" fill="#B9ADB1">PHP 8.3 · PDO · MARIADB · OBSIDIAN BORDEAUX</text>
+
+  <rect x=".6" y=".6" width="1198.8" height="218.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".3"/>
+  <rect class="trace" x=".6" y=".6" width="1198.8" height="218.8" rx="17.4" fill="none" stroke="url(#ft-trace)" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

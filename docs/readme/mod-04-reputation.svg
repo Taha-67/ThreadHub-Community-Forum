@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m4-t m4-d">
+  <title id="m4-t">XP Ledger &amp; Signals — Automated badges, anti-abuse XP rules, voting toggles, and deduplicated alerts.</title>
+  <desc id="m4-d">+50 XP thread · +20 XP reply · 24h caps · deletion clawbacks · 6 badges</desc>
+  <defs>
+    <linearGradient id="m4-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
+    </linearGradient>
+    <radialGradient id="m4-glow" cx="82%" cy="28%" r="58%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".52"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="m4-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#8E1F36" stroke-opacity=".11"/>
+    </pattern>
+    <linearGradient id="m4-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="m4-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="m4-clip"><rect width="1200" height="380" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .in { animation: m4-in .85s cubic-bezier(.16,1,.3,1) both; }
+    .draw { stroke-dasharray: 640; stroke-dashoffset: 640; animation: m4-draw 1.4s cubic-bezier(.65,0,.35,1) .25s forwards; }
+    .trace { stroke-dasharray: 560 2600; stroke-dashoffset: 3160; animation: m4-tr 7.2s linear -4.9s infinite; }
+    @keyframes m4-in { from { opacity: .01; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes m4-draw { to { stroke-dashoffset: 0; } }
+    @keyframes m4-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .in { animation: none; }
+      .draw { animation: none; stroke-dashoffset: 0; }
+      .trace, .anim-only { display: none; }
+    }
+  </style>
+  <g clip-path="url(#m4-clip)">
+    <rect width="1200" height="380" fill="url(#m4-bg)"/>
+    <rect x="690" width="510" height="380" fill="url(#m4-grid)"/>
+    <rect width="1200" height="380" fill="url(#m4-glow)"/>
+
+    <g class="in">
+      <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">04 · REPUTATION, BADGES &amp; NOTIFICATIONS</text>
+      <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">XP Ledger &amp; Signals</text>
+      <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Automated badges, anti-abuse XP rules, voting toggles, and deduplicated alerts.</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> +50 XP thread · +20 XP reply · 24h caps · deletion clawbacks · 6 badges</text>
+      <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
+      <g transform="translate(54 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">+50 / +20</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">XP per thread / reply</text>
+    </g><g transform="translate(249 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">6 badges</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">idempotent INSERT IGNORE</text>
+    </g><g transform="translate(444 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">8 tints</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">accessible handle colors</text>
+    </g>
+      <rect x="54" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="103" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">XP Ledger</text><rect x="160" y="316" width="90" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="205" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">6 Badges</text><rect x="258" y="316" width="114" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="315" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Vote Toggle</text><rect x="380" y="316" width="130" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="445" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Notifications</text>
+    </g>
+
+    <g transform="translate(700 28)">
+      
+    <rect width="460" height="324" rx="14" fill="#080305" fill-opacity=".9" stroke="#8E1F36" stroke-opacity=".44"/>
+
+    <!-- Top Strip: Live Vote + XP + Notification Pulse -->
+    <g transform="translate(18 18)">
+      <rect width="136" height="72" rx="10" fill="#13060B" stroke="#8E1F36" stroke-opacity=".5"/>
+      <text class="mono" x="14" y="24" font-size="9.5" letter-spacing="1.4" fill="#8C7E83">UPVOTE TOGGLE</text>
+      <rect x="14" y="34" width="108" height="26" rx="13" fill="#2A0B14" stroke="#D45B72">
+        <animate attributeName="fill" values="#18070E;#6B152B;#6B152B;#18070E" keyTimes="0;.3;.7;1" dur="5s" repeatCount="indefinite"/>
+      </rect>
+      <text class="mono" x="68" y="51" text-anchor="middle" font-size="12" fill="#FFFFFF">▲ 14 → 15</text>
+    </g>
+
+    <g transform="translate(166 18)">
+      <rect width="276" height="72" rx="10" fill="#13060B" stroke="#8E1F36" stroke-opacity=".5"/>
+      <text class="mono" x="14" y="24" font-size="9.5" letter-spacing="1.4" fill="#8C7E83">NOTIFICATION INBOX · DEDUPLICATED</text>
+      <circle cx="24" cy="48" r="6" fill="#D45B72">
+        <animate attributeName="r" values="4.5;7;4.5" dur="2.5s" repeatCount="indefinite"/>
+      </circle>
+      <text class="sans" x="38" y="52" font-size="12" fill="#F3ECEE">@riley earned <tspan fill="#D45B72" font-weight="600">Veteran Member</tspan> · 790 XP</text>
+    </g>
+
+    <!-- 6 Automated Badge Cards (2x3 grid) with sequential highlight -->
+    <g transform="translate(18 106)" class="mono">
+      <g>
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#D45B72;#8E1F36;#8E1F36;#D45B72" keyTimes="0;.2;.8;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#D45B72">01 · THREAD</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">First Thread</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">≥ 1 thread</text>
+      </g>
+      <g transform="translate(145 0)">
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#8E1F36;#D45B72;#8E1F36;#8E1F36" keyTimes="0;.2;.4;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#D45B72">02 · REPLIES</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Active Replier</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">≥ 5 active replies</text>
+      </g>
+      <g transform="translate(290 0)">
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#8E1F36;#D45B72;#8E1F36;#8E1F36" keyTimes="0;.4;.6;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#90D4B0">03 · SOLVED</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Problem Solver</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">≥ 1 solved thread</text>
+      </g>
+
+      <g transform="translate(0 104)">
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#8E1F36;#D45B72;#8E1F36;#8E1F36" keyTimes="0;.55;.75;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#E6C692">04 · 100 XP</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Rising Member</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">reputation ≥ 100</text>
+      </g>
+      <g transform="translate(145 104)">
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#8E1F36;#D45B72;#8E1F36;#8E1F36" keyTimes="0;.7;.9;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#93C6F6">05 · 500 XP</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Veteran Member</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">reputation ≥ 500</text>
+      </g>
+      <g transform="translate(290 104)">
+        <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
+          <animate attributeName="stroke" values="#8E1F36;#D45B72;#8E1F36;#8E1F36" keyTimes="0;.82;.98;1" dur="6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="12" y="24" font-size="10" fill="#C6A8F4">06 · VOTES</text>
+        <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Helpful Voice</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">positive vote score</text>
+      </g>
+    </g>
+  
+    </g>
+
+    <rect x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".3"/>
+    <rect class="trace" x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="url(#m4-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

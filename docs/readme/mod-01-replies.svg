@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m1-t m1-d">
+  <title id="m1-t">Nested Reply Trees — Curved branching geometry with preserved parents and leaf pruning.</title>
+  <desc id="m1-d">recursive tree + DFS flat traversal · Top / New / Oldest sorting</desc>
+  <defs>
+    <linearGradient id="m1-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
+    </linearGradient>
+    <radialGradient id="m1-glow" cx="82%" cy="28%" r="58%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".52"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="m1-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#8E1F36" stroke-opacity=".11"/>
+    </pattern>
+    <linearGradient id="m1-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="m1-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="m1-clip"><rect width="1200" height="380" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .in { animation: m1-in .85s cubic-bezier(.16,1,.3,1) both; }
+    .draw { stroke-dasharray: 640; stroke-dashoffset: 640; animation: m1-draw 1.4s cubic-bezier(.65,0,.35,1) .25s forwards; }
+    .trace { stroke-dasharray: 560 2600; stroke-dashoffset: 3160; animation: m1-tr 7.2s linear -0.8s infinite; }
+    @keyframes m1-in { from { opacity: .01; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes m1-draw { to { stroke-dashoffset: 0; } }
+    @keyframes m1-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .in { animation: none; }
+      .draw { animation: none; stroke-dashoffset: 0; }
+      .trace, .anim-only { display: none; }
+    }
+  </style>
+  <g clip-path="url(#m1-clip)">
+    <rect width="1200" height="380" fill="url(#m1-bg)"/>
+    <rect x="690" width="510" height="380" fill="url(#m1-grid)"/>
+    <rect width="1200" height="380" fill="url(#m1-glow)"/>
+
+    <g class="in">
+      <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">01 · CHIKARI THREAD ENGINE · DEPTH-CAPPED</text>
+      <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">Nested Reply Trees</text>
+      <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Curved branching geometry with preserved parents and leaf pruning.</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> recursive tree + DFS flat traversal · Top / New / Oldest sorting</text>
+      <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
+      <g transform="translate(54 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">4 / 2</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">desktop &amp; mobile depth caps</text>
+    </g><g transform="translate(249 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">3 modes</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">Top, New &amp; Oldest sort</text>
+    </g><g transform="translate(444 268)">
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">Preserved</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">[deleted comment] ancestors</text>
+    </g>
+      <rect x="54" y="316" width="138" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="123" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Chikari Curves</text><rect x="200" y="316" width="146" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="273" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Branch Collapse</text><rect x="354" y="316" width="122" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="415" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Leaf Pruning</text><rect x="484" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="533" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">↳ @parent</text>
+    </g>
+
+    <g transform="translate(700 28)">
+      
+    <rect width="460" height="324" rx="14" fill="#080305" fill-opacity=".88" stroke="#8E1F36" stroke-opacity=".42"/>
+    <text class="mono" x="18" y="28" font-size="10.5" letter-spacing="1.8" fill="#8C7E83">THREAD #101 · BRANCH TREE</text>
+    <!-- Chikari Curved Connectors -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M40 84 V120 Q40 132 54 132 H76" stroke="#8E1F36" stroke-width="1.8"/>
+      <path d="M96 164 V196 Q96 208 110 208 H132" stroke="#B8334E" stroke-width="1.8"/>
+      <path d="M40 84 V266 Q40 278 54 278 H76" stroke="#6B152B" stroke-width="1.4" stroke-dasharray="4 4"/>
+      <circle class="anim-only" r="3.5" fill="#FFFFFF" filter="url(#m1-bloom)">
+        <animateMotion dur="4s" repeatCount="indefinite" path="M40 84 V120 Q40 132 54 132 H96 V196 Q96 208 110 208 H220" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".4 0 .2 1"/>
+      </circle>
+    </g>
+    <!-- OP Node -->
+    <g transform="translate(18 44)">
+      <rect width="424" height="40" rx="8" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+      <text class="mono" x="12" y="24" font-size="11" fill="#FFFFFF">@alex <tspan fill="#D45B72">OP</tspan> <tspan fill="#8C7E83">· 2000-grit hand block vs 3000 Trizact?</tspan></text>
+    </g>
+    <!-- Soft-Deleted Placeholder -->
+    <g transform="translate(76 110)">
+      <rect width="366" height="54" rx="8" fill="#0D0508" stroke="#5E1225" stroke-dasharray="4 3"/>
+      <text class="mono" x="14" y="23" font-size="10.5" fill="#8C7E83">[deleted comment] · ancestor kept for children</text>
+      <text class="sans" x="14" y="42" font-size="11.5" fill="#8C7E83">content=NULL · media=NULL · count decremented once</text>
+    </g>
+    <!-- Child Reply with Animated Collapse Highlight -->
+    <g transform="translate(132 182)">
+      <rect width="310" height="60" rx="8" fill="#16070D" stroke="#D45B72" stroke-opacity=".55">
+        <animate attributeName="stroke-opacity" values=".35;.95;.35" dur="4s" repeatCount="indefinite"/>
+      </rect>
+      <text class="mono" x="12" y="22" font-size="10.5" fill="#D45B72">@kael <tspan fill="#8C7E83">↳ @jordan · Depth 2</tspan></text>
+      <text class="sans" x="12" y="43" font-size="12" fill="#F3ECEE">Mine looked thin on the body line; taped it.</text>
+      <rect x="234" y="10" width="64" height="20" rx="10" fill="#2A0B14" stroke="#8E1F36"/>
+      <text class="mono" x="266" y="23.5" text-anchor="middle" font-size="9.5" fill="#F3ECEE">Collapse</text>
+    </g>
+    <!-- Sibling Branch -->
+    <g transform="translate(76 256)">
+      <rect width="366" height="44" rx="8" fill="#11060A" stroke="#6B152B" stroke-opacity=".45"/>
+      <text class="mono" x="12" y="26" font-size="11" fill="#B9ADB1">@riley <tspan fill="#8C7E83">· Depth 1 · ▲ 4 · Permalink #reply-8</tspan></text>
+    </g>
+  
+    </g>
+
+    <rect x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".3"/>
+    <rect class="trace" x=".6" y=".6" width="1198.8" height="378.8" rx="17.4" fill="none" stroke="url(#m1-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

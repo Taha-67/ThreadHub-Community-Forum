@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-labelledby="th-hero-t th-hero-d">
+  <title id="th-hero-t">ThreadHub — Where ideas connect. Discussions branch.</title>
+  <desc id="th-hero-d">Obsidian Bordeaux community discussion forum built with PHP 8.3, PDO, and MariaDB. Nested Chikari replies, Ctrl+K command search, reputation XP, and four adaptive themes.</desc>
+  <defs>
+    <radialGradient id="h-bg" cx="72%" cy="34%" r="82%">
+      <stop offset="0" stop-color="#220811"/>
+      <stop offset=".52" stop-color="#0C0407"/>
+      <stop offset="1" stop-color="#020102"/>
+    </radialGradient>
+    <radialGradient id="h-glow-a" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="h-glow-b" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#B8334E" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="h-sheen" gradientUnits="userSpaceOnUse" x1="-240" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#D45B72"/>
+      <stop offset=".5" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D45B72"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="0 0;900 0;900 0" keyTimes="0;.42;1" dur="7.5s" begin="1s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="h-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".35" stop-color="#D45B72"/>
+      <stop offset=".75" stop-color="#8E1F36"/>
+      <stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="h-scan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D45B72" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#D45B72" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#D45B72" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="h-rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#D45B72" stop-opacity=".9"/>
+      <stop offset=".55" stop-color="#8E1F36"/>
+      <stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="h-grid" width="38" height="38" patternUnits="userSpaceOnUse">
+      <path d="M38 0H0V38" fill="none" stroke="#8E1F36" stroke-opacity=".14" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="h-grid-fade" cx="68%" cy="48%" r="58%">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <mask id="h-grid-mask"><rect width="1200" height="480" fill="url(#h-grid-fade)"/></mask>
+    <filter id="h-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="h-clip"><rect width="1200" height="480" rx="20"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .rise { animation: h-rise .85s cubic-bezier(.16,1,.3,1) both; }
+    .d1 { animation-delay: .08s; } .d2 { animation-delay: .2s; } .d3 { animation-delay: .34s; }
+    .d4 { animation-delay: .48s; } .d5 { animation-delay: .62s; }
+    .draw { stroke-dasharray: 640; stroke-dashoffset: 640; animation: h-draw 1.4s cubic-bezier(.65,0,.35,1) .3s forwards; }
+    .trace { stroke-dasharray: 620 2740; stroke-dashoffset: 3360; animation: h-trace 8s linear infinite; }
+    @keyframes h-rise { from { opacity: .01; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes h-draw { to { stroke-dashoffset: 0; } }
+    @keyframes h-trace { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .rise { animation: none; }
+      .draw { animation: none; stroke-dashoffset: 0; }
+      .trace, .anim-only { display: none; }
+    }
+  </style>
+
+  <g clip-path="url(#h-clip)">
+    <rect width="1200" height="480" fill="url(#h-bg)"/>
+
+    <!-- Ambient drifting red-wine light fields -->
+    <ellipse cx="900" cy="145" rx="430" ry="300" fill="url(#h-glow-a)">
+      <animateTransform attributeName="transform" type="translate" values="0 0;-55 25;0 0" dur="18s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+    </ellipse>
+    <ellipse cx="200" cy="430" rx="360" ry="210" fill="url(#h-glow-b)">
+      <animateTransform attributeName="transform" type="translate" values="0 0;65 -20;0 0" dur="22s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>
+    </ellipse>
+
+    <!-- Architectural grid & subtle scan sweep -->
+    <rect width="1200" height="480" fill="url(#h-grid)" mask="url(#h-grid-mask)"/>
+    <rect class="anim-only" x="0" y="-120" width="1200" height="120" fill="url(#h-scan)">
+      <animate attributeName="y" values="-120;480" dur="10s" begin="1s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Drifting crimson embers -->
+    <g class="anim-only" fill="#D45B72">
+      <circle cx="620" cy="95" r="1.4"><animate attributeName="opacity" values="0;.85;0" dur="4.2s" repeatCount="indefinite"/><animate attributeName="cy" values="95;72" dur="4.2s" repeatCount="indefinite"/></circle>
+      <circle cx="760" cy="410" r="1.3"><animate attributeName="opacity" values="0;.75;0" dur="5.2s" begin="1s" repeatCount="indefinite"/><animate attributeName="cy" values="410;382" dur="5.2s" begin="1s" repeatCount="indefinite"/></circle>
+      <circle cx="1110" cy="360" r="1.6"><animate attributeName="opacity" values="0;.9;0" dur="4.8s" begin="2s" repeatCount="indefinite"/><animate attributeName="cy" values="360;330" dur="4.8s" begin="2s" repeatCount="indefinite"/></circle>
+      <circle cx="1050" cy="70" r="1.2"><animate attributeName="opacity" values="0;.8;0" dur="5.5s" begin="2.5s" repeatCount="indefinite"/><animate attributeName="cy" values="70;48" dur="5.5s" begin="2.5s" repeatCount="indefinite"/></circle>
+    </g>
+
+    <!-- Left Editorial Identity & Typography -->
+    <g class="rise d1">
+      <rect x="52" y="42" width="376" height="30" rx="15" fill="#12060A" stroke="#8E1F36" stroke-opacity=".55"/>
+      <circle cx="70" cy="57" r="4" fill="#D45B72">
+        <animate attributeName="opacity" values=".45;1;.45" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <text class="mono" x="84" y="61" font-size="11.5" letter-spacing="1.8" fill="#F3ECEE">OBSIDIAN BORDEAUX <tspan fill="#8C7E83">·</tspan> <tspan fill="#D45B72">PHP 8.3 &amp; MARIADB</tspan></text>
+    </g>
+
+    <g class="rise d2">
+      <!-- ThreadHub Continuous Thread Emblem -->
+      <g transform="translate(52 94)">
+        <rect width="58" height="58" rx="14" fill="#050203" stroke="#8E1F36" stroke-opacity=".6"/>
+        <g transform="translate(10 13) scale(0.35)" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 12H69Q88 12 88 31V37H43Q25 37 25 55V72" stroke="#F3ECEE"/>
+          <path d="M50 37V53Q50 71 68 71H96 M50 53H75" stroke="#B8334E"/>
+        </g>
+      </g>
+      <text class="sans" x="126" y="136" font-size="44" font-weight="700" letter-spacing="-1.6" fill="#FFFFFF">ThreadHub</text>
+    </g>
+
+    <g class="rise d3">
+      <text class="serif" x="52" y="214" font-size="52" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">Where ideas connect.</text>
+      <text class="serif" x="52" y="272" font-size="52" font-style="italic" font-weight="400" letter-spacing="-1.2" fill="url(#h-sheen)">Discussions branch.</text>
+    </g>
+
+    <g class="rise d4">
+      <text class="sans" x="52" y="318" font-size="17" fill="#B9ADB1">Full-stack PHP 8.3 &amp; MariaDB forum with nested Chikari replies,</text>
+      <text class="sans" x="52" y="342" font-size="17" fill="#B9ADB1">instant command search, reputation XP, and four adaptive themes.</text>
+      <path class="draw" d="M52 368 H640" stroke="url(#h-rule)" stroke-width="1.2"/>
+    </g>
+
+    <!-- Staggered Feature Pills -->
+    <g class="rise d5 mono" font-size="11.5">
+      <g transform="translate(52 394)">
+        <rect width="108" height="30" rx="15" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+        <text x="54" y="19" text-anchor="middle" fill="#F3ECEE">7 Categories</text>
+      </g>
+      <g transform="translate(170 394)">
+        <rect width="124" height="30" rx="15" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+        <text x="62" y="19" text-anchor="middle" fill="#F3ECEE">Chikari Trees</text>
+      </g>
+      <g transform="translate(304 394)">
+        <rect width="116" height="30" rx="15" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+        <text x="58" y="19" text-anchor="middle" fill="#F3ECEE">Ctrl+K Search</text>
+      </g>
+      <g transform="translate(430 394)">
+        <rect width="92" height="30" rx="15" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+        <text x="46" y="19" text-anchor="middle" fill="#F3ECEE">4 Themes</text>
+      </g>
+      <g transform="translate(532 394)">
+        <rect width="128" height="30" rx="15" fill="#6B152B" stroke="#D45B72" stroke-opacity=".75"/>
+        <text x="64" y="19" text-anchor="middle" fill="#FFFFFF">Open Forum →</text>
+      </g>
+    </g>
+
+    <!-- Right Architectural Showcase: Live Branching Thread & Pulse Network -->
+    <g transform="translate(700 44)">
+      <!-- Subtle Orbital Rings behind card -->
+      <g transform="translate(225 196)">
+        <circle r="196" fill="none" stroke="#8E1F36" stroke-opacity=".22" stroke-dasharray="2 8">
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="120s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="168" fill="none" stroke="#B8334E" stroke-opacity=".14"/>
+      </g>
+
+      <!-- Main Restrained Glass Frame -->
+      <rect x="0" y="0" width="446" height="392" rx="16" fill="#090406" fill-opacity=".92" stroke="#8E1F36" stroke-opacity=".5"/>
+      <path d="M0 16 a16 16 0 0 1 16 -16 H430 a16 16 0 0 1 16 16 V40 H0 Z" fill="#12060B"/>
+      <line x1="0" y1="40" x2="446" y2="40" stroke="#8E1F36" stroke-opacity=".35"/>
+      <circle cx="20" cy="20" r="4.5" fill="#8E1F36"/>
+      <circle cx="36" cy="20" r="4.5" fill="#4A1220"/>
+      <circle cx="52" cy="20" r="4.5" fill="#2A0B14"/>
+      <text class="mono" x="234" y="24" text-anchor="middle" font-size="10.5" letter-spacing="1.6" fill="#B9ADB1">LIVE ENGINE · 16 TABLES</text>
+
+      <!-- Root Thread Card (OP) -->
+      <g transform="translate(22 58)">
+        <rect width="402" height="72" rx="11" fill="#11060A" stroke="#8E1F36" stroke-opacity=".48"/>
+        <circle cx="24" cy="25" r="10" fill="#2A0B14" stroke="#D45B72" stroke-width="1.4"/>
+        <text class="mono" x="42" y="29" font-size="11.5" fill="#FFFFFF">@alex <tspan fill="#8C7E83">· General ·</tspan> <tspan fill="#D45B72">Solved</tspan></text>
+        <text class="sans" x="16" y="54" font-size="13" font-weight="600" fill="#F3ECEE">Wet-sanding deep metallic burgundy clearcoat</text>
+        <rect x="334" y="14" width="52" height="22" rx="11" fill="#2A0B14" stroke="#B8334E" stroke-opacity=".7"/>
+        <text class="mono" x="360" y="29" text-anchor="middle" font-size="10.5" fill="#FFFFFF">▲ 17</text>
+      </g>
+
+      <!-- Curved Chikari Branch Connectors -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M46 130 V168 Q46 184 64 184 H86" stroke="#8E1F36" stroke-width="1.8"/>
+        <path d="M46 130 V268 Q46 284 64 284 H86" stroke="#6B152B" stroke-width="1.5"/>
+        <path d="M108 214 V240 Q108 250 120 250 H136" stroke="#B8334E" stroke-width="1.6"/>
+        <!-- Animated signal travelling along the branch -->
+        <circle class="anim-only" r="3.6" fill="#FFFFFF" filter="url(#h-bloom)">
+          <animateMotion dur="3.4s" repeatCount="indefinite" path="M46 130 V168 Q46 184 64 184 H150" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".4 0 .2 1"/>
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="3.4s" repeatCount="indefinite"/>
+        </circle>
+        <circle class="anim-only" r="3" fill="#D45B72" filter="url(#h-bloom)">
+          <animateMotion dur="4.4s" begin="1.1s" repeatCount="indefinite" path="M46 130 V268 Q46 284 64 284 H150" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".4 0 .2 1"/>
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" dur="4.4s" begin="1.1s" repeatCount="indefinite"/>
+        </circle>
+      </g>
+
+      <!-- Branch 1 -->
+      <g transform="translate(86 154)">
+        <rect width="338" height="58" rx="10" fill="#14070C" stroke="#B8334E" stroke-opacity=".5">
+          <animate attributeName="stroke-opacity" values=".35;.85;.35" dur="3.4s" repeatCount="indefinite"/>
+        </rect>
+        <text class="mono" x="14" y="22" font-size="11" fill="#D45B72">@jordan <tspan fill="#8C7E83">· Depth 1</tspan></text>
+        <text class="sans" x="14" y="42" font-size="12" fill="#F3ECEE">Test a flat spot away from the fender line first.</text>
+      </g>
+
+      <!-- Branch 1.1 -->
+      <g transform="translate(136 224)">
+        <rect width="288" height="48" rx="9" fill="#0F0508" stroke="#6B152B" stroke-opacity=".5"/>
+        <text class="mono" x="12" y="19" font-size="10.5" fill="#F3ECEE">@kael <tspan fill="#8C7E83">↳ @jordan · +20 XP</tspan></text>
+        <text class="sans" x="12" y="37" font-size="11.5" fill="#B9ADB1">Taped the crease and left it alone.</text>
+      </g>
+
+      <!-- Branch 2 -->
+      <g transform="translate(86 284)">
+        <rect width="338" height="50" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".42"/>
+        <text class="mono" x="14" y="20" font-size="11" fill="#B9ADB1">@mira <tspan fill="#8C7E83">· Collapse · ▲ 5</tspan></text>
+        <text class="sans" x="14" y="38" font-size="12" fill="#B9ADB1">Keeping 15% texture looks far more natural.</text>
+      </g>
+
+      <!-- Bottom status strip inside card -->
+      <text class="mono" x="22" y="368" font-size="10.5" letter-spacing="1.2" fill="#8C7E83">CSRF · ARGON2ID · UTC LOCK ORDER · FULLTEXT + LIKE</text>
+    </g>
+
+    <!-- Outer Hairline + Travelling Perimeter Border Highlight -->
+    <rect x=".6" y=".6" width="1198.8" height="478.8" rx="19.4" fill="none" stroke="#8E1F36" stroke-opacity=".34"/>
+    <rect class="trace" x=".6" y=".6" width="1198.8" height="478.8" rx="19.4" fill="none" stroke="url(#h-trace)" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>
