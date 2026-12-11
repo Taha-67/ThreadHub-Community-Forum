@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m3-t m3-d">
   <title id="m3-t">Themes &amp; 3-Column Shell — Switch seamlessly between OLED Black, Dark, Light, and System preference.</title>
-  <desc id="m3-d">persisted in MariaDB user_preferences + guest localStorage</desc>
+  <desc id="m3-d">Saved across sessions · Collapsible side rails · Instant theme paint</desc>
   <defs>
     <linearGradient id="m3-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
@@ -44,7 +44,7 @@
       <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">03 · ADAPTIVE INTERFACE · FOUR MODES</text>
       <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">Themes &amp; 3-Column Shell</text>
       <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Switch seamlessly between OLED Black, Dark, Light, and System preference.</text>
-      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> persisted in MariaDB user_preferences + guest localStorage</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">CAPABILITY ›</tspan> Saved across sessions · Collapsible side rails · Instant theme paint</text>
       <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
       <g transform="translate(54 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">4 themes</text>
@@ -53,8 +53,8 @@
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">2 rails</text>
       <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">collapsible nav &amp; pulse</text>
     </g><g transform="translate(444 268)">
-      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">Zero FOUC</text>
-      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">theme-init.js before paint</text>
+      <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">Zero flash</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">applies before first paint</text>
     </g>
       <rect x="54" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
       <text class="mono" x="103" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">OLED #000</text><rect x="160" y="316" width="122" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>

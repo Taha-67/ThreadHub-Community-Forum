@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m4-t m4-d">
   <title id="m4-t">XP Ledger &amp; Signals — Automated badges, anti-abuse XP rules, voting toggles, and deduplicated alerts.</title>
-  <desc id="m4-d">+50 XP thread · +20 XP reply · 24h caps · deletion clawbacks · 6 badges</desc>
+  <desc id="m4-d">+50 XP thread · +20 XP reply · milestone badges · anti-spam limits</desc>
   <defs>
     <linearGradient id="m4-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
@@ -44,14 +44,14 @@
       <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">04 · REPUTATION, BADGES &amp; NOTIFICATIONS</text>
       <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">XP Ledger &amp; Signals</text>
       <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Automated badges, anti-abuse XP rules, voting toggles, and deduplicated alerts.</text>
-      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> +50 XP thread · +20 XP reply · 24h caps · deletion clawbacks · 6 badges</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">CAPABILITY ›</tspan> +50 XP thread · +20 XP reply · milestone badges · anti-spam limits</text>
       <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
       <g transform="translate(54 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">+50 / +20</text>
       <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">XP per thread / reply</text>
     </g><g transform="translate(249 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">6 badges</text>
-      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">idempotent INSERT IGNORE</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">automatic milestone unlocks</text>
     </g><g transform="translate(444 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">8 tints</text>
       <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">accessible handle colors</text>
@@ -119,7 +119,7 @@
         </rect>
         <text x="12" y="24" font-size="10" fill="#E6C692">04 · 100 XP</text>
         <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Rising Member</text>
-        <text x="12" y="72" font-size="10" fill="#B9ADB1">reputation ≥ 100</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">100+ XP earned</text>
       </g>
       <g transform="translate(145 104)">
         <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">
@@ -127,7 +127,7 @@
         </rect>
         <text x="12" y="24" font-size="10" fill="#93C6F6">05 · 500 XP</text>
         <text class="sans" x="12" y="48" font-size="13" font-weight="600" fill="#FFFFFF">Veteran Member</text>
-        <text x="12" y="72" font-size="10" fill="#B9ADB1">reputation ≥ 500</text>
+        <text x="12" y="72" font-size="10" fill="#B9ADB1">500+ XP earned</text>
       </g>
       <g transform="translate(290 104)">
         <rect width="134" height="92" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".45">

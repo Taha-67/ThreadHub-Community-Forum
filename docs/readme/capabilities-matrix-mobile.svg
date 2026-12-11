@@ -1,45 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 690" width="560" height="690" role="img" aria-labelledby="cmm-t">
   <title id="cmm-t">ThreadHub Complete Capability Matrix — Mobile View</title>
-  <defs><linearGradient id="cmm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11050A"/><stop offset="1" stop-color="#030102"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="cmm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11050A"/><stop offset="1" stop-color="#030102"/></linearGradient>
+    <linearGradient id="cmm-trace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/></linearGradient>
+    <clipPath id="cmm-clip"><rect width="560" height="690" rx="18"/></clipPath>
+  </defs>
   <style>
     .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cm-in { animation: cmm-in .7s cubic-bezier(.16,1,.3,1) both; }
+    .trace { stroke-dasharray: 420 2060; stroke-dashoffset: 2480; animation: cmm-tr 8s linear infinite; }
+    .sub-tr { stroke-dasharray: 220 1100; stroke-dashoffset: 1320; animation: cmm-sub 7.2s linear infinite; }
+    @keyframes cmm-in { from { opacity: .01; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes cmm-tr { to { stroke-dashoffset: 0; } }
+    @keyframes cmm-sub { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .cm-in { animation: none; } .trace, .sub-tr { display: none; } }
   </style>
-  <rect width="560" height="690" rx="18" fill="url(#cmm-bg)" stroke="#8E1F36" stroke-opacity=".4"/>
-  <g transform="translate(24 24)">
+  <g clip-path="url(#cmm-clip)">
+    <rect width="560" height="690" fill="url(#cmm-bg)"/>
+  <g class="cm-in" style="animation-delay:0.06s"><g transform="translate(24 24)">
     <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <rect class="sub-tr" style="animation-delay:0.0s" width="512" height="148" rx="13" fill="none" stroke="url(#cmm-trace)" stroke-width="1.2" stroke-linecap="round"/>
     <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">01 · DISCUSSIONS &amp; DISCOVERY</text>
     <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
-    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>7 Categories with live thread counts</text>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>7 Categories with live discussion counts</text>
     <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Everything · Featured · Solved · Saved · My Posts</text>
     <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Ctrl+K palette (@member, #tag routing)</text>
-    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>FULLTEXT + LIKE fallback (&lt;3ch, C#/C++)</text>
-  </g>
-  <g transform="translate(24 188)">
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Instant search including C++, C#, &amp; short terms</text>
+  </g></g>
+  <g class="cm-in" style="animation-delay:0.14s"><g transform="translate(24 188)">
     <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <rect class="sub-tr" style="animation-delay:-1.4s" width="512" height="148" rx="13" fill="none" stroke="url(#cmm-trace)" stroke-width="1.2" stroke-linecap="round"/>
     <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">02 · REPLIES &amp; RICH MEDIA</text>
     <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
-    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>Chikari curved DFS trees (4 / 2 depth cap)</text>
-    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>[deleted comment] parent &amp; leaf pruning</text>
-    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Ctrl+V uploads ≤ 5 MB (JPEG, PNG, WebP, GIF)</text>
-    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>730 bundled GIFs + skin-toned Emoji Mart</text>
-  </g>
-  <g transform="translate(24 352)">
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>Curved nested reply trees with collapse controls</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Replies stay intact when parent comments are removed</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Paste or upload screenshots up to 5 MB cleanly</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>730 bundled animated GIFs + skin-toned Emoji Mart</text>
+  </g></g>
+  <g class="cm-in" style="animation-delay:0.22s"><g transform="translate(24 352)">
     <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <rect class="sub-tr" style="animation-delay:-2.8s" width="512" height="148" rx="13" fill="none" stroke="url(#cmm-trace)" stroke-width="1.2" stroke-linecap="round"/>
     <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">03 · IDENTITY &amp; MODERATION</text>
     <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
-    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>+50 / +20 XP ledger with 24h &amp; clawback rules</text>
-    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>6 automated badges (idempotent INSERT)</text>
-    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>8 handle tints · 14-day rename cooldown</text>
-    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Deduplicated alerts · Admin feature &amp; prune</text>
-  </g>
-  <g transform="translate(24 516)">
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>+50 / +20 XP rewards with anti-spam safeguards</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Six automated milestone badges on profiles</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Custom avatar, bio &amp; 8 accessible handle color tints</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Deduplicated notifications · Admin featuring &amp; prune</text>
+  </g></g>
+  <g class="cm-in" style="animation-delay:0.30s"><g transform="translate(24 516)">
     <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
-    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">04 · THEMES &amp; HARDENING</text>
+    <rect class="sub-tr" style="animation-delay:-4.2s" width="512" height="148" rx="13" fill="none" stroke="url(#cmm-trace)" stroke-width="1.2" stroke-linecap="round"/>
+    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">04 · THEMES &amp; ACCOUNT SAFETY</text>
     <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
-    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>OLED · Dark · Light · System (zero FOUC)</text>
-    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Living Thread animated auth &amp; strength meter</text>
-    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Argon2id · CSRF · isolated rate limiter</text>
-    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Outside-webroot media.php · SHA-256 reset</text>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>OLED · Dark · Light · System modes with zero flash</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Living Thread animated login &amp; strength meter</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>CSRF protection · Rate limits · Protected password auth</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Safe image previews &amp; 30-min reset links</text>
+  </g></g>
+    <rect x=".6" y=".6" width="558.8" height="688.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".35"/>
+    <rect class="trace" x=".6" y=".6" width="558.8" height="688.8" rx="17.4" fill="none" stroke="url(#cmm-trace)" stroke-width="1.6" stroke-linecap="round"/>
   </g>
 </svg>

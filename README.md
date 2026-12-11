@@ -1,7 +1,10 @@
 <div align="center">
 
 <a href="https://threadhub.alwaysdata.net/">
-  <img src="docs/readme/hero-threadhub.svg" width="100%" alt="ThreadHub — Where ideas connect. Discussions branch. Full-stack PHP 8.3 and MariaDB community forum with nested Chikari replies, Ctrl+K command search, reputation XP, 730 GIFs, and four themes." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/hero-threadhub-mobile.svg">
+    <img src="docs/readme/hero-threadhub.svg" width="100%" alt="ThreadHub — Where ideas connect. Discussions branch. Community discussion forum with nested Chikari replies, Ctrl+K command search, reputation XP, 730 GIFs, and four adaptive themes." />
+  </picture>
 </a>
 
 <p>
@@ -16,14 +19,6 @@
   Start focused discussions, follow branching replies without losing context, and switch across four adaptive themes.
 </p>
 
-<sub>
-  <a href="https://threadhub.alwaysdata.net/">Live PHP + MariaDB forum</a> &nbsp;·&nbsp;
-  <a href="https://taha-67.github.io/ThreadHub-Community-Forum/">Static preview</a> &nbsp;·&nbsp;
-  <a href="docs/COMMUNITY_DEMO.md">Demo dataset</a> &nbsp;·&nbsp;
-  <a href="docs/BACKEND_INTEGRATION.md">API contracts</a> &nbsp;·&nbsp;
-  <a href="SRS/SRS_ThreadHub_v1.pdf">SRS</a>
-</sub>
-
 </div>
 
 <br/>
@@ -34,30 +29,45 @@
 </picture>
 
 <a href="https://threadhub.alwaysdata.net/thread.php?id=101">
-  <img src="docs/readme/mod-01-replies.svg" width="100%" alt="01 Chikari Thread Engine — Nested reply trees with desktop depth cap 4, mobile depth cap 2, Top/New/Oldest sorting, branch collapse, and soft-deleted parent placeholders." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/mod-01-replies-mobile.svg">
+    <img src="docs/readme/mod-01-replies.svg" width="100%" alt="01 Chikari Thread Engine — Nested reply trees with desktop depth cap 4, mobile depth cap 2, Top/New/Oldest sorting, branch collapse, and preserved reply links." />
+  </picture>
 </a>
 
 <a href="https://threadhub.alwaysdata.net/">
-  <img src="docs/readme/mod-02-search.svg" width="100%" alt="02 Command Search — Ctrl+K instant palette with @member and #topic prefix routing, FULLTEXT search, and automatic LIKE fallback for short tokens, C#/C++, and stopwords." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/mod-02-search-mobile.svg">
+    <img src="docs/readme/mod-02-search.svg" width="100%" alt="02 Command Search — Ctrl+K instant palette with @member and #topic prefix routing, plus exact search for short tokens like C++ and C#." />
+  </picture>
 </a>
 
 <a href="https://taha-67.github.io/ThreadHub-Community-Forum/">
-  <img src="docs/readme/mod-03-themes.svg" width="100%" alt="03 Themes and 3-Column Shell — Live transitions across OLED Black, Dark, Light, and System themes with collapsible sidebars persisted per user." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/mod-03-themes-mobile.svg">
+    <img src="docs/readme/mod-03-themes.svg" width="100%" alt="03 Themes and 3-Column Shell — Live transitions across OLED Black, Dark, Light, and System themes with collapsible sidebars saved per user." />
+  </picture>
 </a>
 
 <br/>
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/title-02-mobile.svg">
-  <img src="docs/readme/title-02.svg" width="100%" alt="02 Identity and Media Pipeline — Accounts, badges, and verified uploads." />
+  <img src="docs/readme/title-02.svg" width="100%" alt="02 Identity and Media — Accounts, badges, and rich posts." />
 </picture>
 
 <a href="https://threadhub.alwaysdata.net/profile.php?u=riley">
-  <img src="docs/readme/mod-04-reputation.svg" width="100%" alt="04 XP Ledger and Signals — +50 XP per eligible thread, +20 XP per eligible reply, 6 automated badges, 8 accessible handle color tints, vote toggles, and deduplicated notifications." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/mod-04-reputation-mobile.svg">
+    <img src="docs/readme/mod-04-reputation.svg" width="100%" alt="04 XP Ledger and Signals — +50 XP per discussion, +20 XP per reply, six milestone badges, eight handle colors, upvote toggles, and deduplicated alerts." />
+  </picture>
 </a>
 
 <a href="https://threadhub.alwaysdata.net/login.php">
-  <img src="docs/readme/mod-05-composer.svg" width="100%" alt="05 Rich Posts and Hardening — Ctrl+V uploads, 730 bundled GIFs, skin-toned Emoji Mart, outside-webroot media.php streaming, Argon2id auth, and 30-minute SHA-256 fragment recovery." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/mod-05-composer-mobile.svg">
+    <img src="docs/readme/mod-05-composer.svg" width="100%" alt="05 Rich Posts and Account Safety — Ctrl+V uploads, 730 bundled GIFs, Emoji Mart, safe verified image previews, and 30-minute account recovery." />
+  </picture>
 </a>
 
 <br/>
@@ -67,16 +77,12 @@
   <img src="docs/readme/title-03.svg" width="100%" alt="03 System Architecture — End-to-end request pipeline." />
 </picture>
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/arch-system-mobile.svg">
-  <img src="docs/readme/arch-system.svg" width="100%" alt="ThreadHub three-tier system architecture: browser presentation tier (3-column shell, Chikari tree, Ctrl+K, CSRF) -> PHP 8.3 application tier (API endpoints, stateless services, finfo and GD media pipeline) -> MariaDB InnoDB tier (16 tables, threads-replies-users lock order, FULLTEXT and LIKE search)." />
-</picture>
-
-<p align="center">
-  <a href="docs/BACKEND.md"><img src="https://img.shields.io/badge/Architecture-Backend_Guide-5E1225?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=php" alt="Backend architecture guide" /></a>
-  <a href="docs/BACKEND_INTEGRATION.md"><img src="https://img.shields.io/badge/Contracts-REST_&_DTO_Spec-5E1225?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=json" alt="API and DTO contracts" /></a>
-  <a href="docs/BACKEND.md#5-global-transaction-lock-order-deadlock-prevention"><img src="https://img.shields.io/badge/Concurrency-Lock_Order-3A0B17?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=mariadb" alt="Global transaction lock order" /></a>
-</p>
+<a href="docs/BACKEND_INTEGRATION.md">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/arch-system-mobile.svg">
+    <img src="docs/readme/arch-system.svg" width="100%" alt="ThreadHub three-tier system architecture: browser presentation tier -> PHP 8.3 application tier (API endpoints, domain services, safe image validation) -> MariaDB InnoDB persistence tier (16 tables and lock-safe writes)." />
+  </picture>
+</a>
 
 <br/>
 
@@ -87,26 +93,26 @@
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/tech-constellation-mobile.svg">
-  <img src="docs/readme/tech-constellation.svg" width="100%" alt="ThreadHub technology constellation: Backend (PHP 8.3, PDO, Composer, PHPMailer), Database (MariaDB InnoDB, 16 tables, FULLTEXT + LIKE fallback), Frontend (Vanilla JS, HTML5, CSS Tokens, Living Thread SVG), Media (GD, finfo gate, 730 GIFs, Emoji Mart), Security (Argon2id, CSRF, Rate Limiter, CSP, SHA-256 reset), and Testing/Ops (PHPUnit, Playwright HTTP, XAMPP, Mailpit, Apache)." />
+  <img src="docs/readme/tech-constellation.svg" width="100%" alt="ThreadHub technology constellation: PHP 8.3, MariaDB InnoDB, Vanilla JS, GD and finfo with 730 GIFs, Argon2id and CSRF security, plus automated unit, integration, and HTTP test suites." />
 </picture>
 
 <br/>
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/title-05-mobile.svg">
-  <img src="docs/readme/title-05.svg" width="100%" alt="05 Capabilities and Operations — Engineered to deploy cleanly." />
+  <img src="docs/readme/title-05.svg" width="100%" alt="05 Capabilities and Setup — Engineered to deploy cleanly." />
 </picture>
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/capabilities-matrix-mobile.svg">
-  <img src="docs/readme/capabilities-matrix.svg" width="100%" alt="Complete capability matrix across Discussions and Discovery, Replies and Rich Media, Identity and Moderation, and Themes and Hardening." />
+  <img src="docs/readme/capabilities-matrix.svg" width="100%" alt="Capability matrix across Discussions and Discovery, Replies and Rich Media, Identity and Moderation, and Themes and Account Safety." />
 </picture>
 
 <a id="local-setup"></a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/readme/setup-deploy-mobile.svg">
-  <img src="docs/readme/setup-deploy.svg" width="100%" alt="Local XAMPP and Apache production overview: composer install, php database/init.php, php database/seed.php, and automated unit, integration, and HTTP contract test suites." />
+  <img src="docs/readme/setup-deploy.svg" width="100%" alt="Local XAMPP and Apache production overview: composer install, php database/init.php, php database/seed.php, and automated verification suites." />
 </picture>
 
 <div align="center">
@@ -214,21 +220,11 @@ php database/seed.php
   <a href="frontend/prototype/shared/ASSET_LICENSING.md"><img src="https://img.shields.io/badge/Notices-Asset_Licensing-3A0B17?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=opensourceinitiative" alt="Third-party asset licenses and credits" /></a>
 </p>
 
-<div align="center">
-
-<sub>
-  <a href="SRS/SRS_ThreadHub_v1.docx">SRS v1 (DOCX)</a> &nbsp;·&nbsp;
-  <a href="Report/ThreadHub_Project_Report_v2.docx">Engineering Report v2 (DOCX)</a> &nbsp;·&nbsp;
-  <a href="docs/BACKEND_INTEGRATION.md">API &amp; DTO Contracts</a> &nbsp;·&nbsp;
-  <a href="https://github.com/Taha-67/ThreadHub-Community-Forum/releases/tag/v2.0.0">Release v2.0.0</a> &nbsp;·&nbsp;
-  <a href="composer.lock">composer.lock</a>
-</sub>
-
-<br/>
 <br/>
 
 <a href="https://threadhub.alwaysdata.net/">
-  <img src="docs/readme/footer-threadhub.svg" width="100%" alt="ThreadHub — Where ideas connect. Discussions branch." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/readme/footer-threadhub-mobile.svg">
+    <img src="docs/readme/footer-threadhub.svg" width="100%" alt="ThreadHub — Where ideas connect. Discussions branch." />
+  </picture>
 </a>
-
-</div>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="m1-t m1-d">
-  <title id="m1-t">Nested Reply Trees — Curved branching geometry with preserved parents and leaf pruning.</title>
-  <desc id="m1-d">recursive tree + DFS flat traversal · Top / New / Oldest sorting</desc>
+  <title id="m1-t">Nested Reply Trees — Curved branching geometry that keeps deep conversations readable.</title>
+  <desc id="m1-d">Collapse branches · Sort Top / New / Oldest · Jump to parent reply</desc>
   <defs>
     <linearGradient id="m1-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#12050A"/><stop offset=".55" stop-color="#070305"/><stop offset="1" stop-color="#020102"/>
@@ -43,8 +43,8 @@
     <g class="in">
       <text class="mono" x="54" y="58" font-size="11.5" letter-spacing="2.5" fill="#D45B72">01 · CHIKARI THREAD ENGINE · DEPTH-CAPPED</text>
       <text class="serif" x="52" y="118" font-size="48" font-weight="400" letter-spacing="-1.2" fill="#FFFFFF">Nested Reply Trees</text>
-      <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Curved branching geometry with preserved parents and leaf pruning.</text>
-      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">IMPLEMENTED ›</tspan> recursive tree + DFS flat traversal · Top / New / Oldest sorting</text>
+      <text class="sans" x="54" y="156" font-size="16.5" fill="#B9ADB1">Curved branching geometry that keeps deep conversations readable.</text>
+      <text class="mono" x="54" y="192" font-size="12" fill="#F3ECEE"><tspan fill="#D45B72">CAPABILITY ›</tspan> Collapse branches · Sort Top / New / Oldest · Jump to parent reply</text>
       <line class="draw" x1="54" y1="220" x2="660" y2="220" stroke="#8E1F36" stroke-opacity=".55" stroke-width="1.2"/>
       <g transform="translate(54 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">4 / 2</text>
@@ -54,13 +54,13 @@
       <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">Top, New &amp; Oldest sort</text>
     </g><g transform="translate(444 268)">
       <text class="serif" font-size="33" font-weight="400" fill="#FFFFFF">Preserved</text>
-      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">[deleted comment] ancestors</text>
+      <text class="sans" y="22" font-size="12.5" fill="#B9ADB1">replies stay linked below removals</text>
     </g>
       <rect x="54" y="316" width="138" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
       <text class="mono" x="123" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Chikari Curves</text><rect x="200" y="316" width="146" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
-      <text class="mono" x="273" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Branch Collapse</text><rect x="354" y="316" width="122" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
-      <text class="mono" x="415" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Leaf Pruning</text><rect x="484" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
-      <text class="mono" x="533" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">↳ @parent</text>
+      <text class="mono" x="273" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Branch Collapse</text><rect x="354" y="316" width="162" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="435" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">Thread Continuity</text><rect x="524" y="316" width="98" height="28" rx="14" fill="#18070E" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="573" y="334" text-anchor="middle" font-size="11.5" fill="#F3ECEE">↳ @parent</text>
     </g>
 
     <g transform="translate(700 28)">
@@ -84,8 +84,8 @@
     <!-- Soft-Deleted Placeholder -->
     <g transform="translate(76 110)">
       <rect width="366" height="54" rx="8" fill="#0D0508" stroke="#5E1225" stroke-dasharray="4 3"/>
-      <text class="mono" x="14" y="23" font-size="10.5" fill="#8C7E83">[deleted comment] · ancestor kept for children</text>
-      <text class="sans" x="14" y="42" font-size="11.5" fill="#8C7E83">content=NULL · media=NULL · count decremented once</text>
+      <text class="mono" x="14" y="23" font-size="10.5" fill="#8C7E83">[deleted comment] · branch kept for active replies</text>
+      <text class="sans" x="14" y="42" font-size="11.5" fill="#8C7E83">Follow-up discussion beneath remains connected cleanly</text>
     </g>
     <!-- Child Reply with Animated Collapse Highlight -->
     <g transform="translate(132 182)">
@@ -100,7 +100,7 @@
     <!-- Sibling Branch -->
     <g transform="translate(76 256)">
       <rect width="366" height="44" rx="8" fill="#11060A" stroke="#6B152B" stroke-opacity=".45"/>
-      <text class="mono" x="12" y="26" font-size="11" fill="#B9ADB1">@riley <tspan fill="#8C7E83">· Depth 1 · ▲ 4 · Permalink #reply-8</tspan></text>
+      <text class="mono" x="12" y="26" font-size="11" fill="#B9ADB1">@riley <tspan fill="#8C7E83">· Depth 1 · ▲ 4 · Direct link #reply-8</tspan></text>
     </g>
   
     </g>

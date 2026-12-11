@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 500" width="560" height="500" role="img" aria-labelledby="m3m-t m3m-d">
+  <title id="m3m-t">Themes &amp; Workspace — Switch cleanly between OLED Black, Dark, Light, and System modes.</title>
+  <desc id="m3m-d">Switch cleanly between OLED Black, Dark, Light, and System modes.</desc>
+  <defs>
+    <linearGradient id="m3m-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12050A"/><stop offset="1" stop-color="#030102"/></linearGradient>
+    <radialGradient id="m3m-glow" cx="85%" cy="18%" r="65%"><stop offset="0" stop-color="#8E1F36" stop-opacity=".46"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/></radialGradient>
+    <linearGradient id="m3m-trace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/></linearGradient>
+    <filter id="m3m-bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="m3m-clip"><rect width="560" height="500" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .in { animation: m3m-in .7s cubic-bezier(.16,1,.3,1) both; }
+    .trace { stroke-dasharray: 400 1704; stroke-dashoffset: 2104; animation: m3m-tr 7.5s linear infinite; }
+    @keyframes m3m-in { from { opacity: .01; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes m3m-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .in { animation: none; } .trace, .anim-only { display: none; } }
+  </style>
+  <g clip-path="url(#m3m-clip)">
+    <rect width="560" height="500" fill="url(#m3m-bg)"/>
+    <rect width="560" height="500" fill="url(#m3m-glow)"/>
+    <g class="in">
+      <text class="mono" x="28" y="38" font-size="11.5" letter-spacing="2" fill="#D45B72">03 · ADAPTIVE INTERFACE</text>
+      <text class="serif" x="26" y="84" font-size="36" letter-spacing="-0.8" fill="#FFFFFF">Themes &amp; Workspace</text>
+      <text class="sans" x="28" y="114" font-size="15.5" fill="#B9ADB1">Switch cleanly between OLED Black, Dark, Light, and System modes.</text>
+      <line x1="28" y1="138" x2="532" y2="138" stroke="#5E1225" stroke-opacity=".6"/>
+      <g transform="translate(28 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">4 modes</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">OLED · Dark · Light</text>
+    </g>
+    <g transform="translate(200 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">Zero flash</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">styled before paint</text>
+    </g>
+    <g transform="translate(372 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">Saved</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">persists across visits</text>
+    </g>
+    </g>
+    <g transform="translate(24 222)">
+      
+    <rect width="512" height="252" rx="14" stroke="#8E1F36" stroke-opacity=".55">
+      <animate attributeName="fill" values="#000000;#000000;#0F0C0E;#0F0C0E;#F6F4F5;#F6F4F5;#000000" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </rect>
+    <path d="M0 14 a14 14 0 0 1 14 -14 H498 a14 14 0 0 1 14 14 V44 H0 Z">
+      <animate attributeName="fill" values="#070405;#070405;#161215;#161215;#FFFFFF;#FFFFFF;#070405" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+    </path>
+    <line x1="0" y1="44" x2="512" y2="44" stroke="#8E1F36" stroke-opacity=".35"/>
+    <text class="sans" x="20" y="28" font-size="14" font-weight="700">ThreadHub<animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/></text>
+    <rect x="356" y="9" width="136" height="26" rx="13" fill="#8E1F36"/>
+    <text class="mono" x="424" y="26" text-anchor="middle" font-size="11.5" fill="#FFFFFF">Theme: OLED<animate attributeName="opacity" values="1;1;0;0;0;0;1" keyTimes="0;.30;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/></text>
+    <text class="mono" x="424" y="26" text-anchor="middle" font-size="11.5" fill="#FFFFFF" opacity="0">Theme: Dark<animate attributeName="opacity" values="0;0;1;1;0;0;0" keyTimes="0;.31;.34;.61;.65;.94;1" dur="9s" repeatCount="indefinite"/></text>
+    <text class="mono" x="424" y="26" text-anchor="middle" font-size="11.5" fill="#FFFFFF" opacity="0">Theme: Light<animate attributeName="opacity" values="0;0;0;0;1;1;0" keyTimes="0;.31;.34;.63;.67;.94;1" dur="9s" repeatCount="indefinite"/></text>
+
+    <g transform="translate(18 60)">
+      <rect width="476" height="82" rx="10" stroke="#8E1F36" stroke-opacity=".32">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="16" y="16" width="64" height="18" rx="9" fill="#8E1F36" fill-opacity=".28"/>
+      <text class="mono" x="48" y="29" text-anchor="middle" font-size="10" fill="#D45B72">GAMING</text>
+      <rect x="16" y="44" width="320" height="14" rx="4"><animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/></rect>
+    </g>
+    <g transform="translate(18 154)">
+      <rect width="476" height="82" rx="10" stroke="#8E1F36" stroke-opacity=".32">
+        <animate attributeName="fill" values="#080607;#080607;#161215;#161215;#FFFFFF;#FFFFFF;#080607" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="16" y="16" width="64" height="18" rx="9" fill="#1F5139" fill-opacity=".4"/>
+      <text class="mono" x="48" y="29" text-anchor="middle" font-size="10" fill="#90D4B0">SOLVED</text>
+      <rect x="16" y="44" width="280" height="14" rx="4"><animate attributeName="fill" values="#F3ECEE;#F3ECEE;#F3ECEE;#F3ECEE;#191214;#191214;#F3ECEE" keyTimes="0;.28;.33;.61;.66;.94;1" dur="9s" repeatCount="indefinite"/></rect>
+    </g>
+  
+    </g>
+    <rect x=".6" y=".6" width="558.8" height="498.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".35"/>
+    <rect class="trace" x=".6" y=".6" width="558.8" height="498.8" rx="17.4" fill="none" stroke="url(#m3m-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

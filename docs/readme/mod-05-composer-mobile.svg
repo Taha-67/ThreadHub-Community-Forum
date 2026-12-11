@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 540" width="560" height="540" role="img" aria-labelledby="m5m-t m5m-d">
+  <title id="m5m-t">Rich Posts &amp; Safety — Paste screenshots, browse 730 GIFs, and protect sign-in &amp; recovery.</title>
+  <desc id="m5m-d">Paste screenshots, browse 730 GIFs, and protect sign-in &amp; recovery.</desc>
+  <defs>
+    <linearGradient id="m5m-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12050A"/><stop offset="1" stop-color="#030102"/></linearGradient>
+    <radialGradient id="m5m-glow" cx="85%" cy="18%" r="65%"><stop offset="0" stop-color="#8E1F36" stop-opacity=".46"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/></radialGradient>
+    <linearGradient id="m5m-trace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/></linearGradient>
+    <filter id="m5m-bloom" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="m5m-clip"><rect width="560" height="540" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .in { animation: m5m-in .7s cubic-bezier(.16,1,.3,1) both; }
+    .trace { stroke-dasharray: 400 1784; stroke-dashoffset: 2184; animation: m5m-tr 7.5s linear infinite; }
+    @keyframes m5m-in { from { opacity: .01; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes m5m-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .in { animation: none; } .trace, .anim-only { display: none; } }
+  </style>
+  <g clip-path="url(#m5m-clip)">
+    <rect width="560" height="540" fill="url(#m5m-bg)"/>
+    <rect width="560" height="540" fill="url(#m5m-glow)"/>
+    <g class="in">
+      <text class="mono" x="28" y="38" font-size="11.5" letter-spacing="2" fill="#D45B72">05 · COMPOSER &amp; ACCOUNT SAFETY</text>
+      <text class="serif" x="26" y="84" font-size="36" letter-spacing="-0.8" fill="#FFFFFF">Rich Posts &amp; Safety</text>
+      <text class="sans" x="28" y="114" font-size="15.5" fill="#B9ADB1">Paste screenshots, browse 730 GIFs, and protect sign-in &amp; recovery.</text>
+      <line x1="28" y1="138" x2="532" y2="138" stroke="#5E1225" stroke-opacity=".6"/>
+      <g transform="translate(28 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">730 GIFs</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">bundled catalog</text>
+    </g>
+    <g transform="translate(200 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">≤ 5 MB</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">verified images</text>
+    </g>
+    <g transform="translate(372 174)">
+      <text class="serif" font-size="28" fill="#FFFFFF">30 min</text>
+      <text class="sans" y="20" font-size="12.5" fill="#B9ADB1">reset link window</text>
+    </g>
+    </g>
+    <g transform="translate(24 222)">
+      
+    <rect width="512" height="292" rx="14" fill="#080305" stroke="#8E1F36" stroke-opacity=".46"/>
+    <!-- Top 3-step media pipeline -->
+    <g transform="translate(18 18)">
+      <text class="mono" x="0" y="14" font-size="10.5" letter-spacing="1.6" fill="#8C7E83">SAFE IMAGE &amp; GIF PIPELINE</text>
+      <rect y="26" width="144" height="58" rx="9" fill="#13060B" stroke="#8E1F36" stroke-opacity=".5"/>
+      <text class="mono" x="72" y="50" text-anchor="middle" font-size="12" fill="#FFFFFF">Ctrl+V / 730</text>
+      <text class="mono" x="72" y="69" text-anchor="middle" font-size="10.5" fill="#D45B72">GIF + Emoji</text>
+
+      <path d="M144 55 H166" stroke="#8E1F36" stroke-width="1.6"/>
+      <rect x="166" y="26" width="144" height="58" rx="9" fill="#13060B" stroke="#B8334E" stroke-opacity=".55"/>
+      <text class="mono" x="238" y="50" text-anchor="middle" font-size="12" fill="#FFFFFF">Verify &amp; Size</text>
+      <text class="mono" x="238" y="69" text-anchor="middle" font-size="10.5" fill="#B9ADB1">clean ≤ 5 MB</text>
+
+      <path d="M310 55 H332" stroke="#8E1F36" stroke-width="1.6"/>
+      <rect x="332" y="26" width="144" height="58" rx="9" fill="#1D0810" stroke="#D45B72" stroke-opacity=".6"/>
+      <text class="mono" x="404" y="50" text-anchor="middle" font-size="12" fill="#FFFFFF">Safe Serve</text>
+      <text class="mono" x="404" y="69" text-anchor="middle" font-size="10.5" fill="#90D4B0">inline preview</text>
+
+      <circle class="anim-only" r="3.5" fill="#FFFFFF" filter="url(#m5m-bloom)">
+        <animateMotion dur="3.2s" repeatCount="indefinite" path="M72 55 H404" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".4 0 .2 1"/>
+      </circle>
+    </g>
+
+    <!-- Bottom Living Thread Password Meter Card -->
+    <g transform="translate(18 122)">
+      <rect width="476" height="150" rx="12" fill="#0C0407" stroke="#8E1F36" stroke-opacity=".48"/>
+      <text class="serif" x="20" y="34" font-size="22" fill="#FFFFFF">Living Thread <tspan font-style="italic" fill="#D45B72">Auth</tspan></text>
+      <text class="mono" x="20" y="60" font-size="11.5" fill="#B9ADB1">PROTECTED SIGN-IN · RECOVERY</text>
+      <rect x="20" y="74" width="260" height="32" rx="7" fill="#080305" stroke="#5E1225"/>
+      <text class="mono" x="32" y="95" font-size="13" fill="#F3ECEE">••••••••••••••</text>
+
+      <g transform="translate(20 118)">
+        <rect width="60" height="6" rx="3" fill="#D45B72"/>
+        <rect x="66" width="60" height="6" rx="3" fill="#E6C692"><animate attributeName="opacity" values=".2;1;1;.2" keyTimes="0;.25;.85;1" dur="4s" repeatCount="indefinite"/></rect>
+        <rect x="132" width="60" height="6" rx="3" fill="#90D4B0"><animate attributeName="opacity" values=".15;.15;1;1" keyTimes="0;.4;.6;.95" dur="4s" repeatCount="indefinite"/></rect>
+        <rect x="198" width="60" height="6" rx="3" fill="#90D4B0"><animate attributeName="opacity" values=".15;.15;1;1" keyTimes="0;.55;.75;.95" dur="4s" repeatCount="indefinite"/></rect>
+      </g>
+      <rect x="304" y="74" width="152" height="34" rx="8" fill="#8E1F36"/>
+      <text class="sans" x="380" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Sign in cleanly</text>
+    </g>
+  
+    </g>
+    <rect x=".6" y=".6" width="558.8" height="538.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".35"/>
+    <rect class="trace" x=".6" y=".6" width="558.8" height="538.8" rx="17.4" fill="none" stroke="url(#m5m-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 660" width="560" height="660" role="img" aria-labelledby="hm-t hm-d">
+  <title id="hm-t">ThreadHub — Where ideas connect. Discussions branch.</title>
+  <desc id="hm-d">Full-stack community discussion forum with nested Chikari replies, instant Ctrl+K command search, reputation XP, and four adaptive themes.</desc>
+  <defs>
+    <radialGradient id="hm-bg" cx="50%" cy="18%" r="86%">
+      <stop offset="0" stop-color="#220811"/>
+      <stop offset=".52" stop-color="#0C0407"/>
+      <stop offset="1" stop-color="#020102"/>
+    </radialGradient>
+    <radialGradient id="hm-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#8E1F36" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#3A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hm-sheen" gradientUnits="userSpaceOnUse" x1="-180" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#D45B72"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D45B72"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="0 0;720 0;720 0" keyTimes="0;.42;1" dur="7s" begin="1s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="hm-trace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="hm-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="hm-clip"><rect width="560" height="660" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .rise { animation: hm-rise .75s cubic-bezier(.16,1,.3,1) both; }
+    .d1 { animation-delay: .05s; } .d2 { animation-delay: .14s; } .d3 { animation-delay: .24s; } .d4 { animation-delay: .34s; }
+    .trace { stroke-dasharray: 420 1980; stroke-dashoffset: 2400; animation: hm-tr 7.5s linear infinite; }
+    @keyframes hm-rise { from { opacity: .01; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes hm-tr { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .rise { animation: none; } .trace, .anim-only { display: none; } }
+  </style>
+  <g clip-path="url(#hm-clip)">
+    <rect width="560" height="660" fill="url(#hm-bg)"/>
+    <ellipse cx="420" cy="140" rx="280" ry="200" fill="url(#hm-glow)">
+      <animateTransform attributeName="transform" type="translate" values="0 0;-40 20;0 0" dur="14s" repeatCount="indefinite"/>
+    </ellipse>
+
+    <!-- Brand & Pill -->
+    <g class="rise d1">
+      <rect x="28" y="28" width="292" height="28" rx="14" fill="#12060A" stroke="#8E1F36" stroke-opacity=".55"/>
+      <circle cx="46" cy="42" r="4" fill="#D45B72">
+        <animate attributeName="opacity" values=".45;1;.45" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <text class="mono" x="60" y="46" font-size="11.5" letter-spacing="1.6" fill="#F3ECEE">OBSIDIAN BORDEAUX <tspan fill="#D45B72">FORUM</tspan></text>
+    </g>
+
+    <g class="rise d2"><g transform="translate(28 74)">
+      <rect width="52" height="52" rx="12" fill="#050203" stroke="#8E1F36" stroke-opacity=".6"/>
+      <g transform="translate(8 11) scale(0.32)" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 12H69Q88 12 88 31V37H43Q25 37 25 55V72" stroke="#F3ECEE"/>
+        <path d="M50 37V53Q50 71 68 71H96 M50 53H75" stroke="#B8334E"/>
+      </g>
+      <text class="sans" x="68" y="38" font-size="36" font-weight="700" letter-spacing="-1.2" fill="#FFFFFF">ThreadHub</text>
+    </g></g>
+
+    <!-- Headline & Summary -->
+    <g class="rise d3">
+      <text class="serif" x="28" y="182" font-size="42" letter-spacing="-1" fill="#FFFFFF">Where ideas connect.</text>
+      <text class="serif" x="28" y="232" font-size="42" font-style="italic" letter-spacing="-1" fill="url(#hm-sheen)">Discussions branch.</text>
+      <text class="sans" x="28" y="270" font-size="16" fill="#B9ADB1">Nested replies, instant command search, XP badges,</text>
+      <text class="sans" x="28" y="294" font-size="16" fill="#B9ADB1">730 GIFs, and four adaptive Obsidian themes.</text>
+    </g>
+
+    <!-- Action Pills Row -->
+    <g class="rise d4"><g class="mono" font-size="12" transform="translate(28 316)">
+      <rect width="124" height="32" rx="16" fill="#6B152B" stroke="#D45B72" stroke-opacity=".75"/>
+      <text x="62" y="20" text-anchor="middle" fill="#FFFFFF">Open Forum →</text>
+      <rect x="134" width="122" height="32" rx="16" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+      <text x="195" y="20" text-anchor="middle" fill="#F3ECEE">Ctrl+K Search</text>
+      <rect x="266" width="110" height="32" rx="16" fill="#13060B" stroke="#8E1F36" stroke-opacity=".55"/>
+      <text x="321" y="20" text-anchor="middle" fill="#F3ECEE">4 Themes</text>
+    </g></g>
+
+    <!-- Stacked Live Thread Preview Card -->
+    <g transform="translate(28 372)">
+      <rect width="504" height="260" rx="14" fill="#090406" fill-opacity=".94" stroke="#8E1F36" stroke-opacity=".52"/>
+      <text class="mono" x="18" y="26" font-size="11" letter-spacing="1.6" fill="#B9ADB1">DISCUSSION PREVIEW · LIVE THREAD</text>
+
+      <!-- Root Thread -->
+      <rect x="18" y="40" width="468" height="62" rx="10" fill="#11060A" stroke="#8E1F36" stroke-opacity=".48"/>
+      <text class="mono" x="32" y="63" font-size="12" fill="#FFFFFF">@alex <tspan fill="#8C7E83">· General ·</tspan> <tspan fill="#D45B72">Solved</tspan></text>
+      <text class="sans" x="32" y="86" font-size="14" font-weight="600" fill="#F3ECEE">Wet-sanding deep metallic burgundy clearcoat</text>
+      <rect x="422" y="48" width="52" height="22" rx="11" fill="#2A0B14" stroke="#B8334E"/>
+      <text class="mono" x="448" y="63" text-anchor="middle" font-size="11" fill="#FFFFFF">▲ 17</text>
+
+      <!-- Chikari Connector + Moving Pulse -->
+      <path d="M40 102 V136 Q40 148 54 148 H76" fill="none" stroke="#8E1F36" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M96 184 V212 Q96 222 108 222 H126" fill="none" stroke="#B8334E" stroke-width="1.6" stroke-linecap="round"/>
+      <circle class="anim-only" r="3.6" fill="#FFFFFF" filter="url(#hm-bloom)">
+        <animateMotion dur="3.4s" repeatCount="indefinite" path="M40 102 V136 Q40 148 54 148 H96 V212 Q96 222 108 222 H190" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines=".4 0 .2 1"/>
+      </circle>
+
+      <!-- Reply 1 -->
+      <rect x="76" y="120" width="410" height="58" rx="10" fill="#14070C" stroke="#B8334E" stroke-opacity=".5"/>
+      <text class="mono" x="92" y="142" font-size="11.5" fill="#D45B72">@jordan <tspan fill="#8C7E83">· Depth 1</tspan></text>
+      <text class="sans" x="92" y="164" font-size="13.5" fill="#F3ECEE">Test a flat spot away from the fender line first.</text>
+
+      <!-- Reply 2 -->
+      <rect x="126" y="190" width="360" height="54" rx="10" fill="#0F0508" stroke="#6B152B" stroke-opacity=".55"/>
+      <text class="mono" x="142" y="212" font-size="11.5" fill="#F3ECEE">@kael <tspan fill="#8C7E83">↳ @jordan · +20 XP</tspan></text>
+      <text class="sans" x="142" y="232" font-size="13" fill="#B9ADB1">Taped the crease and left it alone.</text>
+    </g>
+
+    <rect x=".6" y=".6" width="558.8" height="658.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".35"/>
+    <rect class="trace" x=".6" y=".6" width="558.8" height="658.8" rx="17.4" fill="none" stroke="url(#hm-trace)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>
