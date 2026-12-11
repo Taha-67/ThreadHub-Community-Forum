@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="ds-t ds-d">
+  <title id="ds-t">ThreadHub Documentation, Specification, Report and Licensing Artifacts</title>
+  <desc id="ds-d">Four verified engineering artifacts: SRS v1 Specification covering 20 functional and 8 non-functional requirements, Engineering Report v2, Backend Service and DTO Reference, and v2.0.0 Release and Asset Licensing.</desc>
+  <defs>
+    <linearGradient id="ds-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12050A"/><stop offset="1" stop-color="#030102"/></linearGradient>
+    <radialGradient id="ds-glow" cx="15%" cy="100%" r="70%"><stop offset="0" stop-color="#8E1F36" stop-opacity=".45"/><stop offset="1" stop-color="#3A0B17" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ds-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D45B72"/><stop offset="1" stop-color="#8E1F36" stop-opacity="0"/></linearGradient>
+    <clipPath id="ds-clip"><rect width="1200" height="340" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .doc-edge { stroke-dasharray: 910; stroke-dashoffset: 910; animation: ds-e 6.5s cubic-bezier(.65,0,.35,1) infinite; }
+    @keyframes ds-e { 0% { stroke-dashoffset: 910; opacity: 1; } 42% { stroke-dashoffset: 0; opacity: 1; } 64%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .doc-edge { display: none; } }
+  </style>
+  <g clip-path="url(#ds-clip)">
+    <rect width="1200" height="340" fill="url(#ds-bg)"/>
+    <rect width="1200" height="340" fill="url(#ds-glow)"/>
+    <text class="mono" x="38" y="42" font-size="11.5" letter-spacing="2.2" fill="#D45B72">VERIFIED SPECIFICATION &amp; ENGINEERING DOCS</text>
+    <text class="serif" x="36" y="76" font-size="30" fill="#FFFFFF">Architecture specs, reports, API contracts &amp; v2.0.0 release</text>
+    <g transform="translate(32 102)">
+      <rect width="269" height="200" rx="14" fill="#0B0407" fill-opacity=".92" stroke="#8E1F36" stroke-opacity=".46"/>
+      <rect class="doc-edge" style="animation-delay:0s" width="269" height="200" rx="14" fill="none" stroke="url(#ds-edge)" stroke-width="1.3" stroke-linecap="round"/>
+      <text class="mono" x="20" y="34" font-size="10.5" letter-spacing="1.5" fill="#D45B72">REQUIREMENTS · PDF / DOCX</text>
+      <circle cx="245" cy="30" r="3.5" fill="#D45B72"/>
+      <line x1="20" y1="50" x2="249" y2="50" stroke="#5E1225" stroke-opacity=".6"/>
+      <text class="serif" x="20" y="90" font-size="22" fill="#FFFFFF">SRS v1 Specification</text>
+      <text class="sans" x="20" y="124" font-size="13" fill="#B9ADB1">20 functional &amp; 8 NFR specs</text>
+      <rect x="20" y="152" width="229" height="28" rx="8" fill="#14070C" stroke="#5E1225"/>
+      <text class="mono" x="32" y="170" font-size="10.5" fill="#F3ECEE">SRS/SRS_ThreadHub_v1.pdf</text>
+    </g>
+    <g transform="translate(321 102)">
+      <rect width="269" height="200" rx="14" fill="#0B0407" fill-opacity=".92" stroke="#8E1F36" stroke-opacity=".46"/>
+      <rect class="doc-edge" style="animation-delay:0.45s" width="269" height="200" rx="14" fill="none" stroke="url(#ds-edge)" stroke-width="1.3" stroke-linecap="round"/>
+      <text class="mono" x="20" y="34" font-size="10.5" letter-spacing="1.5" fill="#D45B72">ARCHITECTURE · PDF / DOCX</text>
+      <circle cx="245" cy="30" r="3.5" fill="#D45B72"/>
+      <line x1="20" y1="50" x2="249" y2="50" stroke="#5E1225" stroke-opacity=".6"/>
+      <text class="serif" x="20" y="90" font-size="22" fill="#FFFFFF">Engineering Report v2</text>
+      <text class="sans" x="20" y="124" font-size="13" fill="#B9ADB1">Design &amp; schema walkthrough</text>
+      <rect x="20" y="152" width="229" height="28" rx="8" fill="#14070C" stroke="#5E1225"/>
+      <text class="mono" x="32" y="170" font-size="10.5" fill="#F3ECEE">Report/...Project_Report_v2.pdf</text>
+    </g>
+    <g transform="translate(610 102)">
+      <rect width="269" height="200" rx="14" fill="#0B0407" fill-opacity=".92" stroke="#8E1F36" stroke-opacity=".46"/>
+      <rect class="doc-edge" style="animation-delay:0.9s" width="269" height="200" rx="14" fill="none" stroke="url(#ds-edge)" stroke-width="1.3" stroke-linecap="round"/>
+      <text class="mono" x="20" y="34" font-size="10.5" letter-spacing="1.5" fill="#D45B72">BACKEND · API CONTRACTS</text>
+      <circle cx="245" cy="30" r="3.5" fill="#D45B72"/>
+      <line x1="20" y1="50" x2="249" y2="50" stroke="#5E1225" stroke-opacity=".6"/>
+      <text class="serif" x="20" y="90" font-size="22" fill="#FFFFFF">Service &amp; DTO Spec</text>
+      <text class="sans" x="20" y="124" font-size="13" fill="#B9ADB1">16 tables · lock order · endpoints</text>
+      <rect x="20" y="152" width="229" height="28" rx="8" fill="#14070C" stroke="#5E1225"/>
+      <text class="mono" x="32" y="170" font-size="10.5" fill="#F3ECEE">docs/BACKEND.md</text>
+    </g>
+    <g transform="translate(899 102)">
+      <rect width="269" height="200" rx="14" fill="#0B0407" fill-opacity=".92" stroke="#8E1F36" stroke-opacity=".46"/>
+      <rect class="doc-edge" style="animation-delay:1.35s" width="269" height="200" rx="14" fill="none" stroke="url(#ds-edge)" stroke-width="1.3" stroke-linecap="round"/>
+      <text class="mono" x="20" y="34" font-size="10.5" letter-spacing="1.5" fill="#D45B72">RELEASE · ATTRIBUTION</text>
+      <circle cx="245" cy="30" r="3.5" fill="#D45B72"/>
+      <line x1="20" y1="50" x2="249" y2="50" stroke="#5E1225" stroke-opacity=".6"/>
+      <text class="serif" x="20" y="90" font-size="22" fill="#FFFFFF">v2.0.0 &amp; Licenses</text>
+      <text class="sans" x="20" y="124" font-size="13" fill="#B9ADB1">730 GIFs · MIT / Apache credits</text>
+      <rect x="20" y="152" width="229" height="28" rx="8" fill="#14070C" stroke="#5E1225"/>
+      <text class="mono" x="32" y="170" font-size="10.5" fill="#F3ECEE">shared/ASSET_LICENSING.md</text>
+    </g>
+    <rect x=".6" y=".6" width="1198.8" height="338.8" rx="17.4" fill="none" stroke="#8E1F36" stroke-opacity=".32"/>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 760" width="560" height="760" role="img" aria-labelledby="tcm-t">
+  <title id="tcm-t">ThreadHub Technology Constellation — Mobile View</title>
+  <defs>
+    <linearGradient id="tcm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12050A"/><stop offset="1" stop-color="#040203"/></linearGradient>
+  </defs>
+  <style>
+    .tc-serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .tc-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .tc-sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  </style>
+  <rect width="560" height="760" rx="18" fill="url(#tcm-bg)" stroke="#8E1F36" stroke-opacity=".4"/>
+  <g transform="translate(24 26)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">01 · BACKEND &amp; RUNTIME</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">PHP 8.3  (PRIMARY)</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">PDO · OOP Services  ·  Composer · PHPMailer</text>
+  </g>
+  <g transform="translate(24 146)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">02 · DATABASE &amp; SEARCH</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">MariaDB · MySQL</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">InnoDB · 16 Tables  ·  FULLTEXT + LIKE Fallback</text>
+  </g>
+  <g transform="translate(24 266)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">03 · FRONTEND &amp; UI</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">Vanilla JS</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">HTML5 · CSS Tokens  ·  Living Thread SVG</text>
+  </g>
+  <g transform="translate(24 386)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">04 · MEDIA &amp; COMPOSER</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">GD · finfo Gate</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">730 Bundled GIFs  ·  Emoji Mart · Ctrl+V</text>
+  </g>
+  <g transform="translate(24 506)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">05 · SECURITY &amp; AUTH</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">Argon2id · CSRF</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">Rate Limiter (429)  ·  CSP · Outside-Webroot</text>
+  </g>
+  <g transform="translate(24 626)">
+    <rect width="512" height="106" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="tc-mono" x="18" y="26" font-size="11.5" letter-spacing="1.8" fill="#D45B72">06 · TESTING &amp; OPS</text>
+    <text class="tc-serif" x="18" y="58" font-size="25" fill="#FFFFFF">PHPUnit · Playwright</text>
+    <text class="tc-sans" x="18" y="84" font-size="14.5" fill="#B9ADB1">XAMPP · Mailpit · Git  ·  Apache · AlwaysData</text>
+  </g>
+</svg>

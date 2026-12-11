@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 680" width="560" height="680" role="img" aria-labelledby="arm-t arm-d">
+  <title id="arm-t">ThreadHub System Architecture — Mobile View</title>
+  <desc id="arm-d">Stacked three-tier architecture: Presentation tier, PHP 8.3 API and Services tier, and MariaDB 16-table InnoDB persistence tier.</desc>
+  <defs>
+    <linearGradient id="arm-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12050A"/><stop offset="1" stop-color="#050203"/>
+    </linearGradient>
+    <filter id="arm-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <style>
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; }
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @media (prefers-reduced-motion: reduce) { .anim-only { display: none; } }
+  </style>
+  <rect width="560" height="680" rx="18" fill="url(#arm-bg)" stroke="#8E1F36" stroke-opacity=".4"/>
+
+  <text class="mono" x="26" y="34" font-size="12" letter-spacing="2" fill="#D45B72">RUNTIME TOPOLOGY · 3 TIERS</text>
+
+  <!-- Vertical flow connectors -->
+  <line x1="280" y1="226" x2="280" y2="262" stroke="#B8334E" stroke-width="2"/>
+  <line x1="280" y1="436" x2="280" y2="472" stroke="#D45B72" stroke-width="2"/>
+  <circle class="anim-only" cx="280" cy="244" r="4" fill="#FFFFFF" filter="url(#arm-bloom)">
+    <animate attributeName="cy" values="226;262" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <circle class="anim-only" cx="280" cy="454" r="4" fill="#D45B72" filter="url(#arm-bloom)">
+    <animate attributeName="cy" values="436;472" dur="2s" begin=".8s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Tier 1 -->
+  <g transform="translate(24 52)">
+    <rect width="512" height="174" rx="14" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".5"/>
+    <text class="mono" x="20" y="30" font-size="12" letter-spacing="1.8" fill="#D45B72">01 · PRESENTATION TIER</text>
+    <text class="serif" x="20" y="64" font-size="28" fill="#FFFFFF">Browser &amp; Obsidian Bordeaux UI</text>
+    <text class="mono" x="20" y="96" font-size="13" fill="#F3ECEE">views/forum.php · public/*.php</text>
+    <text class="sans" x="20" y="122" font-size="15" fill="#B9ADB1">Chikari curves (4/2 depth) · Ctrl+K · 4 themes pre-paint</text>
+    <text class="mono" x="20" y="150" font-size="12.5" fill="#8C7E83">CSRF header &amp; form tokens · Living Thread auth</text>
+  </g>
+
+  <!-- Tier 2 -->
+  <g transform="translate(24 262)">
+    <rect width="512" height="174" rx="14" fill="#0E0508" stroke="#B8334E" stroke-opacity=".6"/>
+    <text class="mono" x="20" y="30" font-size="12" letter-spacing="1.8" fill="#D45B72">02 · PHP 8.3 APPLICATION TIER</text>
+    <text class="serif" x="20" y="64" font-size="28" fill="#FFFFFF">JSON APIs &amp; Domain Services</text>
+    <text class="mono" x="20" y="96" font-size="13" fill="#F3ECEE">public/api/*.php · src/Services/</text>
+    <text class="sans" x="20" y="122" font-size="15" fill="#B9ADB1">Thread · Reply DFS · Search · XP · RateLimiter</text>
+    <text class="mono" x="20" y="150" font-size="12.5" fill="#90D4B0">media.php (finfo + GD ≤ 5 MB) · Argon2id auth</text>
+  </g>
+
+  <!-- Tier 3 -->
+  <g transform="translate(24 472)">
+    <rect width="512" height="184" rx="14" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".5"/>
+    <text class="mono" x="20" y="30" font-size="12" letter-spacing="1.8" fill="#D45B72">03 · PERSISTENCE TIER</text>
+    <text class="serif" x="20" y="64" font-size="28" fill="#FFFFFF">MariaDB InnoDB (16 Tables)</text>
+    <text class="mono" x="20" y="96" font-size="13" fill="#D45B72">Lock Order: threads → replies → users</text>
+    <text class="sans" x="20" y="124" font-size="15" fill="#B9ADB1">UTC +00:00 · FULLTEXT + LIKE fallback</text>
+    <text class="mono" x="20" y="154" font-size="12.5" fill="#8C7E83">schema_meta 2.0.0 · isolated rate_limits PDO</text>
+  </g>
+</svg>

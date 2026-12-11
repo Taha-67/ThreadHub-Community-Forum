@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 690" width="560" height="690" role="img" aria-labelledby="cmm-t">
+  <title id="cmm-t">ThreadHub Complete Capability Matrix — Mobile View</title>
+  <defs><linearGradient id="cmm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11050A"/><stop offset="1" stop-color="#030102"/></linearGradient></defs>
+  <style>
+    .sans { font-family: 'Space Grotesk', Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  <rect width="560" height="690" rx="18" fill="url(#cmm-bg)" stroke="#8E1F36" stroke-opacity=".4"/>
+  <g transform="translate(24 24)">
+    <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">01 · DISCUSSIONS &amp; DISCOVERY</text>
+    <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>7 Categories with live thread counts</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Everything · Featured · Solved · Saved · My Posts</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Ctrl+K palette (@member, #tag routing)</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>FULLTEXT + LIKE fallback (&lt;3ch, C#/C++)</text>
+  </g>
+  <g transform="translate(24 188)">
+    <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">02 · REPLIES &amp; RICH MEDIA</text>
+    <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>Chikari curved DFS trees (4 / 2 depth cap)</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>[deleted comment] parent &amp; leaf pruning</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Ctrl+V uploads ≤ 5 MB (JPEG, PNG, WebP, GIF)</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>730 bundled GIFs + skin-toned Emoji Mart</text>
+  </g>
+  <g transform="translate(24 352)">
+    <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">03 · IDENTITY &amp; MODERATION</text>
+    <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>+50 / +20 XP ledger with 24h &amp; clawback rules</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>6 automated badges (idempotent INSERT)</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>8 handle tints · 14-day rename cooldown</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Deduplicated alerts · Admin feature &amp; prune</text>
+  </g>
+  <g transform="translate(24 516)">
+    <rect width="512" height="148" rx="13" fill="#0B0407" stroke="#8E1F36" stroke-opacity=".46"/>
+    <text class="mono" x="20" y="28" font-size="12" letter-spacing="1.8" fill="#D45B72">04 · THEMES &amp; HARDENING</text>
+    <line x1="20" y1="40" x2="492" y2="40" stroke="#5E1225" stroke-opacity=".6"/>
+    <text class="sans" x="20" y="66" font-size="14" fill="#FFFFFF"><tspan fill="#D45B72">› </tspan>OLED · Dark · Light · System (zero FOUC)</text>
+    <text class="sans" x="20" y="88" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Living Thread animated auth &amp; strength meter</text>
+    <text class="sans" x="20" y="110" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Argon2id · CSRF · isolated rate limiter</text>
+    <text class="sans" x="20" y="132" font-size="14" fill="#B9ADB1"><tspan fill="#D45B72">› </tspan>Outside-webroot media.php · SHA-256 reset</text>
+  </g>
+</svg>
