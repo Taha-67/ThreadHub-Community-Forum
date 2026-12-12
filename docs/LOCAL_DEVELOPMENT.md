@@ -18,7 +18,7 @@ In the XAMPP PHP configuration, enable `file_uploads`, `fileinfo`, `gd`, `mbstri
 
 ## Database import
 
-The repository includes [the demonstration dataset](../database/datasets/community-demo.json). Its source is shared with the static preview. It holds 20 fictional profiles, 112 discussions across seven categories, 118 active replies, two deleted parents, five thread votes, four reply votes, and 11 saves. The [community notes](COMMUNITY_DEMO.md) list the research and media sources.
+The repository includes [the demonstration dataset](../database/datasets/community-demo.json). Its source is shared with the static preview. It holds 20 fictional profiles, 112 discussions across seven categories, 118 active replies, two deleted parents, five thread votes, four reply votes, and 11 saves. The [community notes](DEMO_DATASET.md) list the research and media sources.
 
 From the repository root, run `composer install`. Copy [the environment example](../.env.example) to `.env`, set `APP_URL`, and configure the [dedicated runtime database account](../database/app_user.example.sql). Keep maintenance credentials in the private environment. A fresh schema gets the baseline and migration together. For an existing schema, take a backup before applying the migration separately as the maintenance account.
 
@@ -27,7 +27,7 @@ php database/init.php
 php database/seed.php
 ```
 
-The demo import is optional and uses the runtime database credentials. Run `php database/seed.php --db=threadhub_v2_test --dry-run` with an initialized, empty isolated schema to validate and roll back an import. Seeding the same file again is a no-op. For an earlier local import, follow the [in-place refresh instructions](COMMUNITY_DEMO.md#refreshing-an-existing-local-import). Fixture accounts have disabled login and recovery.
+The demo import is optional and uses the runtime database credentials. Run `php database/seed.php --db=threadhub_v2_test --dry-run` with an initialized, empty isolated schema to validate and roll back an import. Seeding the same file again is a no-op. For an earlier local import, follow the [in-place refresh instructions](DEMO_DATASET.md#refreshing-an-existing-local-import). Fixture accounts have disabled login and recovery.
 
 ## Verification
 

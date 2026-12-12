@@ -1,5 +1,5 @@
 // Shared demonstration threads — Part B: Fitness (16), Comics (16), Tech & Setup (16) = 48 discussions.
-// See docs/COMMUNITY_DEMO.md for the discussion and media sources.
+// See docs/DEMO_DATASET.md for the discussion and media sources.
 
 import { minsAgo, hoursAgo, daysAgo } from './data-threads-a.js';
 

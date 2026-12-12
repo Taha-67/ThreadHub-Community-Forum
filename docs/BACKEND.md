@@ -125,7 +125,7 @@ Rules:
 - **Token storage:** Generates 32 random bytes (64-char hex), hashes with `hash('sha256', $rawToken)`, and stores ONLY `token_hash` in `password_reset_tokens` with a **30-minute** UTC TTL.
 - **Browser delivery:** Mailpit, TLS SMTP, or the private local capture provides a link containing the credential in its fragment. The browser clears the fragment and submits the credential with the new password in a CSRF-protected POST. Apache receives the reset page path without the fragment. If delivery fails, the service logs the failure and revokes the undelivered token without changing the public response.
 - **No token leakage:**
-  - The diagnostic `MAIL_DRIVER=log` redacts recovery links. Use the [private loopback capture or Mailpit](FRONTEND_HANDOFF.md#local-development-in-xampp) for a usable local reset link.
+  - The diagnostic `MAIL_DRIVER=log` redacts recovery links. Use the [private loopback capture or Mailpit](LOCAL_DEVELOPMENT.md#local-development-in-xampp) for a usable local reset link.
   - Raw reset tokens, SMTP passwords, and email bodies MUST NEVER be written to `app.log` or HTTP responses.
   - `Mailer` enforces `SMTPDebug = 0` on PHPMailer and catches/sanitizes transport errors without exposing credentials or message payloads.
 - **Atomic consumption & session invalidation:**
@@ -203,6 +203,6 @@ Notification events are written alongside replies, original post mentions, upvot
 5. Configure `MAIL_DRIVER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, and a verified `MAIL_FROM_ADDRESS`. Use `tls` for STARTTLS or `ssl` for implicit TLS according to the provider. Store `MAIL_USERNAME` and `MAIL_PASSWORD` in the host's private environment. The local Mailpit tests validate the recovery workflow.
 6. Back up the database and uploads before upgrades. Keep access logs private and log the request path without the query string on recovery routes, including any legacy query-token requests. In Apache, `%U` records the path and `%r` includes the original request line. After deploy, verify a login, recovery email, media upload and logout over the actual HTTPS hostname.
 
-The [production forum](https://threadhub.alwaysdata.net/) runs PHP and MariaDB on alwaysdata. The [GitHub Pages preview](https://taha-67.github.io/ThreadHub-Community-Forum/) simulates activity in the browser. For a local PHP and MariaDB instance, follow the [development setup](FRONTEND_HANDOFF.md#database-import).
+The [production forum](https://threadhub.alwaysdata.net/) runs PHP and MariaDB on alwaysdata. The [GitHub Pages preview](https://taha-67.github.io/ThreadHub-Community-Forum/) simulates activity in the browser. For a local PHP and MariaDB instance, follow the [development setup](LOCAL_DEVELOPMENT.md#database-import).
 
 On alwaysdata, ThreadHub uses the provider's internal SMTP relay at `smtp-threadhub.alwaysdata.net:465` with certificate-verified TLS. Set `MAIL_DRIVER=smtp`, `MAIL_ENCRYPTION=ssl`, `MAIL_FROM_ADDRESS=threadhub@alwaysdata.net`, and `MAIL_FROM_NAME=ThreadHub`. Leave `MAIL_USERNAME` and `MAIL_PASSWORD` empty for this internal route. [alwaysdata email configuration](https://help.alwaysdata.com/en/docs/emails/use-an-email-address/)

@@ -1,5 +1,5 @@
 // Shared demonstration threads — Part A: General (16), Gaming (16), Anime (16), Web Novels (16) = 64 discussions.
-// See docs/COMMUNITY_DEMO.md for the discussion and media sources.
+// See docs/DEMO_DATASET.md for the discussion and media sources.
 
 export const REFERENCE_NOW = new Date('2026-11-30T10:30:00+05:30').getTime();
 

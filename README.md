@@ -77,7 +77,7 @@
   <img src="docs/readme/title-03.svg" width="100%" alt="03 System Architecture — End-to-end request pipeline." />
 </picture>
 
-<a href="docs/BACKEND_INTEGRATION.md">
+<a href="docs/API_REFERENCE.md">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/readme/arch-system-mobile.svg">
     <img src="docs/readme/arch-system.svg" width="100%" alt="ThreadHub three-tier system architecture: browser presentation tier -> PHP 8.3 application tier (API endpoints, domain services, safe image validation) -> MariaDB InnoDB persistence tier (16 tables and lock-safe writes)." />
@@ -193,7 +193,7 @@ php database/seed.php
 - **Authentication &amp; uploads**: `THREADHUB_SESSID` (`2h` idle / `24h` absolute), `session_version` invalidation, Argon2id / `b64sha256$` hashing, single-use `SHA-256` fragment resets (`30 min` TTL), session-bound `X-CSRF-Token`, outside-webroot `finfo` + `getimagesize()` + GD re-encoding (`<= 5 MB`), and `public/media.php` (`nosniff`, `CSP: default-src 'none'`).
 - **Forum engine details**: `7` topic categories (`General`, `Gaming`, `Anime`, `Web Novels`, `Fitness`, `Comics`, `Tech & Setup`), `5` feed views, Chikari DFS trees (`4` desktop / `2` mobile depth caps, `[deleted comment]` ancestor retention + leaf pruning), `+50`/`+20` XP rules with cooldowns/clawbacks, `6` idempotent badges, `8` handle color tints (`14-day` rename cooldown), `730` bundled GIFs, Emoji Mart, and seeded demo catalog (`20` authors, `112` discussions, `118` active replies + `2` deleted parents in `community-demo.json`).
 
-[XAMPP local setup](docs/FRONTEND_HANDOFF.md#local-development-in-xampp) · [Verification commands](docs/FRONTEND_HANDOFF.md#verification) · [Apache production deploy](docs/BACKEND.md#11-deploy-on-apache-and-php) · [Backend guide](docs/BACKEND.md) · [API &amp; DTO contracts](docs/BACKEND_INTEGRATION.md) · [Demo sources](docs/COMMUNITY_DEMO.md)
+[XAMPP local setup](docs/LOCAL_DEVELOPMENT.md#local-development-in-xampp) · [Verification commands](docs/LOCAL_DEVELOPMENT.md#verification) · [Apache production deploy](docs/BACKEND.md#11-deploy-on-apache-and-php) · [Backend guide](docs/BACKEND.md) · [API &amp; DTO contracts](docs/API_REFERENCE.md) · [Demo sources](docs/DEMO_DATASET.md)
 
 </div>
 

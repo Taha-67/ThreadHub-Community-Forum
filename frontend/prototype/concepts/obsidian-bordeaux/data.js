@@ -1,5 +1,5 @@
 // Obsidian Bordeaux — Reuses Shared ThreadHub 7-Category 112-Thread Dataset
-// See ../../shared/mock-data.js and docs/COMMUNITY_DEMO.md in the repository.
+// See ../../shared/mock-data.js and docs/DEMO_DATASET.md in the repository.
 
 import {
   CATEGORIES,
