@@ -11,7 +11,7 @@ ThreadHub requires PHP 8.2 or later (verified on PHP 8.3), PDO, and MariaDB 10.1
 - **Configuration Load Order (lowest to highest priority):**
   1. `config/app.php` (committed defaults)
   2. `.env` (optional gitignored key-value environment file; see `.env.example`)
-  3. `config/local.php` (gitignored local PHP overrides)
+  3. `config/local.php` (optional gitignored PHP overrides, see [the example](../config/local.example.php))
   4. Recognized environment variables from the PHP process
   5. Constructor `$overrides` passed to `Config` and `App::boot()` (used by test harnesses)
 - **Least-Privilege Database User:**
