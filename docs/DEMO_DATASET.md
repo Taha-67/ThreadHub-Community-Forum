@@ -4,7 +4,7 @@ The 20 fixture authors and their conversations are fictional. The integrated for
 
 The shared prototype modules `data-threads-a.js`, `data-threads-b.js`, `data-replies.js`, and `mock-data.js` supply the 112 discussions and 120 reply records across seven categories. Two records are deleted parents with visible descendants. The five thread votes, four reply votes, and eleven saves come from the fixture relationships. The export derives reputation events and badge awards from the posts and votes.
 
-A fresh clone includes [community-demo.json](../database/datasets/community-demo.json). Import it with `php database/seed.php` after initialization. To regenerate the export after editing the source fixtures, run `node database/prepare-community.mjs <new-output-file>` and compare it with the bundled copy before replacing it. The exporter refuses to overwrite an existing file.
+A fresh clone includes [community-demo.json](../database/datasets/community-demo.json). Import it with `php database/seed.php` after initialization. After editing the source fixtures, generate an export in the ignored `backups/` directory as shown below. Compare it with the bundled copy before replacing it. The exporter refuses to overwrite an existing file.
 
 ## Conversation research
 
@@ -40,13 +40,14 @@ The replaced simulated SVG attachments and the lens image have been detached fro
 
 ## Refreshing an existing local import
 
-Generate the updated fixture JSON and retain the exact JSON used for the prior import. The refresh compares its recorded SHA-256 receipt and verifies the fixture authors and post identities. On a local development database, take a backup and run the command below. Review the dry-run result before repeating it with `--apply`.
+Create the ignored `backups/` directory and save the exact JSON used for the prior import as `backups/community-previous.json`. Generate the updated export in the same directory. The refresh compares its recorded SHA-256 receipt and verifies the fixture authors and post identities. On a local development database, take a backup and run the commands below. In PowerShell, use `New-Item -ItemType Directory -Force backups` to create the directory. Review the dry-run result before repeating the refresh command with `--apply`.
 
 The previous and current frontend folder prefixes identify the same bundled assets for import receipts. Other changes to the dataset still change its checksum.
 
 ```sh
-node database/prepare-community.mjs community-updated.json
-php database/refresh-community.php --db=threadhub_v2 --previous=community-previous.json --dataset=community-updated.json
+mkdir -p backups
+node database/prepare-community.mjs backups/community-updated.json
+php database/refresh-community.php --db=threadhub_v2 --previous=backups/community-previous.json --dataset=backups/community-updated.json
 ```
 
 The transaction stops on conflicting edits or occupied fixture IDs. Existing thread and reply IDs, live view counts, votes, saves, and unrelated accounts and posts are preserved. Keep local database backups outside Git.
