@@ -1,4 +1,4 @@
-# ThreadHub integration handoff
+# ThreadHub local development
 
 ## Application routing
 

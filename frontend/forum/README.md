@@ -1,6 +1,6 @@
-# ThreadHub Frontend Prototype — Obsidian Bordeaux
+# ThreadHub forum frontend
 
-This directory preserves the **Obsidian Bordeaux** interactive frontend prototype as a milestone in the main ThreadHub repository.
+This directory contains the Obsidian Bordeaux interface used by both the live PHP forum and the standalone GitHub Pages demo. For the PHP application and XAMPP setup, see [Local development](../../docs/LOCAL_DEVELOPMENT.md#local-development-in-xampp).
 
 ## Previewing Locally
 
@@ -13,19 +13,16 @@ python -m http.server 4174
 
 Then open:
 
-- **Main Prototype:** `http://localhost:4174/concepts/obsidian-bordeaux/index.html`
+- **Forum demo:** `http://localhost:4174/concepts/obsidian-bordeaux/index.html`
 - **Direct Nested Thread (#101):** `http://localhost:4174/concepts/obsidian-bordeaux/index.html?view=thread&thread=101`
 - **Community Handbook & FAQ:** `http://localhost:4174/concepts/obsidian-bordeaux/index.html?view=rules`
 
 ## Directory Structure
 
-- `concepts/obsidian-bordeaux/` — Selected flagship UI (`index.html`, `app.js`, `styles.css`, `data.js`, `overlays.js`)
-- `shared/` — Shared reactive store (`engine.js`), dataset (`mock-data.js`, `data-threads-a.js`, `data-threads-b.js`, `data-replies.js`), views (`views-kit.js`), overlays (`overlay-kit.js`), helpers (`ui-helpers.js`), demo role switcher (`state-switcher.js`), and base styles (`base.css`)
-- `shared/assets/` — Optimized avatar portraits (`avatars/*.jpg`) and category media (`media/*.jpg`, `media-optics-sketch.jpg`, `media-reading-desk.jpg`)
+- `concepts/obsidian-bordeaux/` — Forum entry page, interface module, overlays, and theme styles.
+- `shared/` — Shared views, helpers, and styles, alongside the standalone demo engine and fixtures.
+- `shared/assets/` — Bundled avatars, discussion media, and GIFs. See [sources and licenses](shared/ASSET_LICENSING.md).
 
-## Simulated Functionality (Prototype Scope)
+## Static demo behavior
 
-- **Authentication & Recovery:** Sign-in, 12-character minimum registration, and password reset (`TH-9482`) run locally in memory. No real emails are sent and no backend database is modified.
-- **Dataset & Reputation:** Contains 20 fictional profiles, 112 discussions, 118 active replies, two deleted-parent records, and seven categories. The static engine calculates XP from the demo posts. See the [community dataset and sources](../../docs/DEMO_DATASET.md).
-- **GIF Picker:** Uses 730 local animations. [Sources and licenses](shared/ASSET_LICENSING.md).
-- **Typography:** Inter, Space Grotesk and JetBrains Mono.
+The static demo simulates sign-in, registration, and password recovery in the browser. Use `TH-9482` to try a simulated reset. The demo sends no email and leaves the live database untouched. See the [demo dataset guide](../../docs/DEMO_DATASET.md) for fixture details and sources.

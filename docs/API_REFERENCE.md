@@ -2,7 +2,7 @@
 
 This guide documents the application routes and data contracts shared by the PHP services and frontend. For database setup and hosting, see the [backend guide](BACKEND.md). For assignment requirements, see the [academic SRS](../SRS/SRS_ThreadHub_v1.docx).
 
-The integrated application boots through `views/forum.php`. The existing Obsidian Bordeaux modules render both the PHP application and the static prototype. `public/forum-store.js` owns browser state and maps PHP API responses to the approved presentation components. Apache serves an allowlisted subset of shared modules and packaged media through `/ui/`. The static dataset and prototype engine stay in the static preview.
+The integrated application boots through `views/forum.php`. The Obsidian Bordeaux modules render both the PHP application and the standalone demo. `public/forum-store.js` owns browser state and maps PHP API responses to the presentation components. Apache serves an allowlisted subset of shared modules and packaged media through `/ui/`. The demo uses its own engine and fixtures in the browser.
 
 ---
 

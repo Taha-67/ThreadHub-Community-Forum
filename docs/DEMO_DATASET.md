@@ -2,7 +2,7 @@
 
 The 20 fixture authors and their conversations are fictional. The integrated forum can also contain real member posts. The GitHub Pages preview uses local simulated activity. The seed keeps fixture logins and password recovery disabled.
 
-The shared prototype modules `data-threads-a.js`, `data-threads-b.js`, `data-replies.js`, and `mock-data.js` supply the 112 discussions and 120 reply records across seven categories. Two records are deleted parents with visible descendants. The five thread votes, four reply votes, and eleven saves come from the fixture relationships. The export derives reputation events and badge awards from the posts and votes.
+The static demo modules `data-threads-a.js`, `data-threads-b.js`, `data-replies.js`, and `mock-data.js` supply the 112 discussions and 120 reply records across seven categories. Two records are deleted parents with visible descendants. The five thread votes, four reply votes, and eleven saves come from the fixture relationships. The export derives reputation events and badge awards from the posts and votes.
 
 A fresh clone includes [community-demo.json](../database/datasets/community-demo.json). Import it with `php database/seed.php` after initialization. After editing the source fixtures, generate an export in the ignored `backups/` directory as shown below. Compare it with the bundled copy before replacing it. The exporter refuses to overwrite an existing file.
 
