@@ -36,7 +36,7 @@ final class ForumAssets
 
     private static function file(string $path): ?string
     {
-        $base = realpath(dirname(__DIR__, 2) . '/frontend/prototype');
+        $base = realpath(dirname(__DIR__, 2) . '/frontend/forum');
         $target = $base === false ? false : realpath($base . '/' . $path);
         return $target !== false && str_starts_with($target, $base . DIRECTORY_SEPARATOR) && is_file($target)
             ? $target : null;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use ThreadHub\CommunityDataset;
 use ThreadHub\Config;
 use ThreadHub\Database;
-use ThreadHub\Http\ForumAssets;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -35,7 +35,7 @@ function readCommunityDataset(string $path): array
             throw new RuntimeException("Missing dataset records for {$key}.");
         }
     }
-    return [hash('sha256', $json), $data];
+    return [CommunityDataset::checksum($json), $data];
 }
 
 function fixtureRowsById(array $rows): array
@@ -48,25 +48,13 @@ function fixtureRowsById(array $rows): array
     return $byId;
 }
 
-function fixtureMedia(?string $path): ?string
-{
-    if ($path === null) {
-        return null;
-    }
-    $asset = preg_replace('~^frontend/prototype/~', '', $path);
-    if (!ForumAssets::packagedMedia($asset)) {
-        throw new RuntimeException('Dataset references an unavailable bundled asset.');
-    }
-    return 'bundled:' . $asset;
-}
-
 function fixturePostFields(array $row, array $fields): array
 {
     $values = array_intersect_key($row, array_flip($fields));
     if (count($values) !== count($fields)) {
         throw new RuntimeException('A fixture is missing editable fields.');
     }
-    $values['media_path'] = fixtureMedia($values['media_path']);
+    $values['media_path'] = CommunityDataset::bundledMedia($values['media_path']);
     return $values;
 }
 
@@ -197,7 +185,7 @@ try {
             throw new RuntimeException("Invalid new fixture reply {$id}.");
         }
         $fields = array_flip(['id', 'thread_id', 'user_id', 'parent_id', 'content', 'media_path', 'media_kind', 'created_at', 'updated_at']);
-        $reply['media_path'] = fixtureMedia($reply['media_path']);
+        $reply['media_path'] = CommunityDataset::bundledMedia($reply['media_path']);
         $insertReply->execute(array_intersect_key($reply, $fields));
         $touchedThreads[$threadId] = true;
     }

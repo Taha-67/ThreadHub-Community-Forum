@@ -217,7 +217,7 @@ php database/seed.php
   <a href="SRS/SRS_ThreadHub_v1.pdf"><img src="https://img.shields.io/badge/SRS_v1-PDF_Spec-8E1F36?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=adobeacrobatreader" alt="Software Requirements Specification PDF" /></a>
   <a href="Report/ThreadHub_Project_Report_v2.pdf"><img src="https://img.shields.io/badge/Report_v2-Engineering_PDF-5E1225?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=bookstack" alt="Engineering Report v2 PDF" /></a>
   <a href="docs/BACKEND.md"><img src="https://img.shields.io/badge/Reference-Backend_&_API-5E1225?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=markdown" alt="Backend and API reference" /></a>
-  <a href="frontend/prototype/shared/ASSET_LICENSING.md"><img src="https://img.shields.io/badge/Notices-Asset_Licensing-3A0B17?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=opensourceinitiative" alt="Third-party asset licenses and credits" /></a>
+  <a href="frontend/forum/shared/ASSET_LICENSING.md"><img src="https://img.shields.io/badge/Notices-Asset_Licensing-3A0B17?style=for-the-badge&labelColor=080305&logoColor=F3ECEE&logo=opensourceinitiative" alt="Third-party asset licenses and credits" /></a>
 </p>
 
 <br/>

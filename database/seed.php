@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use ThreadHub\CommunityDataset;
+
 /**
  * ThreadHub CLI demonstration dataset seeder.
  *
@@ -109,7 +111,7 @@ try {
     $pdo->exec("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
 
     assertSeedSchemaCompatible($pdo);
-    $sourceHash = hash('sha256', $rawJson . ($args['benchmark'] ? ':benchmark' : ''));
+    $sourceHash = CommunityDataset::checksum($rawJson, $args['benchmark']);
     $imported = $pdo->prepare('SELECT 1 FROM community_imports WHERE source_hash = ?');
     $imported->execute([$sourceHash]);
     if ($imported->fetchColumn() !== false) {
@@ -438,14 +440,7 @@ function parseSeedArgs(array $argv): array
 
 function bundledAsset(?string $path): ?string
 {
-    if ($path === null || $path === '') {
-        return null;
-    }
-    $asset = str_replace('frontend/prototype/', '', $path);
-    if (!\ThreadHub\Http\ForumAssets::packagedMedia($asset)) {
-        throw new RuntimeException('Dataset references an unavailable bundled asset.');
-    }
-    return 'bundled:' . $asset;
+    return CommunityDataset::bundledMedia($path === '' ? null : $path);
 }
 
 function assertSeedSchemaCompatible(PDO $pdo): void

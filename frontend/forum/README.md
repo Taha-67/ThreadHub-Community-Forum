@@ -4,10 +4,10 @@ This directory preserves the **Obsidian Bordeaux** interactive frontend prototyp
 
 ## Previewing Locally
 
-Serve `frontend/prototype` with any static HTTP server (ES modules require HTTP rather than `file://`):
+Serve `frontend/forum` with any static HTTP server (ES modules require HTTP rather than `file://`):
 
 ```bash
-cd frontend/prototype
+cd frontend/forum
 python -m http.server 4174
 ```
 

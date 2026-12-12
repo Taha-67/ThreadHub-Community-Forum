@@ -274,7 +274,7 @@ The feed endpoint also accepts a `tag` filter and returns an `active` list for t
 
 - **Local uploads:** field `media` or `media_file` (threads/replies), `clipboard_media` (base64 data URI on threads), or `avatar` (profile); JPEG, PNG, WebP, GIF (`image/gif` up to **5 MB** / `5242880` bytes).
 - **One media item per thread/reply:** do not submit `media`/`media_file`, `clipboard_media`, and `gif_url` together.
-- **Bundled GIF picker:** The shared UI searches 730 local GIFs and sends their identifiers as `catalog_gif`. The server only accepts identifiers that resolve to packaged GIF files. See the [catalog attributions](../frontend/prototype/shared/ASSET_LICENSING.md).
+- **Bundled GIF picker:** The shared UI searches 730 local GIFs and sends their identifiers as `catalog_gif`. The server only accepts identifiers that resolve to packaged GIF files. See the [catalog attributions](../frontend/forum/shared/ASSET_LICENSING.md).
 - **Optional external GIF search:** The provider endpoints are disabled by default. Optional keyed providers (`klipy`, `giphy`) can be enabled through server configuration. The approved shared picker uses the local library.
 - **Remote GIFs:** submit `gif_url` selected from `/api/gif-search.php` (or `/api/gifs.php`; must be HTTPS and match `gif.allowed_hosts` in `config/app.php`).
 - **GIF attribution & fallback:** when `data.attribution.required === true`, render `data.attribution.text` (e.g., `"Powered By KLIPY"` or `"Powered By GIPHY"`) in the GIF picker. When `data.enabled === false` or `data.available === false`, show `data.message` and keep local uploads and emoji functional.

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CATEGORIES, INITIAL_USERS, INITIAL_THREADS, INITIAL_REPLIES, INITIAL_SAVES_BY_USER,
   INITIAL_VOTES_BY_USER, USERNAME_COLOR_PRESETS,
-} from '../frontend/prototype/shared/mock-data.js';
+} from '../frontend/forum/shared/mock-data.js';
 
 const [outputPath, ...extraArgs] = process.argv.slice(2);
 if (!outputPath || extraArgs.length) {
@@ -35,9 +35,9 @@ async function bundledMedia(path) {
   if (!path) return null;
   const match = /^\.\.\/\.\.\/(shared\/assets\/(?:[a-z]+\/)?[a-z0-9_-]+\.(?:jpg|jpeg|png|webp|gif))$/i.exec(path);
   if (!match) throw new Error(`Expected a bundled media path, received ${path.slice(0, 100)}.`);
-  const asset = new URL(`../frontend/prototype/${match[1]}`, import.meta.url);
+  const asset = new URL(`../frontend/forum/${match[1]}`, import.meta.url);
   if (!(await stat(fileURLToPath(asset))).isFile()) throw new Error(`Missing media ${match[1]}.`);
-  return `frontend/prototype/${match[1]}`;
+  return `frontend/forum/${match[1]}`;
 }
 
 const replies = await Promise.all(INITIAL_REPLIES.map(async (reply) => {

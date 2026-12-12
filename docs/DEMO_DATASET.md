@@ -36,11 +36,13 @@ Direct access to two initially selected threads in r/comicbooks and r/battlestat
 | `media-reading-desk.jpg` | Preserved project setup illustration showing a screen and task lamp. Supports the text layout discussion, 704. |
 | `gif_random_574.gif` | Bundled Noto Emoji Racing Car animation, Apache-2.0. Used as a reaction in the clearcoat thread. [Noto Emoji source](https://googlefonts.github.io/noto-emoji-animation/?icon=1f3ce_fe0f) |
 
-The replaced simulated SVG attachments and the lens image have been detached from their discussions. The existing GIF and emoji catalogs retain their [source and license records](../frontend/prototype/shared/ASSET_LICENSING.md).
+The replaced simulated SVG attachments and the lens image have been detached from their discussions. The existing GIF and emoji catalogs retain their [source and license records](../frontend/forum/shared/ASSET_LICENSING.md).
 
 ## Refreshing an existing local import
 
 Generate the updated fixture JSON and retain the exact JSON used for the prior import. The refresh compares its recorded SHA-256 receipt and verifies the fixture authors and post identities. On a local development database, take a backup and run the command below. Review the dry-run result before repeating it with `--apply`.
+
+The previous and current frontend folder prefixes identify the same bundled assets for import receipts. Other changes to the dataset still change its checksum.
 
 ```sh
 node database/prepare-community.mjs community-updated.json

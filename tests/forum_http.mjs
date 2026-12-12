@@ -121,7 +121,7 @@ await a.client.send(api('replies'), { action: 'edit', reply_id: child.id, conten
 
 const file = new FormData();
 file.set('thread_id', String(first.id));
-const image = await readFile(new URL('../frontend/prototype/shared/assets/avatars/alex.jpg', import.meta.url));
+const image = await readFile(new URL('../frontend/forum/shared/assets/avatars/alex.jpg', import.meta.url));
 file.set('media', new Blob([image], { type: 'image/jpeg' }), 'attachment.jpg');
 const uploaded = await a.client.send(api('replies'), file, 201);
 assert.equal((await fetch(new URL(uploaded.media_url, base))).headers.get('content-type'), 'image/jpeg');

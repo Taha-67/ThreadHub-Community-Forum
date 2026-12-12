@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/bootstrap.php';
 
+use ThreadHub\CommunityDataset;
 use ThreadHub\Config;
 use ThreadHub\Http\Response;
 use ThreadHub\RateLimitException;
@@ -51,6 +52,22 @@ function assertSameValue(mixed $expected, mixed $actual, string $msg = ''): void
         throw new RuntimeException($prefix . 'Expected ' . var_export($expected, true) . ', got ' . var_export($actual, true));
     }
 }
+
+check('Community import receipts preserve bundled path compatibility', function (): void {
+    $oldPath = 'frontend/prototype/shared/assets/avatars/alex.jpg';
+    $newPath = 'frontend/forum/shared/assets/avatars/alex.jpg';
+    $oldJson = json_encode(['avatar_path' => $oldPath, 'content' => $oldPath], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $newJson = json_encode(['avatar_path' => $newPath, 'content' => $oldPath], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $checksum = hash('sha256', $oldJson);
+    assertSameValue($checksum, CommunityDataset::checksum($oldJson));
+    assertSameValue($checksum, CommunityDataset::checksum($newJson));
+    assertSameValue(hash('sha256', $oldJson . ':benchmark'), CommunityDataset::checksum($newJson, true));
+    assertTrue($checksum !== CommunityDataset::checksum(str_replace($oldPath, $newPath, $newJson)));
+    assertTrue($checksum !== CommunityDataset::checksum(str_replace('alex.jpg', 'mira.jpg', $newJson)));
+    $asset = 'bundled:shared/assets/avatars/alex.jpg';
+    assertSameValue($asset, CommunityDataset::bundledMedia($oldPath));
+    assertSameValue($asset, CommunityDataset::bundledMedia($newPath));
+});
 
 // 1. Config & Validator checks
 check('Config defaults enforce 20 threads/page and 5 MB max upload', function (): void {

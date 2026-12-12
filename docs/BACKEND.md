@@ -138,7 +138,7 @@ Rules:
 
 - Allowed uploads: JPEG, PNG, WebP, GIF up to **5 MiB** (`5242880` bytes), checked with `finfo`, `getimagesize()`, format signatures and dimension limits. GIFs must have a complete block structure with at least one frame. A GD build with GIF support also checks that the first frame decodes. Valid animations retain their original bytes.
 - Remote GIFs require `https://` URLs matching `gif.allowed_hosts` (GIF search defaults to `provider = 'none'` / `'disabled'`).
-- The integrated picker uses the existing 730-asset local GIF library. A submission supplies a catalog ID, which the backend resolves to a packaged GIF under the approved asset directory. This is the approved variation from the SRS external-provider option. [Asset credits](../frontend/prototype/shared/ASSET_LICENSING.md).
+- The integrated picker uses the existing 730-asset local GIF library. A submission supplies a catalog ID, which the backend resolves to a packaged GIF under the approved asset directory. This is the approved variation from the SRS external-provider option. [Asset credits](../frontend/forum/shared/ASSET_LICENSING.md).
 - **GD Extension Gate:** Enable GD in PHP for image re-encoding. Before decoding, the service checks the image dimensions against PHP's available memory:
   - When `extension_loaded('gd')` is `true`, re-encode JPEG/PNG/WebP via GD before writing to `storage/uploads/`.
   - When `extension_loaded('gd')` is `false`, skip GD re-encoding without fatal error while still enforcing strict MIME, magic-byte, and dimension validation.

@@ -2,7 +2,7 @@
 
 ## Application routing
 
-Apache serves the PHP application at [threadhub.local](http://threadhub.local/). The document root is `public/`. The PHP view mounts the same Obsidian Bordeaux UI as the static preview. The PHP forum store calls the existing JSON endpoints with the session CSRF token and keeps the current view and drafts in browser memory. PHP and MariaDB own accounts, sessions, posts, notifications, votes, saves and member preferences. Guest layout preferences and picker favorites and recents are local to the browser. GitHub Pages continues to serve `frontend/prototype/`.
+Apache serves the PHP application at [threadhub.local](http://threadhub.local/). The document root is `public/`. The PHP view mounts the same Obsidian Bordeaux UI as the static preview. The PHP forum store calls the existing JSON endpoints with the session CSRF token and keeps the current view and drafts in browser memory. PHP and MariaDB own accounts, sessions, posts, notifications, votes, saves and member preferences. Guest layout preferences and picker favorites and recents are local to the browser. GitHub Pages continues to serve `frontend/forum/`.
 
 The authentication scene uses two traced SVG compositions. ResizeObserver adjusts the mapping for viewport changes and keeps nearby routes clear of the form and branding. The portrait artwork follows the scrollable signup content. CSS runs the pulses and 6.4-second wordmark, pauses the pulses when the document is hidden, and follows reduced motion.
 
