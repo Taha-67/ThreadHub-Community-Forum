@@ -1,1 +1,2 @@
+# Keep the demo dataset checksum stable across checkouts.
 database/datasets/community-demo.json text eol=lf
